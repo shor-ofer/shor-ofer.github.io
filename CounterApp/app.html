@@ -2,12 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
 <title>Counter</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#4f46e5">
 <link rel="icon" href="icons/icon-192.png">
 <style>
+  /* Locked screen: no text selection, no long-press menu, no zoom, no pull-to-refresh */
+  html, body { overflow:hidden; overscroll-behavior:none; touch-action:none; }
+  * { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
+      -webkit-tap-highlight-color:transparent; -webkit-user-drag:none; }
+  button { touch-action:manipulation; }
   body { margin:0; height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:28px;
          font-family:system-ui,sans-serif; background:#eef2ff; color:#1e1b4b; user-select:none; }
   #count { font-size:45vw; font-weight:900; line-height:1; color:#4f46e5; }
@@ -34,6 +39,15 @@
       if (!reloaded) { reloaded = true; location.reload(); }
     });
   }
+
+  // Block long-press / right-click menu, selection, dragging and zoom gestures
+  ['contextmenu', 'selectstart', 'dragstart', 'gesturestart', 'gesturechange'].forEach(ev =>
+    document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  document.addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && ['+', '-', '=', '0', 'a'].includes(e.key.toLowerCase())) e.preventDefault();
+  });
 
   const countEl = document.getElementById('count');
   let count = Number(localStorage.getItem('count') || 0);
