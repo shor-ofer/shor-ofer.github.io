@@ -10,7 +10,7 @@
 <style>
   body { margin:0; height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:28px;
          font-family:system-ui,sans-serif; background:#eef2ff; color:#1e1b4b; user-select:none; }
-  #count { font-size:6rem; font-weight:bold; }
+  #count { font-size:45vw; font-weight:900; line-height:1; color:#4f46e5; }
   button { font-size:1.4rem; padding:18px 48px; border:none; border-radius:999px; font-weight:bold; cursor:pointer; min-width:200px; }
   #inc { background:#4f46e5; color:#fff; box-shadow:0 6px 16px rgba(79,70,229,.4); }
   #inc:active { transform:scale(.96); }
@@ -25,7 +25,14 @@
   <div id="msg"></div>
 
 <script>
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').then(r => r.update());
+    // When a new version takes over, reload once so the change shows right away.
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!reloaded) { reloaded = true; location.reload(); }
+    });
+  }
 
   const countEl = document.getElementById('count');
   let count = Number(localStorage.getItem('count') || 0);
