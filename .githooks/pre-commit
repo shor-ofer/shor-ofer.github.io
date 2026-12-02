@@ -1,0 +1,12 @@
+#!/bin/sh
+# Raises the Counter app's version (the "vN" shown at the top of the screen)
+# on every commit that changes something in CounterApp/.
+# Turn it on once per clone with:  git config core.hooksPath .githooks
+f=CounterApp/app.html
+git diff --cached --name-only | grep -q '^CounterApp/' || exit 0
+v=$(sed -n 's/.*id="version">v\([0-9][0-9]*\)<.*/\1/p' "$f")
+[ -n "$v" ] || { echo "pre-commit: no version found in $f" >&2; exit 1; }
+n=$((v + 1))
+sed "s/id=\"version\">v$v</id=\"version\">v$n</" "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+git add "$f"
+echo "Counter app version: v$v -> v$n"
