@@ -1,7 +1,8 @@
 // Network first: always try the latest version from the site, so changes show up
 // without reinstalling. Falls back to the cached copy when offline.
 const CACHE = 'counter-app-v3';
-const FILES = ['./', './index.html', './app.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
+const FILES = ['./', './index.html', './app.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png',
+               './cube.js', './lib/three.min.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));

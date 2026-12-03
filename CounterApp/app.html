@@ -15,7 +15,11 @@
   button { touch-action:manipulation; }
   body { margin:0; height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:28px;
          font-family:system-ui,sans-serif; background:#eef2ff; color:#1e1b4b; user-select:none; }
-  #count { font-size:45vw; font-weight:900; line-height:1; color:#4f46e5; }
+  #stage { position:relative; display:flex; align-items:center; justify-content:center; }
+  #cube { position:absolute; width:85vw; height:85vw; left:50%; top:50%; transform:translate(-50%,-50%);
+          z-index:0; pointer-events:none; }
+  #count { position:relative; z-index:1; font-size:45vw; font-weight:900; line-height:1; color:#312e81;
+           text-shadow:0 0 18px #fff, 0 0 6px #fff; }
   button { font-size:1.4rem; padding:18px 48px; border:none; border-radius:999px; font-weight:bold; cursor:pointer; min-width:200px; }
   #inc { background:#4f46e5; color:#fff; box-shadow:0 10px 28px rgba(79,70,229,.45);
          width:88vw; font-size:12vw; padding:7vh 0; border-radius:40px; }
@@ -27,12 +31,16 @@
 </style>
 </head>
 <body>
-  <div id="version">v7</div>
-  <div id="count">0</div>
+  <div id="version">v8</div>
+  <div id="stage">
+    <canvas id="cube"></canvas>
+    <div id="count">0</div>
+  </div>
   <button id="inc">Count +1</button>
   <button id="exit">Exit</button>
   <div id="msg"></div>
 
+<script type="module" src="cube.js"></script>
 <script>
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').then(r => r.update());
