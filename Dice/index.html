@@ -92,7 +92,7 @@ button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
 
 /* ---------- stage ---------- */
 .stage {
-  --size: min(150px, 36vw);
+  --size: min(170px, 40vw);
   width: calc(var(--size) * 2);
   height: calc(var(--size) * 2);
   display: grid;
@@ -519,6 +519,21 @@ button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
 })();
 </script>
 
+<script>
+// Some in-app browsers and "Desktop site" mode ignore the viewport tag and lay the page
+// out ~980px wide, which shrinks everything. Scale it back up to the phone's real width.
+(function () {
+  function fit() {
+    var root = document.documentElement;
+    root.style.zoom = '';
+    var touch = matchMedia('(pointer: coarse)').matches;
+    var ratio = root.clientWidth / screen.width;
+    if (touch && ratio > 1.3) root.style.zoom = ratio.toFixed(3);
+  }
+  fit();
+  addEventListener('orientationchange', function () { setTimeout(fit, 300); });
+})();
+</script>
 <script>
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
