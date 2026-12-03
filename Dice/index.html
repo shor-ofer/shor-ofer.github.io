@@ -142,83 +142,61 @@ button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
   35% { transform: scale(.4); opacity: .35; }
 }
 
-/* ---------- die ---------- */
-.tilt { transform-style: preserve-3d; transform: rotateX(-22deg) rotateY(28deg); }
-.cube {
-  width: var(--size);
-  height: var(--size);
-  position: relative;
-  transform-style: preserve-3d;
-  transition: transform 1.4s cubic-bezier(.17,.67,.22,1);
-}
-.face {
-  position: absolute;
-  inset: 0;
-  box-sizing: border-box;
-  padding: 15%;
-  border-radius: 18%;
-  background: radial-gradient(circle at 30% 25%, #fff 0%, var(--ivory) 45%, var(--ivory-shade) 100%);
-  box-shadow: inset 0 0 0 2px rgba(0,0,0,.06), inset 0 -6px 14px rgba(0,0,0,.12);
-  display: grid;
-  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
-  direction: ltr;
-  backface-visibility: hidden;
-}
-.pip {
-  width: 72%;
-  aspect-ratio: 1;
-  place-self: center;
-  border-radius: 50%;
-  background: radial-gradient(circle at 40% 35%, #4a4850, var(--pip) 60%);
-  box-shadow: inset 0 2px 3px rgba(0,0,0,.6), 0 1px 0 rgba(255,255,255,.7);
-}
-.face.one .pip { width: 95%; background: radial-gradient(circle at 40% 35%, #ef5a66, var(--pip-red) 65%); }
-.f1 { transform: translateZ(calc(var(--size) / 2)); }
-.f6 { transform: rotateY(180deg) translateZ(calc(var(--size) / 2)); }
-.f3 { transform: rotateY(90deg) translateZ(calc(var(--size) / 2)); }
-.f4 { transform: rotateY(-90deg) translateZ(calc(var(--size) / 2)); }
-.f2 { transform: rotateX(90deg) translateZ(calc(var(--size) / 2)); }
-.f5 { transform: rotateX(-90deg) translateZ(calc(var(--size) / 2)); }
+/* ---------- die (drawn in WebGL) ---------- */
+.die3d { width: calc(var(--size) * 2); height: calc(var(--size) * 2); }
+.die3d canvas { width: 100%; height: 100%; display: block; }
 
 /* ---------- coin ---------- */
-.coin-tilt { transform-style: preserve-3d; transform: rotateX(28deg); }
+.coin-tilt { transform-style: preserve-3d; transform: rotateX(38deg) rotateY(-12deg); }
 .coin {
-  width: calc(var(--size) * 1.15);
+  --d: calc(var(--size) * 1.15);
+  --t: calc(var(--size) * 0.11);
+  width: var(--d);
   aspect-ratio: 1;
   position: relative;
   transform-style: preserve-3d;
   transition: transform 1.6s cubic-bezier(.2,.65,.25,1);
 }
-.side, .rim {
+.edge { position: absolute; inset: 0; transform-style: preserve-3d; }
+.seg {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: calc(var(--d) * 0.0675);
+  height: var(--t);
+  background:
+    repeating-linear-gradient(90deg, rgba(255,240,190,.35) 0 1px, transparent 1px 3px, rgba(60,35,0,.35) 3px 4px),
+    var(--shade);
+}
+.side {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-}
-.rim { background: var(--gold-dark); }
-.rim.r1 { transform: translateZ(-3px); }
-.rim.r2 { transform: translateZ(0); }
-.rim.r3 { transform: translateZ(3px); }
-.side {
   display: grid;
   place-items: center;
   backface-visibility: hidden;
   background:
-    radial-gradient(circle at 32% 28%, rgba(255,255,255,.55), transparent 40%),
-    radial-gradient(circle, var(--gold) 0%, var(--brass) 70%, var(--gold-dark) 100%);
-  box-shadow: inset 0 0 0 5px var(--gold-dark), inset 0 0 0 9px var(--gold), inset 0 0 0 10px var(--gold-dark);
-  color: #5b3f0d;
+    radial-gradient(circle at 30% 25%, rgba(255,250,220,.75), rgba(255,250,220,0) 38%),
+    radial-gradient(circle at 70% 80%, rgba(120,80,10,.35), rgba(120,80,10,0) 45%),
+    conic-gradient(from 210deg, #f7dd8f, #c99b3e, #f2cf73, #a97d2a, #e9c364, #f7dd8f);
+  box-shadow:
+    inset 0 0 0 calc(var(--d) * .03) #b8913f,
+    inset 0 calc(var(--d) * .012) 0 calc(var(--d) * .03) #f4d683,
+    inset 0 0 0 calc(var(--d) * .065) #d6ad55,
+    inset 0 0 0 calc(var(--d) * .072) #8f6b24,
+    inset 0 0 calc(var(--d) * .12) calc(var(--d) * .07) rgba(90,55,0,.25);
+  color: #6b4a12;
 }
-.side.heads { transform: translateZ(5px); }
-.side.tails { transform: rotateX(180deg) translateZ(5px); }
+.side.heads { transform: translateZ(calc(var(--t) / 2)); }
+.side.tails { transform: rotateX(180deg) translateZ(calc(var(--t) / 2)); }
 .side-inner { display: grid; justify-items: center; gap: 2px; }
-.side svg { width: 38%; height: auto; display: block; margin-inline: auto; }
+.side svg { width: 38%; height: auto; display: block; margin-inline: auto; filter: drop-shadow(0 1px 0 rgba(255,245,200,.8)) drop-shadow(0 -1px 0 rgba(70,40,0,.4)); }
 .side .word {
   font-family: var(--display);
   font-size: calc(var(--size) * .3);
   line-height: 1;
-  text-shadow: 0 1px 0 rgba(255,255,255,.45), 0 -1px 0 rgba(0,0,0,.25);
+  text-shadow: 0 1px 0 rgba(255,245,200,.8), 0 -1px 0 rgba(70,40,0,.45);
 }
-.side .num { font-family: var(--display); font-size: calc(var(--size) * .5); line-height: 1; text-shadow: 0 1px 0 rgba(255,255,255,.45), 0 -1px 0 rgba(0,0,0,.25); }
+.side .num { font-family: var(--display); font-size: calc(var(--size) * .5); line-height: 1; text-shadow: 0 1px 0 rgba(255,245,200,.8), 0 -1px 0 rgba(70,40,0,.45); }
 
 /* ---------- result + controls ---------- */
 .result {
@@ -276,7 +254,7 @@ button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
 
 @media (hover: none) { .hint { display: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .cube, .coin { transition-duration: .35s; }
+  .coin { transition-duration: .35s; }
   .hop.bounce, .hop.toss, .stage.rolling .shadow, .stage.tossing .shadow { animation: none; }
 }
 </style>
@@ -295,12 +273,10 @@ button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
   <div class="stage" id="stage" tabindex="0" role="button" aria-label="הטל">
     <div class="shadow"></div>
     <div class="hop obj" id="hop">
-      <div class="tilt" id="dieWrap">
-        <div class="cube" id="cube"></div>
-      </div>
+      <div class="die3d" id="dieWrap"><canvas id="dieCanvas" aria-hidden="true"></canvas></div>
       <div class="coin-tilt" id="coinWrap" hidden>
         <div class="coin" id="coin">
-          <div class="rim r1"></div><div class="rim r2"></div><div class="rim r3"></div>
+          <div class="edge" id="coinEdge"></div>
           <div class="side heads">
             <div class="side-inner">
               <svg viewBox="0 0 40 40" aria-hidden="true">
@@ -339,41 +315,194 @@ button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
 <script>
 (function () {
   const $ = id => document.getElementById(id);
-  const cube = $('cube'), coin = $('coin'), hop = $('hop'), stage = $('stage');
+  const coin = $('coin'), hop = $('hop'), stage = $('stage');
   const resultEl = $('result'), rollBtn = $('rollBtn'), soundBtn = $('soundBtn');
   const chips = $('chips'), stats = $('stats'), title = $('title');
   const dieWrap = $('dieWrap'), coinWrap = $('coinWrap');
   const modeDie = $('modeDie'), modeCoin = $('modeCoin');
 
-  // ----- build die faces -----
+  // ----- 3D die in WebGL: a true rounded cube, lit like real plastic -----
+  const TAU = Math.PI * 2;
+  const canvas = $('dieCanvas');
+  const gl = canvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true });
+
+  // matrices (column-major, as WebGL expects)
+  const mul = (a, b) => {
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++)
+      o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+    return o;
+  };
+  const rotX = t => { const c = Math.cos(t), s = Math.sin(t); return new Float32Array([1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1]); };
+  const rotY = t => { const c = Math.cos(t), s = Math.sin(t); return new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]); };
+  const perspective = (fov, asp, n, f) => {
+    const t = 1 / Math.tan(fov / 2);
+    return new Float32Array([t / asp,0,0,0, 0,t,0,0, 0,0,(f + n) / (n - f),-1, 0,0,2 * f * n / (n - f),0]);
+  };
+
+  // faces: value, normal, u axis, v axis. Opposite faces add up to 7.
+  const FACES = [
+    [1, [0,0,1], [1,0,0], [0,-1,0]], [6, [0,0,-1], [-1,0,0], [0,-1,0]],
+    [3, [1,0,0], [0,0,-1], [0,-1,0]], [4, [-1,0,0], [0,0,1], [0,-1,0]],
+    [2, [0,1,0], [1,0,0], [0,0,1]],  [5, [0,-1,0], [1,0,0], [0,0,-1]]
+  ];
+  const R = 0.3, SEG = 36, IN = 1 - R;
+  const P = [], N = [], UV = [], IDX = [];
+  FACES.forEach(([val, n, a, b], f) => {
+    const cx = (f % 4) * .25, cy = Math.floor(f / 4) * .5, pad = 2 / 2048;
+    const base = P.length / 3;
+    for (let j = 0; j <= SEG; j++) for (let i = 0; i <= SEG; i++) {
+      const s = i / SEG * 2 - 1, t = j / SEG * 2 - 1;
+      const v = [0, 1, 2].map(k => n[k] + a[k] * s + b[k] * t);
+      const c = v.map(x => Math.max(-IN, Math.min(IN, x)));
+      let d = v.map((x, k) => x - c[k]);
+      const len = Math.hypot(d[0], d[1], d[2]);
+      d = d.map(x => x / len);
+      P.push(c[0] + d[0] * R, c[1] + d[1] * R, c[2] + d[2] * R);
+      N.push(d[0], d[1], d[2]);
+      UV.push(cx + pad + (i / SEG) * (.25 - 2 * pad), cy + pad + (j / SEG) * (.5 - 2 * pad));
+    }
+    for (let j = 0; j < SEG; j++) for (let i = 0; i < SEG; i++) {
+      const k = base + j * (SEG + 1) + i;
+      IDX.push(k, k + 1, k + SEG + 1, k + 1, k + SEG + 2, k + SEG + 1);
+    }
+  });
+
+  // one texture atlas: 4 x 2 cells of 512px, faces in the order above
   const layout = { 1:[5], 2:[3,7], 3:[3,5,7], 4:[1,3,7,9], 5:[1,3,5,7,9], 6:[1,3,4,6,7,9] };
-  for (let n = 1; n <= 6; n++) {
-    const face = document.createElement('div');
-    face.className = 'face f' + n + (n === 1 ? ' one' : '');
-    layout[n].forEach(p => {
-      const pip = document.createElement('span');
-      pip.className = 'pip';
-      pip.style.gridRow = Math.ceil(p / 3);
-      pip.style.gridColumn = ((p - 1) % 3) + 1;
-      face.appendChild(pip);
+  const atlas = document.createElement('canvas');
+  atlas.width = 2048; atlas.height = 1024;
+  const g2 = atlas.getContext('2d');
+  FACES.forEach(([val], f) => {
+    const S = 512, ox = (f % 4) * S, oy = Math.floor(f / 4) * S;
+    const bg = g2.createRadialGradient(ox + S * .4, oy + S * .35, S * .1, ox + S * .5, oy + S * .5, S * .75);
+    bg.addColorStop(0, '#fbf8f1'); bg.addColorStop(1, '#efe6d3');
+    g2.fillStyle = bg; g2.fillRect(ox, oy, S, S);
+    const red = val === 1, pr = S * (red ? .12 : .078);
+    layout[val].forEach(p => {
+      const x = ox + S * (.25 + .25 * ((p - 1) % 3)), y = oy + S * (.25 + .25 * Math.floor((p - 1) / 3));
+      g2.beginPath(); g2.arc(x + pr * .05, y + pr * .08, pr * 1.05, 0, TAU);
+      g2.fillStyle = 'rgba(255,255,255,.95)'; g2.fill();
+      const pg = g2.createRadialGradient(x - pr * .25, y - pr * .3, pr * .1, x, y, pr);
+      pg.addColorStop(0, red ? '#6d0c15' : '#000');
+      pg.addColorStop(.75, red ? '#b3192a' : '#1c1b20');
+      pg.addColorStop(1, red ? '#d84452' : '#3d3c44');
+      g2.beginPath(); g2.arc(x, y, pr, 0, TAU);
+      g2.fillStyle = pg; g2.fill();
     });
-    cube.appendChild(face);
+  });
+
+  const VS = `attribute vec3 p; attribute vec3 n; attribute vec2 uv;
+    uniform mat4 M, PV; varying vec3 vN, vP; varying vec2 vUV;
+    void main(){ vec4 w = M * vec4(p,1.); vP = w.xyz; vN = mat3(M) * n; vUV = uv; gl_Position = PV * w; }`;
+  const FS = `precision mediump float;
+    uniform sampler2D tex; uniform vec3 eye; varying vec3 vN, vP; varying vec2 vUV;
+    void main(){
+      vec3 n = normalize(vN), v = normalize(eye - vP);
+      vec3 L1 = normalize(vec3(-2.5, 4., 5.)), L2 = normalize(vec3(4., -2., 3.));
+      vec3 base = texture2D(tex, vUV).rgb;
+      float hemi = mix(.42, .62, n.y * .5 + .5);
+      float diff = max(dot(n, L1), 0.) * .55 + max(dot(n, L2), 0.) * .16;
+      float spec = pow(max(dot(n, normalize(L1 + v)), 0.), 60.) * .35;
+      gl_FragColor = vec4(base * (hemi + diff) + spec, 1.);
+    }`;
+  let draw = () => {}, sizeDie = () => {};
+  const pose = { x: -TAU / 4, y: 0 };
+  if (gl) {
+    const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+    gl.linkProgram(prog);
+    gl.useProgram(prog);
+    const buf = (data, attr, size) => {
+      const b = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, attr);
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+    };
+    buf(P, 'p', 3); buf(N, 'n', 3); buf(UV, 'uv', 2);
+    const ib = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(IDX), gl.STATIC_DRAW);
+    const tx = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tx);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, atlas);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    const ext = gl.getExtension('EXT_texture_filter_anisotropic');
+    if (ext) gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+    gl.enable(gl.DEPTH_TEST);
+    const uM = gl.getUniformLocation(prog, 'M'), uPV = gl.getUniformLocation(prog, 'PV');
+    gl.uniform3f(gl.getUniformLocation(prog, 'eye'), 0, 0, 7.8);
+    const TILT = mul(rotX(0.42), rotY(-0.55));
+    let PV = null;
+    sizeDie = () => {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      const view = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,-7.8,1]);
+      PV = mul(perspective(30 * Math.PI / 180, w / h, .1, 50), view);
+      draw();
+    };
+    draw = () => {
+      if (!PV) return;
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.uniformMatrix4fv(uM, false, mul(TILT, mul(rotX(pose.x), rotY(pose.y))));
+      gl.uniformMatrix4fv(uPV, false, PV);
+      gl.drawElements(gl.TRIANGLES, IDX.length, gl.UNSIGNED_SHORT, 0);
+    };
   }
 
-  const target = { 1:[0,0], 2:[-90,0], 3:[0,-90], 4:[0,90], 5:[90,0], 6:[0,180] };
+  // rotation (x, y) that turns each value toward the viewer
+  const target = { 1:[0,0], 2:[TAU/4,0], 3:[0,-TAU/4], 4:[0,TAU/4], 5:[-TAU/4,0], 6:[0,TAU/2] };
+  let anim = 0;
+  function rollDie(n, dur) {
+    const [tx, ty] = target[n];
+    const fx = pose.x, fy = pose.y;
+    const toX = tx + TAU * Math.ceil((fx + TAU * 2 - tx) / TAU);
+    const toY = ty + TAU * Math.ceil((fy + TAU * 3 - ty) / TAU);
+    const t0 = performance.now();
+    cancelAnimationFrame(anim);
+    (function step(now) {
+      const k = Math.min(1, Math.max(0, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 3);
+      pose.x = fx + (toX - fx) * e;
+      pose.y = fy + (toY - fy) * e;
+      draw();
+      if (k < 1) anim = requestAnimationFrame(step);
+      else { pose.x = tx; pose.y = ty; draw(); }
+    })(t0);
+  }
+  sizeDie();
+  addEventListener('resize', sizeDie);
+
+  // ----- build coin edge: a ring of thin ridged strips gives the coin real thickness -----
+  const edge = $('coinEdge');
+  const SEGS = 48;
+  for (let i = 0; i < SEGS; i++) {
+    const a = i * 360 / SEGS;
+    const seg = document.createElement('div');
+    seg.className = 'seg';
+    const light = 34 + 22 * Math.cos((a - 20) * Math.PI / 180); // lit from below-front
+    seg.style.setProperty('--shade', `hsl(41, 58%, ${light}%)`);
+    seg.style.transform = `translate(-50%, -50%) rotateZ(${a}deg) translateY(calc(var(--d) / 2 - 0.5px)) rotateX(90deg)`;
+    edge.appendChild(seg);
+  }
+
   let mode = 'die', busy = false, soundOn = true, audio = null;
-  let dieTurns = 0, coinTurns = 0;
+  let coinTurns = 0;
   const hist = { die: [], coin: [] };
   const last = { die: '5', coin: 'עץ' };
 
-  function setDie(n, spin) {
-    const [x, y] = target[n];
-    cube.style.transform = `rotateX(${x + spin * 720}deg) rotateY(${y + spin * 1080}deg)`;
-  }
   function setCoin(isHeads, spin) {
     coin.style.transform = `rotateX(${spin * 1800 + (isHeads ? 0 : 180)}deg)`;
   }
-  setDie(5, 0);
   setCoin(true, 0);
 
   // ----- sound -----
@@ -433,12 +562,11 @@ button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
     let value, dur;
     if (mode === 'die') {
       const n = 1 + Math.floor(Math.random() * 6);
-      dieTurns++;
+      dur = reduced() ? 380 : 1420;
       restart('bounce', 'rolling');
-      setDie(n, dieTurns);
+      rollDie(n, dur - 20);
       rattle();
       value = String(n);
-      dur = reduced() ? 380 : 1420;
     } else {
       const heads = Math.random() < .5;
       coinTurns++;
@@ -493,6 +621,7 @@ button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
     modeDie.setAttribute('aria-pressed', isDie);
     modeCoin.setAttribute('aria-pressed', !isDie);
     dieWrap.hidden = !isDie;
+    if (isDie) sizeDie();
     coinWrap.hidden = isDie;
     title.textContent = isDie ? 'הטלת קובייה' : 'הטלת מטבע';
     rollBtn.textContent = isDie ? 'הטל!' : 'הטל מטבע!';
