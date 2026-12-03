@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08302a">
+<meta name="description" content="קובייה תלת-ממדית ומטבע עץ או פלי">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="קובייה">
+<title>הטלת קובייה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Secular+One&family=Rubik:wght@400;500;700&display=swap">
+<style>
+* { -webkit-touch-callout: none; }
+/* Layout: one felt table; mode switch on top, the die or coin at center, result + history below. Deliberately single dark look (game table). */
+:root {
+  --felt: #0f4a3a;
+  --felt-deep: #08302a;
+  --ivory: #f7f2e7;
+  --ivory-shade: #ddd3bf;
+  --pip: #1b1a1f;
+  --pip-red: #c4202f;
+  --gold: #e8c26a;
+  --gold-dark: #a3803a;
+  --brass: #c9a24a;
+  --text: #eef4ef;
+  --muted: #a9c4b8;
+  --display: "Secular One", "Rubik", system-ui, sans-serif;
+  --body: "Rubik", system-ui, sans-serif;
+  color-scheme: dark;
+}
+html, body { min-height: 100%; }
+html { background: var(--felt-deep); }
+body {
+  margin: 0;
+  background: radial-gradient(ellipse at 50% 40%, var(--felt) 0%, var(--felt-deep) 75%);
+  background-color: var(--felt-deep);
+  color: var(--text);
+  font-family: var(--body);
+  font-size: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  min-height: 100dvh;
+  padding-top: calc(24px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  -webkit-tap-highlight-color: transparent;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  user-select: none;
+}
+h1 {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(28px, 6vw, 40px);
+  margin: 0;
+  letter-spacing: .5px;
+  text-wrap: balance;
+}
+header { text-align: center; display: grid; gap: 14px; justify-items: center; }
+
+button { font: inherit; cursor: pointer; border: 0; border-radius: 999px; }
+button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+
+/* ---------- mode switch ---------- */
+.modes {
+  display: inline-flex;
+  background: rgba(0,0,0,.3);
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 999px;
+  padding: 4px;
+  gap: 4px;
+}
+.modes button {
+  background: transparent;
+  color: var(--muted);
+  padding: 9px 22px;
+  font-size: 16px;
+  font-weight: 500;
+  transition: background .2s, color .2s;
+}
+.modes button[aria-pressed="true"] { background: var(--ivory); color: var(--pip); }
+
+/* ---------- stage ---------- */
+.stage {
+  --size: min(150px, 36vw);
+  width: calc(var(--size) * 2);
+  height: calc(var(--size) * 2);
+  display: grid;
+  place-items: center;
+  perspective: 900px;
+  position: relative;
+  cursor: pointer;
+  border-radius: 24px;
+  outline: none;
+}
+.stage:focus-visible { box-shadow: 0 0 0 3px var(--gold); }
+.stage > .obj { grid-area: 1 / 1; }
+.shadow {
+  position: absolute;
+  bottom: 18%;
+  width: calc(var(--size) * 1.1);
+  height: calc(var(--size) * .22);
+  background: radial-gradient(ellipse, rgba(0,0,0,.55), transparent 70%);
+  border-radius: 50%;
+}
+.hop { transform-style: preserve-3d; }
+.hop.bounce { animation: hop 1.4s cubic-bezier(.3,.7,.4,1); }
+.stage.rolling .shadow { animation: shrink 1.4s cubic-bezier(.3,.7,.4,1); }
+.hop.toss { animation: toss 1.6s cubic-bezier(.25,.6,.35,1); }
+.stage.tossing .shadow { animation: shrink-toss 1.6s cubic-bezier(.25,.6,.35,1); }
+@keyframes hop {
+  0% { transform: translateY(0); }
+  25% { transform: translateY(-38%); }
+  50% { transform: translateY(0); }
+  65% { transform: translateY(-10%); }
+  80%,100% { transform: translateY(0); }
+}
+@keyframes shrink {
+  0%,50%,80%,100% { transform: scale(1); opacity: 1; }
+  25% { transform: scale(.55); opacity: .5; }
+  65% { transform: scale(.85); }
+}
+@keyframes toss {
+  0% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-70%) scale(1.15); }
+  70% { transform: translateY(0) scale(1); }
+  80% { transform: translateY(-6%); }
+  90%,100% { transform: translateY(0); }
+}
+@keyframes shrink-toss {
+  0%,70%,90%,100% { transform: scale(1); opacity: 1; }
+  35% { transform: scale(.4); opacity: .35; }
+}
+
+/* ---------- die ---------- */
+.tilt { transform-style: preserve-3d; transform: rotateX(-22deg) rotateY(28deg); }
+.cube {
+  width: var(--size);
+  height: var(--size);
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 1.4s cubic-bezier(.17,.67,.22,1);
+}
+.face {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  padding: 15%;
+  border-radius: 18%;
+  background: radial-gradient(circle at 30% 25%, #fff 0%, var(--ivory) 45%, var(--ivory-shade) 100%);
+  box-shadow: inset 0 0 0 2px rgba(0,0,0,.06), inset 0 -6px 14px rgba(0,0,0,.12);
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  direction: ltr;
+  backface-visibility: hidden;
+}
+.pip {
+  width: 72%;
+  aspect-ratio: 1;
+  place-self: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #4a4850, var(--pip) 60%);
+  box-shadow: inset 0 2px 3px rgba(0,0,0,.6), 0 1px 0 rgba(255,255,255,.7);
+}
+.face.one .pip { width: 95%; background: radial-gradient(circle at 40% 35%, #ef5a66, var(--pip-red) 65%); }
+.f1 { transform: translateZ(calc(var(--size) / 2)); }
+.f6 { transform: rotateY(180deg) translateZ(calc(var(--size) / 2)); }
+.f3 { transform: rotateY(90deg) translateZ(calc(var(--size) / 2)); }
+.f4 { transform: rotateY(-90deg) translateZ(calc(var(--size) / 2)); }
+.f2 { transform: rotateX(90deg) translateZ(calc(var(--size) / 2)); }
+.f5 { transform: rotateX(-90deg) translateZ(calc(var(--size) / 2)); }
+
+/* ---------- coin ---------- */
+.coin-tilt { transform-style: preserve-3d; transform: rotateX(28deg); }
+.coin {
+  width: calc(var(--size) * 1.15);
+  aspect-ratio: 1;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 1.6s cubic-bezier(.2,.65,.25,1);
+}
+.side, .rim {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+.rim { background: var(--gold-dark); }
+.rim.r1 { transform: translateZ(-3px); }
+.rim.r2 { transform: translateZ(0); }
+.rim.r3 { transform: translateZ(3px); }
+.side {
+  display: grid;
+  place-items: center;
+  backface-visibility: hidden;
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255,255,255,.55), transparent 40%),
+    radial-gradient(circle, var(--gold) 0%, var(--brass) 70%, var(--gold-dark) 100%);
+  box-shadow: inset 0 0 0 5px var(--gold-dark), inset 0 0 0 9px var(--gold), inset 0 0 0 10px var(--gold-dark);
+  color: #5b3f0d;
+}
+.side.heads { transform: translateZ(5px); }
+.side.tails { transform: rotateX(180deg) translateZ(5px); }
+.side-inner { display: grid; justify-items: center; gap: 2px; }
+.side svg { width: 38%; height: auto; display: block; margin-inline: auto; }
+.side .word {
+  font-family: var(--display);
+  font-size: calc(var(--size) * .3);
+  line-height: 1;
+  text-shadow: 0 1px 0 rgba(255,255,255,.45), 0 -1px 0 rgba(0,0,0,.25);
+}
+.side .num { font-family: var(--display); font-size: calc(var(--size) * .5); line-height: 1; text-shadow: 0 1px 0 rgba(255,255,255,.45), 0 -1px 0 rgba(0,0,0,.25); }
+
+/* ---------- result + controls ---------- */
+.result {
+  font-family: var(--display);
+  font-size: clamp(52px, 13vw, 80px);
+  line-height: 1;
+  color: var(--gold);
+  min-height: 1em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  transition: opacity .2s, transform .2s;
+}
+.result.hide { opacity: 0; transform: scale(.8); }
+.controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.roll {
+  font-family: var(--display);
+  font-size: 22px;
+  padding: 14px 44px;
+  background: var(--gold);
+  color: #2b1d08;
+  box-shadow: 0 5px 0 var(--gold-dark), 0 10px 20px rgba(0,0,0,.35);
+  transition: transform .08s, box-shadow .08s;
+}
+.roll:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--gold-dark), 0 4px 10px rgba(0,0,0,.35); }
+.roll:disabled { opacity: .75; cursor: default; }
+.sound { background: rgba(255,255,255,.08); color: var(--text); padding: 12px 18px; font-size: 15px; }
+
+.history {
+  width: min(460px, 100%);
+  background: rgba(0,0,0,.22);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 16px;
+  padding: 14px 16px;
+  box-sizing: border-box;
+  display: grid;
+  gap: 10px;
+}
+.history-head { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 14px; letter-spacing: .3px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; min-height: 34px; align-items: center; }
+.chip {
+  min-width: 34px; height: 34px;
+  padding-inline: 6px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: var(--ivory);
+  color: var(--pip);
+  display: grid; place-items: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.chip.coinchip { border-radius: 50%; background: var(--gold); color: #5b3f0d; font-size: 14px; width: 34px; padding: 0; }
+.chip.latest { box-shadow: 0 0 0 2px var(--text); }
+.empty { color: var(--muted); font-size: 14px; }
+.hint { color: var(--muted); font-size: 13px; text-align: center; margin: 0; }
+
+@media (hover: none) { .hint { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .cube, .coin { transition-duration: .35s; }
+  .hop.bounce, .hop.toss, .stage.rolling .shadow, .stage.tossing .shadow { animation: none; }
+}
+</style>
+
+</head>
+<body>
+<div dir="rtl" style="display:contents">
+  <header>
+    <h1 id="title">הטלת קובייה</h1>
+    <div class="modes" role="group" aria-label="מה להטיל">
+      <button type="button" id="modeDie" aria-pressed="true">🎲 קובייה</button>
+      <button type="button" id="modeCoin" aria-pressed="false">🪙 מטבע</button>
+    </div>
+  </header>
+
+  <div class="stage" id="stage" tabindex="0" role="button" aria-label="הטל">
+    <div class="shadow"></div>
+    <div class="hop obj" id="hop">
+      <div class="tilt" id="dieWrap">
+        <div class="cube" id="cube"></div>
+      </div>
+      <div class="coin-tilt" id="coinWrap" hidden>
+        <div class="coin" id="coin">
+          <div class="rim r1"></div><div class="rim r2"></div><div class="rim r3"></div>
+          <div class="side heads">
+            <div class="side-inner">
+              <svg viewBox="0 0 40 40" aria-hidden="true">
+                <path d="M20 37V18" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/>
+                <path d="M20 18c-2-6-9-8-15-6 5 1 9 3 11 7M20 18c2-6 9-8 15-6-5 1-9 3-11 7M20 18c-6-3-12 0-14 5 3-2 8-3 12-2M20 18c6-3 12 0 14 5-3-2-8-3-12-2M20 18c0-6-4-11-9-13 4 3 6 7 7 12M20 18c0-6 4-11 9-13-4 3-6 7-7 12" fill="currentColor"/>
+              </svg>
+              <span class="word">עץ</span>
+            </div>
+          </div>
+          <div class="side tails">
+            <div class="side-inner">
+              <span class="num">1</span>
+              <span class="word" style="font-size:calc(var(--size)*.22)">פלי</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="result" id="result" aria-live="polite">5</div>
+
+  <div class="controls">
+    <button class="roll" id="rollBtn" type="button">הטל!</button>
+    <button class="sound" id="soundBtn" type="button" aria-pressed="true">🔊 צליל</button>
+  </div>
+
+  <section class="history" aria-label="הטלות אחרונות">
+    <div class="history-head"><span id="histTitle">הטלות אחרונות</span><span id="stats">—</span></div>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <p class="hint">אפשר גם ללחוץ על רווח במקלדת</p>
+</div>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const cube = $('cube'), coin = $('coin'), hop = $('hop'), stage = $('stage');
+  const resultEl = $('result'), rollBtn = $('rollBtn'), soundBtn = $('soundBtn');
+  const chips = $('chips'), stats = $('stats'), title = $('title');
+  const dieWrap = $('dieWrap'), coinWrap = $('coinWrap');
+  const modeDie = $('modeDie'), modeCoin = $('modeCoin');
+
+  // ----- build die faces -----
+  const layout = { 1:[5], 2:[3,7], 3:[3,5,7], 4:[1,3,7,9], 5:[1,3,5,7,9], 6:[1,3,4,6,7,9] };
+  for (let n = 1; n <= 6; n++) {
+    const face = document.createElement('div');
+    face.className = 'face f' + n + (n === 1 ? ' one' : '');
+    layout[n].forEach(p => {
+      const pip = document.createElement('span');
+      pip.className = 'pip';
+      pip.style.gridRow = Math.ceil(p / 3);
+      pip.style.gridColumn = ((p - 1) % 3) + 1;
+      face.appendChild(pip);
+    });
+    cube.appendChild(face);
+  }
+
+  const target = { 1:[0,0], 2:[-90,0], 3:[0,-90], 4:[0,90], 5:[90,0], 6:[0,180] };
+  let mode = 'die', busy = false, soundOn = true, audio = null;
+  let dieTurns = 0, coinTurns = 0;
+  const hist = { die: [], coin: [] };
+  const last = { die: '5', coin: 'עץ' };
+
+  function setDie(n, spin) {
+    const [x, y] = target[n];
+    cube.style.transform = `rotateX(${x + spin * 720}deg) rotateY(${y + spin * 1080}deg)`;
+  }
+  function setCoin(isHeads, spin) {
+    coin.style.transform = `rotateX(${spin * 1800 + (isHeads ? 0 : 180)}deg)`;
+  }
+  setDie(5, 0);
+  setCoin(true, 0);
+
+  // ----- sound -----
+  function ctx() {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    return audio;
+  }
+  function rattle() {
+    if (!soundOn) return;
+    try {
+      const a = ctx(), t0 = a.currentTime;
+      [0, .12, .22, .55, .72, .9, 1.05].forEach((d, i) => {
+        const len = .04;
+        const buf = a.createBuffer(1, a.sampleRate * len, a.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let j = 0; j < data.length; j++) data[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / data.length, 3);
+        const src = a.createBufferSource(); src.buffer = buf;
+        const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800 + Math.random() * 1500; f.Q.value = 3;
+        const g = a.createGain(); g.gain.value = i < 3 ? .5 : .9 - i * .1;
+        src.connect(f).connect(g).connect(a.destination);
+        src.start(t0 + d);
+      });
+    } catch (e) {}
+  }
+  function ting(at, vol) {
+    const a = ctx(), t = a.currentTime + at;
+    [2637, 3951, 5274].forEach((freq, k) => {
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = 'sine'; o.frequency.value = freq * (1 + Math.random() * .01);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(vol / (k + 1), t + .005);
+      g.gain.exponentialRampToValueAtTime(.0001, t + .6 - k * .12);
+      o.connect(g).connect(a.destination);
+      o.start(t); o.stop(t + .7);
+    });
+  }
+  function flipSound() {
+    if (!soundOn) return;
+    try { ting(0, .18); ting(1.12, .22); ting(1.3, .1); ting(1.42, .05); } catch (e) {}
+  }
+
+  // ----- actions -----
+  function restart(cls, stageCls) {
+    hop.classList.remove('bounce', 'toss');
+    stage.classList.remove('rolling', 'tossing');
+    void hop.offsetWidth;
+    hop.classList.add(cls);
+    stage.classList.add(stageCls);
+  }
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function go() {
+    if (busy) return;
+    busy = true;
+    rollBtn.disabled = true;
+    resultEl.classList.add('hide');
+    let value, dur;
+    if (mode === 'die') {
+      const n = 1 + Math.floor(Math.random() * 6);
+      dieTurns++;
+      restart('bounce', 'rolling');
+      setDie(n, dieTurns);
+      rattle();
+      value = String(n);
+      dur = reduced() ? 380 : 1420;
+    } else {
+      const heads = Math.random() < .5;
+      coinTurns++;
+      restart('toss', 'tossing');
+      setCoin(heads, coinTurns);
+      flipSound();
+      value = heads ? 'עץ' : 'פלי';
+      dur = reduced() ? 380 : 1620;
+    }
+    const m = mode;
+    setTimeout(() => {
+      last[m] = value;
+      hist[m].unshift(value);
+      hist[m] = hist[m].slice(0, 12);
+      if (mode === m) { resultEl.textContent = value; render(); }
+      resultEl.classList.remove('hide');
+      busy = false;
+      rollBtn.disabled = false;
+    }, dur);
+  }
+
+  function render() {
+    const list = hist[mode];
+    chips.innerHTML = '';
+    if (!list.length) {
+      const e = document.createElement('span');
+      e.className = 'empty';
+      e.textContent = mode === 'die' ? 'עוד לא הטלתם קובייה' : 'עוד לא הטלתם מטבע';
+      chips.appendChild(e);
+      stats.textContent = '—';
+      return;
+    }
+    list.forEach((v, i) => {
+      const c = document.createElement('span');
+      c.className = 'chip' + (mode === 'coin' ? ' coinchip' : '') + (i === 0 ? ' latest' : '');
+      c.textContent = v;
+      chips.appendChild(c);
+    });
+    if (mode === 'die') {
+      const avg = list.reduce((a, b) => a + Number(b), 0) / list.length;
+      stats.textContent = 'ממוצע ' + avg.toFixed(1);
+    } else {
+      const h = list.filter(v => v === 'עץ').length;
+      stats.textContent = `עץ ${h} · פלי ${list.length - h}`;
+    }
+  }
+
+  function setMode(m) {
+    if (busy || m === mode) return;
+    mode = m;
+    const isDie = m === 'die';
+    modeDie.setAttribute('aria-pressed', isDie);
+    modeCoin.setAttribute('aria-pressed', !isDie);
+    dieWrap.hidden = !isDie;
+    coinWrap.hidden = isDie;
+    title.textContent = isDie ? 'הטלת קובייה' : 'הטלת מטבע';
+    rollBtn.textContent = isDie ? 'הטל!' : 'הטל מטבע!';
+    stage.setAttribute('aria-label', isDie ? 'הטל קובייה' : 'הטל מטבע');
+    resultEl.textContent = last[m];
+    resultEl.classList.remove('hide');
+    render();
+  }
+
+  modeDie.addEventListener('click', () => setMode('die'));
+  modeCoin.addEventListener('click', () => setMode('coin'));
+  stage.addEventListener('click', go);
+  rollBtn.addEventListener('click', go);
+  stage.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space' && e.target.tagName !== 'BUTTON') { e.preventDefault(); go(); }
+  });
+  soundBtn.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundBtn.setAttribute('aria-pressed', soundOn);
+    soundBtn.textContent = soundOn ? '🔊 צליל' : '🔇 שקט';
+  });
+  render();
+})();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
