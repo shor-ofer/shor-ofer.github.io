@@ -1,6 +1,6 @@
 // Network first: always try the latest version from the site, so changes show up
 // without reinstalling. Falls back to the cached copy when offline.
-const CACHE = 'dice-app-v4';
+const CACHE = 'dice-app-v5';
 const FILES = ['./', './index.html', './manifest.json', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 const FONTS = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 
