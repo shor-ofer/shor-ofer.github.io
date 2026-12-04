@@ -2,14 +2,11 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#2b150d">
 <title>כוון גיטרה</title>
 <link rel="manifest" href="manifest.json">
-<script>
-/* Chrome's "desktop site" mode ignores the viewport tag and lays the page out ~980px wide, so everything looks tiny on a phone: scale it back up */
-try{var z=innerWidth/screen.width;if(z>1.3&&matchMedia('(pointer:coarse)').matches){document.documentElement.style.zoom=z;document.documentElement.style.setProperty('--z',z)}}catch(e){}
-</script>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,9 +20,10 @@ try{var z=innerWidth/screen.width;if(z>1.3&&matchMedia('(pointer:coarse)').match
    LAYOUT: modest title, the neck fills the screen, status and stop under it */
 :root{color-scheme:dark;--bg:#2b150d;--wood:#3d1f13;--maple:#c98b4f;--bone:#f1e6cf;--ink:#f6efe3;--mute:#c9b59b;--acc:#ff6b4a;--steel:#dfe5ea}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
-body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#4a2616 0%,var(--bg) 60%);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;min-height:calc(100dvh / var(--z,1))}
+html{height:100%;background:#2b150d}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#4a2616 0%,var(--bg) 60%);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;height:100%;padding-top:env(safe-area-inset-top,0px)}
 button{font:inherit;color:inherit}
+@media (max-height:560px){.sub{display:none}header{padding-top:10px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -47,15 +45,15 @@ h1{margin:0;font-size:clamp(28px,7vw,40px);line-height:1.05;font-weight:700}
 </header>
 
 <style>
-main{flex:1;display:flex;flex-direction:column;padding:8px max(4vw,12px) 0;max-width:720px;width:100%;margin:0 auto}
-.neck{position:relative;flex:none;border-radius:18px;background:
+main{flex:1 1 0;min-height:0;display:flex;flex-direction:column;padding:8px max(4vw,12px) 0;max-width:720px;width:100%;margin:0 auto}
+.neck{position:relative;flex:1 1 0;min-height:0;max-height:620px;border-radius:18px;background:
   linear-gradient(90deg,rgba(0,0,0,.35),transparent 8%,transparent 92%,rgba(0,0,0,.35)),
   repeating-linear-gradient(90deg,transparent 0 22%,rgba(220,210,190,.28) 22% calc(22% + 3px)),
   linear-gradient(180deg,#5a2e19,#3a1c10);
   border:6px solid var(--maple);box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.06);
   display:flex;flex-direction:column;overflow:hidden}
 .neck::after{content:"";position:absolute;inset-block:0;inset-inline-start:84px;width:12px;background:linear-gradient(90deg,#d9ccb2,var(--bone) 40%,#cbbd9f);box-shadow:0 0 6px rgba(0,0,0,.5);pointer-events:none}
-.row{flex:none;height:clamp(64px,9.5vh,88px);display:flex;align-items:center;gap:0;border:0;background:none;padding:0;cursor:pointer;position:relative;text-align:start}
+.row{flex:1 1 0;min-height:44px;display:flex;align-items:center;gap:0;border:0;background:none;padding:0;cursor:pointer;position:relative;text-align:start}
 .row:focus-visible{outline:3px solid var(--acc);outline-offset:-3px;border-radius:12px}
 .peg{flex:none;width:84px;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;z-index:1}
 .knob{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#fff8ea,var(--bone) 45%,#b9a988);color:#3a1c10;font-weight:700;font-size:20px;line-height:1;box-shadow:0 3px 8px rgba(0,0,0,.5);transition:transform .15s,background .2s}
@@ -74,7 +72,7 @@ main{flex:1;display:flex;flex-direction:column;padding:8px max(4vw,12px) 0;max-w
 </main>
 
 <style>
-.dock{position:sticky;bottom:0;padding:16px max(4vw,12px) calc(16px + env(safe-area-inset-bottom));max-width:720px;width:100%;margin:0 auto;display:grid;gap:12px}
+.dock{flex:none;padding:16px max(4vw,12px) calc(16px + env(safe-area-inset-bottom));max-width:720px;width:100%;margin:0 auto;display:grid;gap:12px}
 .status{display:grid;gap:8px;justify-items:start}
 #msg{font-size:17px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;min-height:26px}
 .dots{display:flex;gap:4px;flex-wrap:wrap;direction:ltr}
@@ -229,6 +227,18 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&cur>=0)res
 let deferred=null;const inst=document.getElementById('install');
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;inst.style.display='inline-block'});
 inst.addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;inst.style.display='none'});
+// fit to the real screen: some phones (Chrome "desktop site", in-app browsers) ignore the viewport tag and lay out ~980px wide
+function fit(){
+  const root=document.documentElement;root.style.zoom='';
+  const touch=matchMedia('(pointer: coarse)').matches||'ontouchstart' in window;
+  const ratio=root.clientWidth/screen.width;
+  const z=touch&&ratio>1.3?ratio:1;
+  if(z>1)root.style.zoom=z.toFixed(3);
+  const h=(window.visualViewport&&visualViewport.height)||innerHeight;
+  if(h)document.body.style.height=Math.floor(h/z)+'px';
+}
+fit();addEventListener('resize',fit);addEventListener('pageshow',fit);
+addEventListener('orientationchange',()=>setTimeout(fit,300));
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 }
 </script>
