@@ -472,7 +472,7 @@ button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
     let PV = null;
     // w, h: canvas size in CSS px; dist: camera distance
     setView = (w, h, dist) => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min((window.devicePixelRatio || 1) * (window.__pageZoom || 1), 3);
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       gl.viewport(0, 0, canvas.width, canvas.height);
       const view = mul(new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,-dist,1]), rotX(ELEV));
@@ -736,32 +736,25 @@ button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
 </script>
 
 <script>
-// Size the page to the real visible window. Some installed-app windows report the
-// CSS viewport units much taller than the screen, which pushed the die off screen.
-(function () {
-  function fitHeight() {
-    var h = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
-    if (h) document.body.style.height = Math.round(h) + 'px';
-  }
-  fitHeight();
-  addEventListener('resize', fitHeight);
-  addEventListener('orientationchange', function () { setTimeout(fitHeight, 300); });
-  if (window.visualViewport) visualViewport.addEventListener('resize', fitHeight);
-  addEventListener('pageshow', fitHeight);
-})();
-</script>
-<script>
-// Some in-app browsers and "Desktop site" mode ignore the viewport tag and lay the page
-// out ~980px wide, which shrinks everything. Scale it back up to the phone's real width.
+// Fit the page to the phone's screen.
+// Some browsers and installed-app windows (for example with Chrome's "Desktop site" turned on
+// for this site) ignore the viewport tag and lay the page out ~980px wide. Then we scale the
+// page up to the real screen width, and set the height in the same units, so nothing overflows.
 (function () {
   function fit() {
     var root = document.documentElement;
     root.style.zoom = '';
-    var touch = matchMedia('(pointer: coarse)').matches;
+    var touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
     var ratio = root.clientWidth / screen.width;
-    if (touch && ratio > 1.3) root.style.zoom = ratio.toFixed(3);
+    var z = touch && ratio > 1.3 ? ratio : 1;
+    if (z > 1) root.style.zoom = z.toFixed(3);
+    window.__pageZoom = z;
+    var h = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+    if (h) document.body.style.height = Math.floor(h / z) + 'px';
   }
   fit();
+  addEventListener('resize', fit);
+  addEventListener('pageshow', fit);
   addEventListener('orientationchange', function () { setTimeout(fit, 300); });
 })();
 </script>
