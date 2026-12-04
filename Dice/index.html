@@ -34,8 +34,7 @@
   --body: "Rubik", system-ui, sans-serif;
   color-scheme: dark;
 }
-html, body { min-height: 100%; }
-html { background: var(--felt-deep); }
+html { height: 100%; background: var(--felt-deep); }
 body {
   margin: 0;
   background: radial-gradient(ellipse at 50% 40%, var(--felt) 0%, var(--felt-deep) 75%);
@@ -46,13 +45,14 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 22px;
+  justify-content: flex-start;
+  gap: 14px;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
-  min-height: 100dvh;
-  padding-top: calc(24px + env(safe-area-inset-top, 0px));
-  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  height: 100vh;
+  height: 100dvh;
+  padding-top: calc(16px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   -webkit-tap-highlight-color: transparent;
   box-sizing: border-box;
   overflow-x: hidden;
@@ -61,12 +61,12 @@ body {
 h1 {
   font-family: var(--display);
   font-weight: 400;
-  font-size: clamp(28px, 6vw, 40px);
+  font-size: clamp(26px, 6vw, 38px);
   margin: 0;
   letter-spacing: .5px;
   text-wrap: balance;
 }
-header { text-align: center; display: grid; gap: 14px; justify-items: center; }
+header { text-align: center; display: grid; gap: 12px; justify-items: center; flex: none; }
 
 button { font: inherit; cursor: pointer; border: 0; border-radius: 999px; }
 button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
@@ -83,8 +83,9 @@ button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
 .modes button {
   background: transparent;
   color: var(--muted);
-  padding: 9px 22px;
-  font-size: 16px;
+  padding: 9px 16px;
+  font-size: 15px;
+  white-space: nowrap;
   font-weight: 500;
   transition: background .2s, color .2s;
 }
@@ -92,9 +93,10 @@ button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
 
 /* ---------- stage ---------- */
 .stage {
-  --size: min(170px, 40vw);
-  width: calc(var(--size) * 2);
-  height: calc(var(--size) * 2);
+  --size: 150px;              /* set from the free space by script */
+  width: min(560px, 100%);
+  flex: 1 1 0;
+  min-height: 220px;
   display: grid;
   place-items: center;
   perspective: 900px;
@@ -104,25 +106,29 @@ button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
   outline: none;
 }
 .stage:focus-visible { box-shadow: 0 0 0 3px var(--gold); }
-.stage > .obj { grid-area: 1 / 1; }
+.hop { position: absolute; inset: 0; display: grid; place-items: center; }
+.hop > * { grid-area: 1 / 1; }
 .shadow {
   position: absolute;
-  bottom: 18%;
-  width: calc(var(--size) * 1.1);
-  height: calc(var(--size) * .22);
+  left: 50%;
+  top: var(--shadow-y, 75%);
+  width: var(--shadow-w, 160px);
+  height: calc(var(--shadow-w, 160px) * .2);
+  margin-left: calc(var(--shadow-w, 160px) / -2);
   background: radial-gradient(ellipse, rgba(0,0,0,.55), transparent 70%);
   border-radius: 50%;
 }
 .hop { transform-style: preserve-3d; }
+.shadow, .hop { pointer-events: none; }
 .hop.bounce { animation: hop 1.4s cubic-bezier(.3,.7,.4,1); }
 .stage.rolling .shadow { animation: shrink 1.4s cubic-bezier(.3,.7,.4,1); }
 .hop.toss { animation: toss 1.6s cubic-bezier(.25,.6,.35,1); }
 .stage.tossing .shadow { animation: shrink-toss 1.6s cubic-bezier(.25,.6,.35,1); }
 @keyframes hop {
   0% { transform: translateY(0); }
-  25% { transform: translateY(-38%); }
+  25% { transform: translateY(-16%); }
   50% { transform: translateY(0); }
-  65% { transform: translateY(-10%); }
+  65% { transform: translateY(-5%); }
   80%,100% { transform: translateY(0); }
 }
 @keyframes shrink {
@@ -132,9 +138,9 @@ button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
 }
 @keyframes toss {
   0% { transform: translateY(0) scale(1); }
-  35% { transform: translateY(-70%) scale(1.15); }
+  35% { transform: translateY(-28%) scale(1.15); }
   70% { transform: translateY(0) scale(1); }
-  80% { transform: translateY(-6%); }
+  80% { transform: translateY(-3%); }
   90%,100% { transform: translateY(0); }
 }
 @keyframes shrink-toss {
@@ -143,7 +149,7 @@ button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
 }
 
 /* ---------- die (drawn in WebGL) ---------- */
-.die3d { width: calc(var(--size) * 2); height: calc(var(--size) * 2); }
+.die3d { position: absolute; inset: 0; }
 .die3d canvas { width: 100%; height: 100%; display: block; }
 
 /* ---------- coin ---------- */
@@ -199,9 +205,12 @@ button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
 .side .num { font-family: var(--display); font-size: calc(var(--size) * .5); line-height: 1; text-shadow: 0 1px 0 rgba(255,245,200,.8), 0 -1px 0 rgba(70,40,0,.45); }
 
 /* ---------- result + controls ---------- */
+.readout { flex: none; display: grid; justify-items: center; gap: 2px; }
+.result-sub { color: var(--muted); font-size: 15px; min-height: 1.3em; font-variant-numeric: tabular-nums; }
+.result-sub.double { color: var(--gold); font-weight: 700; }
 .result {
   font-family: var(--display);
-  font-size: clamp(52px, 13vw, 80px);
+  font-size: clamp(46px, 11vw, 72px);
   line-height: 1;
   color: var(--gold);
   min-height: 1em;
@@ -209,8 +218,9 @@ button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
   font-variant-numeric: tabular-nums;
   transition: opacity .2s, transform .2s;
 }
-.result.hide { opacity: 0; transform: scale(.8); }
-.controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.result.hide, .result-sub.hide { opacity: 0; transform: scale(.8); }
+.result-sub { transition: opacity .2s, transform .2s; }
+.controls { flex: none; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center; }
 .roll {
   font-family: var(--display);
   font-size: 22px;
@@ -225,6 +235,7 @@ button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
 .sound { background: rgba(255,255,255,.08); color: var(--text); padding: 12px 18px; font-size: 15px; }
 
 .history {
+  flex: none;
   width: min(460px, 100%);
   background: rgba(0,0,0,.22);
   border: 1px solid rgba(255,255,255,.08);
@@ -247,10 +258,12 @@ button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+.chip.dbl { background: var(--gold); }
 .chip.coinchip { border-radius: 50%; background: var(--gold); color: #5b3f0d; font-size: 14px; width: 34px; padding: 0; }
 .chip.latest { box-shadow: 0 0 0 2px var(--text); }
 .empty { color: var(--muted); font-size: 14px; }
-.hint { color: var(--muted); font-size: 13px; text-align: center; margin: 0; }
+.hint { flex: none; color: var(--muted); font-size: 13px; text-align: center; margin: 0; }
+@media (max-height: 640px) { h1 { display: none; } .history { padding: 10px 14px; } }
 
 @media (hover: none) { .hint { display: none; } }
 @media (prefers-reduced-motion: reduce) {
@@ -265,8 +278,9 @@ button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
   <header>
     <h1 id="title">הטלת קובייה</h1>
     <div class="modes" role="group" aria-label="מה להטיל">
-      <button type="button" id="modeDie" aria-pressed="true">🎲 קובייה</button>
-      <button type="button" id="modeCoin" aria-pressed="false">🪙 מטבע</button>
+      <button type="button" id="modeDie" data-mode="die" aria-pressed="true">קובייה</button>
+      <button type="button" id="modeTwo" data-mode="two" aria-pressed="false">2 קוביות</button>
+      <button type="button" id="modeCoin" data-mode="coin" aria-pressed="false">מטבע</button>
     </div>
   </header>
 
@@ -297,7 +311,10 @@ button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
     </div>
   </div>
 
-  <div class="result" id="result" aria-live="polite">5</div>
+  <div class="readout" aria-live="polite">
+    <div class="result" id="result">5</div>
+    <div class="result-sub" id="resultSub" dir="ltr"></div>
+  </div>
 
   <div class="controls">
     <button class="roll" id="rollBtn" type="button">הטל!</button>
@@ -319,7 +336,8 @@ button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
   const resultEl = $('result'), rollBtn = $('rollBtn'), soundBtn = $('soundBtn');
   const chips = $('chips'), stats = $('stats'), title = $('title');
   const dieWrap = $('dieWrap'), coinWrap = $('coinWrap');
-  const modeDie = $('modeDie'), modeCoin = $('modeCoin');
+  const modeDie = $('modeDie'), modeTwo = $('modeTwo'), modeCoin = $('modeCoin');
+  const subEl = $('resultSub');
 
   // ----- 3D die in WebGL: a true rounded cube, lit like real plastic -----
   const TAU = Math.PI * 2;
@@ -406,8 +424,14 @@ button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
       float spec = pow(max(dot(n, normalize(L1 + v)), 0.), 60.) * .35;
       gl_FragColor = vec4(base * (hemi + diff) + spec, 1.);
     }`;
-  let draw = () => {}, sizeDie = () => {};
-  const pose = { x: -TAU / 4, y: 0 };
+  // the dice on the table: position, resting tilt, and current rotation
+  const dice = [
+    { x: 0, y: 0, tx: 0.42, ty: -0.55, px: -TAU / 4, py: 0, val: 5 },
+    { x: 0, y: 0, tx: 0.36, ty: 0.5, px: 0, py: 0, val: 1 }
+  ];
+  let diceCount = 1;
+  let draw = () => {}, setView = () => {};
+  const FOV = 30 * Math.PI / 180, TAN = Math.tan(FOV / 2);
   if (gl) {
     const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
     const prog = gl.createProgram();
@@ -437,50 +461,56 @@ button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
     if (ext) gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, 4);
     gl.enable(gl.DEPTH_TEST);
     const uM = gl.getUniformLocation(prog, 'M'), uPV = gl.getUniformLocation(prog, 'PV');
-    gl.uniform3f(gl.getUniformLocation(prog, 'eye'), 0, 0, 7.8);
-    const TILT = mul(rotX(0.42), rotY(-0.55));
+    const uEye = gl.getUniformLocation(prog, 'eye');
     let PV = null;
-    sizeDie = () => {
-      const w = canvas.clientWidth, h = canvas.clientHeight;
-      if (!w || !h) return;
+    // w, h: canvas size in CSS px; dist: camera distance
+    setView = (w, h, dist) => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       gl.viewport(0, 0, canvas.width, canvas.height);
-      const view = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,-7.8,1]);
-      PV = mul(perspective(30 * Math.PI / 180, w / h, .1, 50), view);
+      const view = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,-dist,1]);
+      PV = mul(perspective(FOV, w / h, .1, 60), view);
+      gl.uniform3f(uEye, 0, 0, dist);
       draw();
     };
     draw = () => {
       if (!PV) return;
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.uniformMatrix4fv(uM, false, mul(TILT, mul(rotX(pose.x), rotY(pose.y))));
       gl.uniformMatrix4fv(uPV, false, PV);
-      gl.drawElements(gl.TRIANGLES, IDX.length, gl.UNSIGNED_SHORT, 0);
+      for (let k = 0; k < diceCount; k++) {
+        const d = dice[k];
+        const T = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, d.x,d.y,0,1]);
+        const M = mul(T, mul(mul(rotX(d.tx), rotY(d.ty)), mul(rotX(d.px), rotY(d.py))));
+        gl.uniformMatrix4fv(uM, false, M);
+        gl.drawElements(gl.TRIANGLES, IDX.length, gl.UNSIGNED_SHORT, 0);
+      }
     };
   }
 
   // rotation (x, y) that turns each value toward the viewer
   const target = { 1:[0,0], 2:[TAU/4,0], 3:[0,-TAU/4], 4:[0,TAU/4], 5:[-TAU/4,0], 6:[0,TAU/2] };
   let anim = 0;
-  function rollDie(n, dur) {
-    const [tx, ty] = target[n];
-    const fx = pose.x, fy = pose.y;
-    const toX = tx + TAU * Math.ceil((fx + TAU * 2 - tx) / TAU);
-    const toY = ty + TAU * Math.ceil((fy + TAU * 3 - ty) / TAU);
+  function rollDice(values, dur) {
+    const plan = values.map((n, k) => {
+      const d = dice[k], [tx, ty] = target[n];
+      const sx = k ? 3 : 2, sy = k ? 2 : 3;          // each die tumbles its own way
+      return {
+        d, tx, ty, fx: d.px, fy: d.py,
+        toX: tx + TAU * Math.ceil((d.px + TAU * sx - tx) / TAU),
+        toY: ty + TAU * Math.ceil((d.py + TAU * sy - ty) / TAU)
+      };
+    });
     const t0 = performance.now();
     cancelAnimationFrame(anim);
     (function step(now) {
       const k = Math.min(1, Math.max(0, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 3);
-      pose.x = fx + (toX - fx) * e;
-      pose.y = fy + (toY - fy) * e;
+      plan.forEach(q => { q.d.px = q.fx + (q.toX - q.fx) * e; q.d.py = q.fy + (q.toY - q.fy) * e; });
       draw();
       if (k < 1) anim = requestAnimationFrame(step);
-      else { pose.x = tx; pose.y = ty; draw(); }
+      else { plan.forEach(q => { q.d.px = q.tx; q.d.py = q.ty; }); draw(); }
     })(t0);
   }
-  sizeDie();
-  addEventListener('resize', sizeDie);
 
   // ----- build coin edge: a ring of thin ridged strips gives the coin real thickness -----
   const edge = $('coinEdge');
@@ -497,8 +527,35 @@ button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
 
   let mode = 'die', busy = false, soundOn = true, audio = null;
   let coinTurns = 0;
-  const hist = { die: [], coin: [] };
-  const last = { die: '5', coin: 'עץ' };
+  const hist = { die: [], two: [], coin: [] };
+  const last = { die: ['5', ''], two: ['6', '5 + 1'], coin: ['עץ', ''] };
+  dice[1].px = target[1][0]; dice[1].py = target[1][1];
+
+  // Fit the table to the space left on screen: die/coin size, camera, and the shadow under them.
+  function fitStage() {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    if (!w || !h) return;
+    const size = Math.max(90, Math.min(190, h * .42, w * .42));
+    stage.style.setProperty('--size', size + 'px');
+    if (mode === 'coin') {
+      const d = size * 1.15;
+      stage.style.setProperty('--shadow-y', `calc(50% + ${d * .42}px)`);
+      stage.style.setProperty('--shadow-w', d * 1.05 + 'px');
+      return;
+    }
+    const two = mode === 'two';
+    diceCount = two ? 2 : 1;
+    // one die is 2 units wide; keep it at most ~size px, and keep everything inside the canvas
+    const halfW = two ? 3.05 : 1.75, halfH = 1.8;
+    const ppuMax = size / 2;
+    const dist = Math.max(halfH / TAN, halfW / (TAN * (w / h)), (h / 2) / (TAN * ppuMax));
+    const ppu = (h / 2) / (TAN * dist);
+    dice[0].x = two ? -1.32 : 0; dice[0].y = two ? .08 : 0;
+    dice[1].x = 1.32; dice[1].y = -.08;
+    setView(w, h, dist);
+    stage.style.setProperty('--shadow-y', `calc(50% + ${ppu * 1.2}px)`);
+    stage.style.setProperty('--shadow-w', ppu * (two ? 5 : 2.3) + 'px');
+  }
 
   function setCoin(isHeads, spin) {
     coin.style.transform = `rotateX(${spin * 1800 + (isHeads ? 0 : 180)}deg)`;
@@ -559,14 +616,17 @@ button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
     busy = true;
     rollBtn.disabled = true;
     resultEl.classList.add('hide');
-    let value, dur;
-    if (mode === 'die') {
-      const n = 1 + Math.floor(Math.random() * 6);
+    subEl.classList.add('hide');
+    let value, sub = '', dur;
+    if (mode !== 'coin') {
+      const vals = Array.from({ length: mode === 'two' ? 2 : 1 }, () => 1 + Math.floor(Math.random() * 6));
       dur = reduced() ? 380 : 1420;
       restart('bounce', 'rolling');
-      rollDie(n, dur - 20);
+      rollDice(vals, dur - 20);
       rattle();
-      value = String(n);
+      if (vals.length === 2) rattle();
+      value = String(vals.reduce((a, b) => a + b, 0));
+      if (vals.length === 2) sub = vals[0] === vals[1] ? `דאבל ${vals[0]}!` : `${vals[0]} + ${vals[1]}`;
     } else {
       const heads = Math.random() < .5;
       coinTurns++;
@@ -578,61 +638,69 @@ button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
     }
     const m = mode;
     setTimeout(() => {
-      last[m] = value;
-      hist[m].unshift(value);
+      last[m] = [value, sub];
+      hist[m].unshift({ v: value, dbl: sub.startsWith('דאבל') });
       hist[m] = hist[m].slice(0, 12);
-      if (mode === m) { resultEl.textContent = value; render(); }
-      resultEl.classList.remove('hide');
+      if (mode === m) { showResult(); render(); }
       busy = false;
       rollBtn.disabled = false;
     }, dur);
   }
 
+  function showResult() {
+    const [v, sub] = last[mode];
+    resultEl.textContent = v;
+    subEl.textContent = sub;
+    subEl.classList.toggle('double', sub.startsWith('דאבל'));
+    resultEl.classList.remove('hide');
+    subEl.classList.remove('hide');
+  }
+
+  const EMPTY = { die: 'עוד לא הטלתם קובייה', two: 'עוד לא הטלתם 2 קוביות', coin: 'עוד לא הטלתם מטבע' };
   function render() {
     const list = hist[mode];
     chips.innerHTML = '';
     if (!list.length) {
       const e = document.createElement('span');
       e.className = 'empty';
-      e.textContent = mode === 'die' ? 'עוד לא הטלתם קובייה' : 'עוד לא הטלתם מטבע';
+      e.textContent = EMPTY[mode];
       chips.appendChild(e);
       stats.textContent = '—';
       return;
     }
-    list.forEach((v, i) => {
+    list.forEach((r, i) => {
       const c = document.createElement('span');
-      c.className = 'chip' + (mode === 'coin' ? ' coinchip' : '') + (i === 0 ? ' latest' : '');
-      c.textContent = v;
+      c.className = 'chip' + (mode === 'coin' ? ' coinchip' : '') + (r.dbl ? ' dbl' : '') + (i === 0 ? ' latest' : '');
+      c.textContent = r.v;
       chips.appendChild(c);
     });
-    if (mode === 'die') {
-      const avg = list.reduce((a, b) => a + Number(b), 0) / list.length;
-      stats.textContent = 'ממוצע ' + avg.toFixed(1);
-    } else {
-      const h = list.filter(v => v === 'עץ').length;
+    if (mode === 'coin') {
+      const h = list.filter(r => r.v === 'עץ').length;
       stats.textContent = `עץ ${h} · פלי ${list.length - h}`;
+    } else {
+      const avg = list.reduce((a, r) => a + Number(r.v), 0) / list.length;
+      const dbl = list.filter(r => r.dbl).length;
+      stats.textContent = 'ממוצע ' + avg.toFixed(1) + (mode === 'two' && dbl ? ` · דאבל ${dbl}` : '');
     }
   }
 
+  const TITLES = { die: 'הטלת קובייה', two: 'הטלת 2 קוביות', coin: 'הטלת מטבע' };
+  const modeBtns = [modeDie, modeTwo, modeCoin];
   function setMode(m) {
     if (busy || m === mode) return;
     mode = m;
-    const isDie = m === 'die';
-    modeDie.setAttribute('aria-pressed', isDie);
-    modeCoin.setAttribute('aria-pressed', !isDie);
-    dieWrap.hidden = !isDie;
-    if (isDie) sizeDie();
-    coinWrap.hidden = isDie;
-    title.textContent = isDie ? 'הטלת קובייה' : 'הטלת מטבע';
-    rollBtn.textContent = isDie ? 'הטל!' : 'הטל מטבע!';
-    stage.setAttribute('aria-label', isDie ? 'הטל קובייה' : 'הטל מטבע');
-    resultEl.textContent = last[m];
-    resultEl.classList.remove('hide');
+    modeBtns.forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
+    dieWrap.hidden = m === 'coin';
+    coinWrap.hidden = m !== 'coin';
+    title.textContent = TITLES[m];
+    rollBtn.textContent = m === 'coin' ? 'הטל מטבע!' : 'הטל!';
+    stage.setAttribute('aria-label', TITLES[m]);
+    fitStage();
+    showResult();
     render();
   }
 
-  modeDie.addEventListener('click', () => setMode('die'));
-  modeCoin.addEventListener('click', () => setMode('coin'));
+  modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
   stage.addEventListener('click', go);
   rollBtn.addEventListener('click', go);
   stage.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
@@ -644,6 +712,9 @@ button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
     soundBtn.setAttribute('aria-pressed', soundOn);
     soundBtn.textContent = soundOn ? '🔊 צליל' : '🔇 שקט';
   });
+  addEventListener('resize', fitStage);
+  if (window.ResizeObserver) new ResizeObserver(fitStage).observe(stage);
+  fitStage();
   render();
 })();
 </script>

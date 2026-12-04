@@ -1,7 +1,7 @@
 {
   "name": "הטלת קובייה ומטבע",
   "short_name": "קובייה",
-  "description": "קובייה תלת-ממדית ומטבע עץ או פלי",
+  "description": "קובייה, 2 קוביות או מטבע עץ או פלי",
   "lang": "he",
   "dir": "rtl",
   "start_url": "./index.html",
