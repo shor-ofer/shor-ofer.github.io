@@ -6,6 +6,10 @@
 <meta name="theme-color" content="#2b150d">
 <title>כוון גיטרה</title>
 <link rel="manifest" href="manifest.json">
+<script>
+/* Chrome's "desktop site" mode ignores the viewport tag and lays the page out ~980px wide, so everything looks tiny on a phone: scale it back up */
+try{var z=innerWidth/screen.width;if(z>1.3&&matchMedia('(pointer:coarse)').matches){document.documentElement.style.zoom=z;document.documentElement.style.setProperty('--z',z)}}catch(e){}
+</script>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,7 +24,7 @@
 :root{color-scheme:dark;--bg:#2b150d;--wood:#3d1f13;--maple:#c98b4f;--bone:#f1e6cf;--ink:#f6efe3;--mute:#c9b59b;--acc:#ff6b4a;--steel:#dfe5ea}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#4a2616 0%,var(--bg) 60%);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;min-height:100dvh}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#4a2616 0%,var(--bg) 60%);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;min-height:calc(100dvh / var(--z,1))}
 button{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -43,7 +47,7 @@ h1{margin:0;font-size:clamp(28px,7vw,40px);line-height:1.05;font-weight:700}
 </header>
 
 <style>
-main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:8px max(4vw,12px) 0;max-width:720px;width:100%;margin:0 auto}
+main{flex:1;display:flex;flex-direction:column;padding:8px max(4vw,12px) 0;max-width:720px;width:100%;margin:0 auto}
 .neck{position:relative;flex:none;border-radius:18px;background:
   linear-gradient(90deg,rgba(0,0,0,.35),transparent 8%,transparent 92%,rgba(0,0,0,.35)),
   repeating-linear-gradient(90deg,transparent 0 22%,rgba(220,210,190,.28) 22% calc(22% + 3px)),
