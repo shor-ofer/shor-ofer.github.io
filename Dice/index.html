@@ -49,8 +49,7 @@ body {
   gap: 14px;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
-  height: 100vh;
-  height: 100dvh;
+  height: 100%;                /* exact window height is also set by script below */
   padding-top: calc(16px + env(safe-area-inset-top, 0px));
   padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   -webkit-tap-highlight-color: transparent;
@@ -736,6 +735,21 @@ button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
 })();
 </script>
 
+<script>
+// Size the page to the real visible window. Some installed-app windows report the
+// CSS viewport units much taller than the screen, which pushed the die off screen.
+(function () {
+  function fitHeight() {
+    var h = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+    if (h) document.body.style.height = Math.round(h) + 'px';
+  }
+  fitHeight();
+  addEventListener('resize', fitHeight);
+  addEventListener('orientationchange', function () { setTimeout(fitHeight, 300); });
+  if (window.visualViewport) visualViewport.addEventListener('resize', fitHeight);
+  addEventListener('pageshow', fitHeight);
+})();
+</script>
 <script>
 // Some in-app browsers and "Desktop site" mode ignore the viewport tag and lay the page
 // out ~980px wide, which shrinks everything. Scale it back up to the phone's real width.
