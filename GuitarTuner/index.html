@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2b150d">
+<title>כוון גיטרה</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet instrument in the hand, warm and exact
+   IDEA: the page is a guitar neck: six real strings you pluck
+   PICTURE: rosewood fretboard, bone nut, nickel strings that shake on every pluck
+   COLOUR and TYPE: rosewood ground, maple edge, bone, one coral accent; Rubik for Hebrew
+   LAYOUT: modest title, the neck fills the screen, status and stop under it */
+:root{color-scheme:dark;--bg:#2b150d;--wood:#3d1f13;--maple:#c98b4f;--bone:#f1e6cf;--ink:#f6efe3;--mute:#c9b59b;--acc:#ff6b4a;--steel:#dfe5ea}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#4a2616 0%,var(--bg) 60%);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;min-height:100dvh}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:20px max(5vw,16px) 8px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(28px,7vw,40px);line-height:1.05;font-weight:700}
+.sub{margin:4px 0 0;color:var(--mute);font-size:15px}
+#install{display:none;border:1px solid var(--maple);background:transparent;border-radius:999px;padding:10px 18px;min-height:44px;cursor:pointer}
+#install:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+<header>
+  <div>
+    <h1>כוון גיטרה</h1>
+    <p class="sub">כיוון סטנדרטי · לחצו על המיתר לשמוע את הצליל</p>
+  </div>
+  <button id="install" type="button">התקנה</button>
+</header>
+
+<style>
+main{flex:1;display:flex;flex-direction:column;padding:8px max(4vw,12px) 0;max-width:720px;width:100%;margin:0 auto}
+.neck{position:relative;flex:1;min-height:420px;border-radius:18px;background:
+  linear-gradient(90deg,rgba(0,0,0,.35),transparent 8%,transparent 92%,rgba(0,0,0,.35)),
+  repeating-linear-gradient(90deg,transparent 0 22%,rgba(220,210,190,.28) 22% calc(22% + 3px)),
+  linear-gradient(180deg,#5a2e19,#3a1c10);
+  border:6px solid var(--maple);box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.06);
+  display:flex;flex-direction:column;overflow:hidden}
+.neck::after{content:"";position:absolute;inset-block:0;inset-inline-start:84px;width:12px;background:linear-gradient(90deg,#d9ccb2,var(--bone) 40%,#cbbd9f);box-shadow:0 0 6px rgba(0,0,0,.5);pointer-events:none}
+.row{flex:1;display:flex;align-items:center;gap:0;border:0;background:none;padding:0;cursor:pointer;position:relative;min-height:60px;text-align:start}
+.row:focus-visible{outline:3px solid var(--acc);outline-offset:-3px;border-radius:12px}
+.peg{flex:none;width:84px;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;z-index:1}
+.knob{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#fff8ea,var(--bone) 45%,#b9a988);color:#3a1c10;font-weight:700;font-size:20px;line-height:1;box-shadow:0 3px 8px rgba(0,0,0,.5);transition:transform .15s,background .2s}
+.knob small{display:block;font-size:11px;font-weight:500;opacity:.7;margin-top:2px}
+.row.on .knob{background:radial-gradient(circle at 35% 30%,#ffc1b0,var(--acc) 55%,#c4401f);color:#fff;transform:scale(1.08)}
+.line{flex:1;height:100%;display:flex;align-items:center;padding-inline-start:12px}
+.str{width:100%;height:var(--t);border-radius:2px;background:linear-gradient(180deg,#fff,var(--steel) 40%,#8b949c);box-shadow:0 2px 3px rgba(0,0,0,.55);transform-origin:center}
+.str.wound{background:repeating-linear-gradient(90deg,#c7a77a 0 2px,#8d6f49 2px 3px);}
+.row.on .str{box-shadow:0 0 10px rgba(255,107,74,.55),0 2px 3px rgba(0,0,0,.55)}
+.str.buzz{animation:buzz 1.4s cubic-bezier(.2,.6,.3,1)}
+@keyframes buzz{0%{transform:scaleY(5)}6%{transform:translateY(3px) scaleY(4)}12%{transform:translateY(-3px) scaleY(3.4)}20%{transform:translateY(2px) scaleY(2.6)}30%{transform:translateY(-2px) scaleY(2)}45%{transform:translateY(1px) scaleY(1.5)}70%{transform:translateY(-.5px) scaleY(1.2)}100%{transform:none}}
+.hz{position:absolute;inset-inline-end:12px;bottom:6px;font-size:13px;color:var(--mute);pointer-events:none;direction:ltr}
+</style>
+<main>
+  <div class="neck" id="neck"></div>
+</main>
+
+<style>
+.dock{position:sticky;bottom:0;padding:16px max(4vw,12px) calc(16px + env(safe-area-inset-bottom));max-width:720px;width:100%;margin:0 auto;display:grid;gap:12px}
+.status{display:grid;gap:8px;justify-items:start}
+#msg{font-size:17px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;min-height:26px}
+.dots{display:flex;gap:4px;flex-wrap:wrap;direction:ltr}
+.dots i{width:7px;height:7px;border-radius:50%;background:rgba(241,230,207,.18)}
+.dots i.d{background:var(--acc)}
+.ctrl{display:flex;gap:12px;align-items:center}
+#stop{flex:1;min-height:56px;border:0;border-radius:14px;background:var(--bone);color:#2b150d;font-size:19px;font-weight:700;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+#stop:disabled{opacity:.45;cursor:default}
+#stop:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.gap{display:grid;gap:2px;font-size:14px;color:var(--mute);width:42%}
+.gap input{width:100%;accent-color:var(--acc);height:28px}
+</style>
+<div class="dock">
+  <div class="status"><span class="dots" id="dots"></span><span id="msg">בחרו מיתר</span></div>
+  <div class="ctrl">
+    <button id="stop" type="button" disabled>עצור הכל</button>
+    <label class="gap">רווח בין פריטות: <b id="gapv">1.8 שנ׳</b>
+      <input id="gap" type="range" min="1" max="4" step="0.1" value="1.8">
+    </label>
+  </div>
+</div>
+
+<script>
+{
+const STRINGS=[
+  {n:6,note:'E',name:'מי נמוך',oct:2,f:82.41,t:7,w:true},
+  {n:5,note:'A',name:'לה',oct:2,f:110.00,t:6,w:true},
+  {n:4,note:'D',name:'רה',oct:3,f:146.83,t:5,w:true},
+  {n:3,note:'G',name:'סול',oct:3,f:196.00,t:4,w:false},
+  {n:2,note:'B',name:'סי',oct:3,f:246.94,t:3,w:false},
+  {n:1,note:'E',name:'מי גבוה',oct:4,f:329.63,t:2,w:false}
+];
+const REPEATS=20;
+const neck=document.getElementById('neck'),msg=document.getElementById('msg'),dots=document.getElementById('dots');
+const stopBtn=document.getElementById('stop'),gapIn=document.getElementById('gap'),gapV=document.getElementById('gapv');
+
+neck.innerHTML=STRINGS.map((s,i)=>`<button class="row" type="button" data-i="${i}" aria-label="מיתר ${s.n}, ${s.name}, ${s.note}${s.oct}">
+  <span class="peg"><span class="knob">${s.note}<small>${s.n}</small></span></span>
+  <span class="line"><span class="str${s.w?' wound':''}" style="--t:${s.t}px"></span></span>
+  <span class="hz">${s.note}${s.oct} · ${s.f.toFixed(2)} Hz</span></button>`).join('');
+dots.innerHTML=Array.from({length:REPEATS},()=>'<i></i>').join('');
+const rows=[...neck.querySelectorAll('.row')],dotEls=[...dots.children];
+
+let ctx=null,master=null,voices=[],cur=-1,t0=0,gap=1.8,lastN=0,raf=0;
+const buffers={};
+try{gap=parseFloat(localStorage.getItem('gt-gap'))||1.8}catch(e){}
+gapIn.value=gap;showGap();
+
+function showGap(){gapV.textContent=(+gap).toFixed(1)+' שנ׳'}
+
+function audio(){
+  if(!ctx){
+    const AC=window.AudioContext||window.webkitAudioContext;
+    ctx=new AC();
+    const comp=ctx.createDynamicsCompressor();comp.threshold.value=-10;comp.ratio.value=4;
+    master=ctx.createGain();master.gain.value=.9;master.connect(comp).connect(ctx.destination);
+  }
+  if(ctx.state==='suspended')ctx.resume();
+  return ctx;
+}
+
+// plucked-string tone: exact-pitch harmonics with a pluck-position spectrum and faster decay up the series
+function synth(f){
+  if(buffers[f])return buffers[f];
+  const sr=ctx.sampleRate,dur=3.2,len=Math.floor(sr*dur);
+  const buf=ctx.createBuffer(1,len,sr),d=buf.getChannelData(0);
+  const p=0.19,body=Math.pow(110/f,.25);
+  for(let k=1;k<=18&&k*f<sr/2.4;k++){
+    const a=Math.abs(Math.sin(Math.PI*k*p))/Math.pow(k,1.1)*(k===1?1.3:1);
+    const tau=2.8*body/(1+.42*(k-1)),w=2*Math.PI*k*f/sr,ph=Math.random()*6.28;
+    const dec=Math.exp(-1/(tau*sr));let env=a;
+    for(let n=0;n<len;n++){d[n]+=env*Math.sin(w*n+ph);env*=dec}
+  }
+  const att=Math.floor(sr*.006);let pk=0;
+  for(let n=0;n<len;n++){
+    if(n<att)d[n]=d[n]*(n/att)+(Math.random()*2-1)*.25*(1-n/att);
+    pk=Math.max(pk,Math.abs(d[n]));
+  }
+  const g=.85/pk;for(let n=0;n<len;n++)d[n]*=g;
+  return buffers[f]=buf;
+}
+
+function silence(){
+  if(!ctx)return;
+  const now=ctx.currentTime;
+  for(const v of voices){
+    try{v.g.gain.cancelScheduledValues(now);v.g.gain.setValueAtTime(v.g.gain.value,now);v.g.gain.linearRampToValueAtTime(0,now+.04);v.s.stop(now+.06)}catch(e){}
+  }
+  voices=[];
+}
+
+function play(i){
+  audio();silence();
+  const s=STRINGS[i],buf=synth(s.f);
+  t0=ctx.currentTime+.04;
+  for(let n=0;n<REPEATS;n++){
+    const src=ctx.createBufferSource(),g=ctx.createGain();
+    src.buffer=buf;src.connect(g).connect(master);
+    const st=t0+n*gap;src.start(st);
+    if(n<REPEATS-1){
+      const end=st+gap;
+      g.gain.setValueAtTime(1,end-.035);g.gain.linearRampToValueAtTime(0,end);src.stop(end+.01);
+    }
+    voices.push({s:src,g});
+  }
+  cur=i;lastN=0;
+  rows.forEach((r,j)=>r.classList.toggle('on',j===i));
+  stopBtn.disabled=false;
+  cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);
+}
+
+function pluckFx(){
+  const el=rows[cur].querySelector('.str');
+  el.classList.remove('buzz');void el.offsetWidth;el.classList.add('buzz');
+}
+
+function tick(){
+  if(cur<0)return;
+  const t=ctx.currentTime-t0;
+  const n=t<0?0:Math.min(REPEATS,Math.floor(t/gap)+1);
+  if(n!==lastN){
+    lastN=n;
+    if(n>0)pluckFx();
+    dotEls.forEach((d,j)=>d.classList.toggle('d',j<n));
+    const s=STRINGS[cur];
+    msg.textContent=`מיתר ${s.n} · ${s.name} (${s.note}${s.oct})`;
+  }
+  if(t>(REPEATS-1)*gap+3){reset('סיים · בחרו מיתר');return}
+  raf=requestAnimationFrame(tick);
+}
+
+function reset(text){
+  cancelAnimationFrame(raf);silence();cur=-1;lastN=0;
+  rows.forEach(r=>{r.classList.remove('on');r.querySelector('.str').classList.remove('buzz')});
+  dotEls.forEach(d=>d.classList.remove('d'));
+  msg.textContent=text;stopBtn.disabled=true;
+}
+
+neck.addEventListener('click',e=>{
+  const r=e.target.closest('.row');if(!r)return;
+  try{play(+r.dataset.i)}catch(err){msg.textContent='לא הצלחתי להפעיל צליל בדפדפן הזה'}
+});
+stopBtn.addEventListener('click',()=>reset('נעצר · בחרו מיתר'));
+gapIn.addEventListener('input',()=>{
+  gap=+gapIn.value;showGap();
+  try{localStorage.setItem('gt-gap',gap)}catch(e){}
+});
+gapIn.addEventListener('change',()=>{if(cur>=0)play(cur)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&cur>=0)reset('נעצר · בחרו מיתר')});
+
+// install as an app (works when opened from a normal web address, not inside the Claude viewer)
+let deferred=null;const inst=document.getElementById('install');
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;inst.style.display='inline-block'});
+inst.addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;inst.style.display='none'});
+if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+}
+</script>
+</body>
+</html>
