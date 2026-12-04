@@ -43,15 +43,15 @@ h1{margin:0;font-size:clamp(28px,7vw,40px);line-height:1.05;font-weight:700}
 </header>
 
 <style>
-main{flex:1;display:flex;flex-direction:column;padding:8px max(4vw,12px) 0;max-width:720px;width:100%;margin:0 auto}
-.neck{position:relative;flex:1;min-height:420px;border-radius:18px;background:
+main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:8px max(4vw,12px) 0;max-width:720px;width:100%;margin:0 auto}
+.neck{position:relative;flex:none;border-radius:18px;background:
   linear-gradient(90deg,rgba(0,0,0,.35),transparent 8%,transparent 92%,rgba(0,0,0,.35)),
   repeating-linear-gradient(90deg,transparent 0 22%,rgba(220,210,190,.28) 22% calc(22% + 3px)),
   linear-gradient(180deg,#5a2e19,#3a1c10);
   border:6px solid var(--maple);box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.06);
   display:flex;flex-direction:column;overflow:hidden}
 .neck::after{content:"";position:absolute;inset-block:0;inset-inline-start:84px;width:12px;background:linear-gradient(90deg,#d9ccb2,var(--bone) 40%,#cbbd9f);box-shadow:0 0 6px rgba(0,0,0,.5);pointer-events:none}
-.row{flex:1;display:flex;align-items:center;gap:0;border:0;background:none;padding:0;cursor:pointer;position:relative;min-height:60px;text-align:start}
+.row{flex:none;height:clamp(64px,9.5vh,88px);display:flex;align-items:center;gap:0;border:0;background:none;padding:0;cursor:pointer;position:relative;text-align:start}
 .row:focus-visible{outline:3px solid var(--acc);outline-offset:-3px;border-radius:12px}
 .peg{flex:none;width:84px;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;z-index:1}
 .knob{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#fff8ea,var(--bone) 45%,#b9a988);color:#3a1c10;font-weight:700;font-size:20px;line-height:1;box-shadow:0 3px 8px rgba(0,0,0,.5);transition:transform .15s,background .2s}
@@ -63,7 +63,7 @@ main{flex:1;display:flex;flex-direction:column;padding:8px max(4vw,12px) 0;max-w
 .row.on .str{box-shadow:0 0 10px rgba(255,107,74,.55),0 2px 3px rgba(0,0,0,.55)}
 .str.buzz{animation:buzz 1.4s cubic-bezier(.2,.6,.3,1)}
 @keyframes buzz{0%{transform:scaleY(5)}6%{transform:translateY(3px) scaleY(4)}12%{transform:translateY(-3px) scaleY(3.4)}20%{transform:translateY(2px) scaleY(2.6)}30%{transform:translateY(-2px) scaleY(2)}45%{transform:translateY(1px) scaleY(1.5)}70%{transform:translateY(-.5px) scaleY(1.2)}100%{transform:none}}
-.hz{position:absolute;inset-inline-end:12px;bottom:6px;font-size:13px;color:var(--mute);pointer-events:none;direction:ltr}
+.hz{position:absolute;left:14px;bottom:4px;font-size:13px;color:var(--mute);pointer-events:none;direction:ltr}
 </style>
 <main>
   <div class="neck" id="neck"></div>
