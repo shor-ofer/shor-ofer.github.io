@@ -10,46 +10,48 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{--bg:#0b0f1a;--panel:#121829;--line:#3ef0c0;--line2:#7b8cff;--text:#e8ecf5;--dim:#8a93a8;--rec:#ff4d6a}
+:root{--bg:#0b0f1a;--panel:#121829;--text:#e8ecf5;--dim:#8a93a8;--rec:#ff4d6a}
 *{box-sizing:border-box}
 html{height:100%;background:var(--bg)}
 body{margin:0;height:100%;display:flex;flex-direction:column;overflow-x:clip;color:var(--text);
   font-family:system-ui,-apple-system,"Segoe UI",Rubik,Arial,sans-serif;
   padding-top:env(safe-area-inset-top,0px);-webkit-tap-highlight-color:transparent;user-select:none}
-header{flex:none;padding:18px 20px 6px;text-align:center}
+header{flex:none;padding:16px 20px 4px;text-align:center}
 h1{margin:0;font-size:22px;font-weight:700;letter-spacing:.5px}
 .sub{margin:4px 0 0;color:var(--dim);font-size:14px}
-main{flex:1 1 0;min-height:0;display:flex;flex-direction:column;padding:10px 14px}
-.stage{flex:1 1 0;min-height:0;max-height:620px;position:relative;border-radius:18px;overflow:hidden;
+main{flex:1 1 0;min-height:0;display:flex;flex-direction:column;padding:10px 14px 0}
+.stage{flex:1 1 0;min-height:0;max-height:640px;position:relative;border-radius:18px;overflow:hidden;touch-action:none;
   background:radial-gradient(120% 90% at 50% 100%,#16203a 0%,var(--panel) 60%);border:1px solid #1e2740}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dim);
   font-size:15px;text-align:center;padding:20px;pointer-events:none;transition:opacity .3s}
 .meter{flex:none;display:flex;justify-content:space-between;align-items:center;padding:10px 4px 0;
-  color:var(--dim);font-size:14px;font-variant-numeric:tabular-nums}
+  color:var(--dim);font-size:14px;font-variant-numeric:tabular-nums;gap:10px}
 .meter b{color:var(--text);font-weight:600}
+.zoom{flex:none;display:flex;align-items:center;gap:10px;padding:10px 4px 0;color:var(--dim);font-size:13px}
+.zoom input{flex:1;accent-color:#3ef0c0;direction:ltr}
 .dock{flex:none;display:flex;justify-content:center;align-items:center;gap:22px;
-  padding:14px 20px calc(18px + env(safe-area-inset-bottom))}
+  padding:12px 20px calc(16px + env(safe-area-inset-bottom))}
 button{font:inherit;color:var(--text);border:none;cursor:pointer}
 .rec{width:78px;height:78px;border-radius:50%;background:#1a2238;border:3px solid #2c3656;
   display:flex;align-items:center;justify-content:center;transition:transform .15s}
 .rec:active{transform:scale(.94)}
 .rec i{display:block;width:34px;height:34px;border-radius:50%;background:var(--rec);transition:all .2s}
-.rec.on{border-color:var(--rec);box-shadow:0 0 0 0 rgba(255,77,106,.5);animation:pulse 1.6s infinite}
+.rec.on{border-color:var(--rec);animation:pulse 1.6s infinite}
 .rec.on i{width:28px;height:28px;border-radius:6px}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,77,106,.45)}100%{box-shadow:0 0 0 18px rgba(255,77,106,0)}}
 .side{width:54px;height:54px;border-radius:50%;background:#1a2238;border:2px solid #2c3656;
   display:flex;align-items:center;justify-content:center;font-size:20px}
 .side:disabled{opacity:.3;cursor:default}
 #install{display:none;position:absolute;top:10px;left:10px;background:#1f2a48;border:1px solid #33406a;
-  color:var(--text);padding:6px 12px;border-radius:999px;font-size:13px}
-@media (max-height:560px){.sub{display:none}header{padding-top:10px}}
+  color:var(--text);padding:6px 12px;border-radius:999px;font-size:13px;z-index:2}
+@media (max-height:600px){.sub{display:none}header{padding-top:8px}}
 </style>
 </head>
 <body>
 <header>
   <h1>קו הקול</h1>
-  <p class="sub">לחץ להקלטה – הקו עולה ויורד לפי הווליום</p>
+  <p class="sub">כל גל של הקול – צבוט כדי לראות גלים בודדים</p>
 </header>
 <main>
   <div class="stage" id="stage">
@@ -57,7 +59,8 @@ button{font:inherit;color:var(--text);border:none;cursor:pointer}
     <div class="hint" id="hint">לחץ על הכפתור האדום ותתחיל לדבר 🎤</div>
     <button id="install">⬇ התקן</button>
   </div>
-  <div class="meter"><span>זמן: <b id="time">0:00.0</b></span><span>עוצמה: <b id="vol">—</b></span></div>
+  <div class="zoom"><span>🔍</span><input type="range" id="zoom" min="0" max="1000" value="600"><b id="win">2.00 ש׳</b></div>
+  <div class="meter"><span>זמן: <b id="time">0:00.0</b></span><span id="srl">—</span><span>שיא: <b id="peak">—</b></span></div>
 </main>
 <div class="dock">
   <button class="side" id="play" disabled aria-label="נגן">▶</button>
@@ -66,15 +69,38 @@ button{font:inherit;color:var(--text);border:none;cursor:pointer}
 </div>
 
 <script>
-const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),stage=document.getElementById('stage');
-const recBtn=document.getElementById('rec'),playBtn=document.getElementById('play'),clearBtn=document.getElementById('clear');
-const hint=document.getElementById('hint'),timeEl=document.getElementById('time'),volEl=document.getElementById('vol');
-const RATE=30;                // volume samples per second
-const VIEW_SEC=8;             // seconds visible while recording
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage');
+const recBtn=$('rec'),playBtn=$('play'),clearBtn=$('clear'),hint=$('hint'),zoomEl=$('zoom');
 let W=0,H=0,DPR=1;
-let samples=[];               // 0..1
-let recording=false,stream=null,ac=null,analyser=null,buf=null,mr=null,chunks=[],audioURL=null,audio=null;
-let startT=0,lastSampleT=0,smooth=0,playing=false;
+let SR=48000;
+let data=new Float32Array(48000*10),len=0;     // raw recorded samples
+let recording=false,stream=null,ac=null,src=null,proc=null,mute=null;
+let playing=false,player=null,playStartCtx=0,playFrom=0;
+let viewLen=2,viewStart=0;                     // seconds
+const MIN_WIN=0.005;                           // 5 ms → individual waves
+const LIVE_MAX=10;
+
+function push(chunk){
+  if(len+chunk.length>data.length){const n=new Float32Array(Math.max(data.length*2,len+chunk.length));n.set(data.subarray(0,len));data=n}
+  data.set(chunk,len);len+=chunk.length;
+}
+const dur=()=>len/SR;
+function fmt(s){const m=Math.floor(s/60),x=s-m*60;return m+':'+(x<10?'0':'')+x.toFixed(1)}
+function fmtWin(s){return s<1?(s*1000).toFixed(s<0.1?1:0)+' מ״ש':s.toFixed(2)+' ש׳'}
+
+/* zoom slider (log scale) */
+function maxWin(){return recording?LIVE_MAX:Math.max(MIN_WIN*2,dur()||LIVE_MAX)}
+function sliderToWin(v){const a=Math.log(MIN_WIN),b=Math.log(maxWin());return Math.exp(a+(b-a)*v/1000)}
+function winToSlider(w){const a=Math.log(MIN_WIN),b=Math.log(maxWin());return Math.round((Math.log(w)-a)/(b-a)*1000)}
+function setWin(w,anchor){                      // anchor: seconds kept in place
+  w=Math.max(MIN_WIN,Math.min(maxWin(),w));
+  if(anchor==null)anchor=viewStart+viewLen/2;
+  const f=(anchor-viewStart)/viewLen;viewStart=anchor-f*w;viewLen=w;clampView();
+  zoomEl.value=winToSlider(w);$('win').textContent=fmtWin(w);draw();
+}
+function clampView(){if(!recording){viewStart=Math.max(0,Math.min(viewStart,dur()-viewLen));if(dur()<viewLen)viewStart=0}}
+zoomEl.oninput=()=>setWin(sliderToWin(+zoomEl.value), playing?playPos():null);
 
 function resize(){
   const r=stage.getBoundingClientRect();
@@ -84,103 +110,145 @@ function resize(){
 }
 new ResizeObserver(resize).observe(stage);
 
-function fmt(s){const m=Math.floor(s/60),x=s-m*60;return m+':'+(x<10?'0':'')+x.toFixed(1)}
+/* ---------- drawing ---------- */
+function peakIn(a,b){let p=0;for(let i=a;i<b;i+=Math.max(1,((b-a)/4000)|0)){const v=Math.abs(data[i]);if(v>p)p=v}return p}
 
-function levelNow(){
-  analyser.getFloatTimeDomainData(buf);
-  let sum=0;for(let i=0;i<buf.length;i++)sum+=buf[i]*buf[i];
-  const rms=Math.sqrt(sum/buf.length);
-  const db=20*Math.log10(rms+1e-8);              // ~ -100..0
-  return Math.max(0,Math.min(1,(db+60)/55));     // -60dB → 0, -5dB → 1
+function drawWave(x0,y0,w,h,s0,s1,gain,glow){
+  // s0,s1 in samples (may be outside 0..len)
+  const mid=y0+h/2,amp=h/2*0.92*gain;
+  const cols=Math.max(1,Math.round(w*DPR)),spp=(s1-s0)/cols;
+  const g=ctx.createLinearGradient(x0,0,x0+w,0);g.addColorStop(0,'#7b8cff');g.addColorStop(1,'#3ef0c0');
+  ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x0,mid);ctx.lineTo(x0+w,mid);ctx.stroke();
+  if(spp<=3){                                    // few samples per pixel → real curve through samples
+    const a=Math.max(0,Math.floor(s0)),b=Math.min(len,Math.ceil(s1)+1);if(b-a<2)return;
+    ctx.beginPath();
+    for(let i=a;i<b;i++){const x=x0+(i-s0)/(s1-s0)*w,y=mid-Math.max(-1,Math.min(1,data[i]*gain))*h/2*0.92;i===a?ctx.moveTo(x,y):ctx.lineTo(x,y)}
+    ctx.strokeStyle=g;ctx.lineWidth=2;ctx.lineJoin='round';
+    if(glow){ctx.shadowColor='rgba(62,240,192,.55)';ctx.shadowBlur=10}
+    ctx.stroke();ctx.shadowBlur=0;
+    if(spp<0.25){ctx.fillStyle='#fff';for(let i=a;i<b;i++){const x=x0+(i-s0)/(s1-s0)*w,y=mid-Math.max(-1,Math.min(1,data[i]*gain))*h/2*0.92;ctx.fillRect(x-1.5,y-1.5,3,3)}}
+    return;
+  }
+  // many samples per pixel → min/max band per pixel column (every wave is inside it)
+  ctx.save();ctx.scale(1/DPR,1/DPR);
+  const X0=x0*DPR,MID=mid*DPR,AMP=amp*DPR;
+  ctx.fillStyle=g;
+  // gradient was built in CSS px; rebuild in device px
+  const gd=ctx.createLinearGradient(X0,0,X0+cols,0);gd.addColorStop(0,'#7b8cff');gd.addColorStop(1,'#3ef0c0');ctx.fillStyle=gd;
+  for(let c=0;c<cols;c++){
+    let a=Math.floor(s0+c*spp),b=Math.floor(s0+(c+1)*spp);
+    if(b<=0||a>=len)continue;a=Math.max(0,a);b=Math.min(len,Math.max(b,a+1));
+    let mn=1,mx=-1;for(let i=a;i<b;i++){const v=data[i];if(v<mn)mn=v;if(v>mx)mx=v}
+    mn=Math.max(-1,mn*gain);mx=Math.min(1,mx*gain);
+    const yt=MID-mx*AMP/gain, yb=MID-mn*AMP/gain;
+    ctx.fillRect(X0+c,Math.min(yt,yb),1,Math.max(1,Math.abs(yb-yt)));
+  }
+  ctx.restore();
 }
 
-function draw(playPos){
+function playPos(){return playing&&ac?playFrom+(ac.currentTime-playStartCtx):null}
+
+function draw(){
   ctx.clearRect(0,0,W,H);
-  const padT=18,padB=18,h=H-padT-padB;
-  // grid
-  ctx.strokeStyle='rgba(255,255,255,.05)';ctx.lineWidth=1;
-  for(let i=1;i<4;i++){const y=padT+h*i/4;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
-  const base=padT+h;
-  ctx.strokeStyle='rgba(255,255,255,.12)';ctx.beginPath();ctx.moveTo(0,base);ctx.lineTo(W,base);ctx.stroke();
-  if(!samples.length)return;
-
-  // which samples are visible
-  let from,count,stepX;
-  if(recording){count=VIEW_SEC*RATE;from=Math.max(0,samples.length-count);stepX=W/count}
-  else{from=0;count=samples.length;stepX=W/Math.max(1,count-1)}
-  const pts=[];
-  for(let i=from;i<samples.length;i++){pts.push([(i-from)*stepX,base-samples[i]*h])}
-  if(pts.length<2)return;
-
-  const path=()=>{ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);
-    for(let i=1;i<pts.length-1;i++){const mx=(pts[i][0]+pts[i+1][0])/2,my=(pts[i][1]+pts[i+1][1])/2;ctx.quadraticCurveTo(pts[i][0],pts[i][1],mx,my)}
-    const l=pts[pts.length-1];ctx.lineTo(l[0],l[1]);};
-  // fill
-  const g=ctx.createLinearGradient(0,padT,0,base);
-  g.addColorStop(0,'rgba(62,240,192,.35)');g.addColorStop(1,'rgba(123,140,255,0)');
-  path();ctx.lineTo(pts[pts.length-1][0],base);ctx.lineTo(pts[0][0],base);ctx.closePath();ctx.fillStyle=g;ctx.fill();
-  // line
-  const lg=ctx.createLinearGradient(0,0,W,0);lg.addColorStop(0,'#7b8cff');lg.addColorStop(1,'#3ef0c0');
-  path();ctx.strokeStyle=lg;ctx.lineWidth=3;ctx.lineJoin='round';ctx.lineCap='round';
-  ctx.shadowColor='rgba(62,240,192,.6)';ctx.shadowBlur=12;ctx.stroke();ctx.shadowBlur=0;
-  // head dot while recording
-  if(recording){const l=pts[pts.length-1];ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(l[0],l[1],5,0,7);ctx.fill()}
+  if(!len&&!recording)return;
+  const scopeH=Math.round(H*0.3),gap=10,mainY=scopeH+gap,mainH=H-mainY;
+  // ---- main: waveform of the view window ----
+  let s0,s1;
+  if(recording){s1=len;s0=len-viewLen*SR}else{s0=viewStart*SR;s1=(viewStart+viewLen)*SR}
+  const vpk=peakIn(Math.max(0,Math.floor(s0)),Math.min(len,Math.ceil(s1)));
+  const gain=Math.min(30,0.95/Math.max(vpk,0.03));
+  drawWave(0,mainY,W,mainH-6,s0,s1,gain,true);
+  // time ticks
+  ctx.fillStyle='rgba(255,255,255,.35)';ctx.font='11px system-ui';ctx.textBaseline='bottom';
+  ctx.direction='ltr';
+  const t0=s0/SR,span=viewLen,step=niceStep(span/4);
+  for(let t=Math.ceil(t0/step)*step;t<t0+span;t+=step){const x=(t-t0)/span*W;
+    ctx.fillRect(x,H-6,1,6);if(t>=0)ctx.fillText(tickLbl(t,step),x+3,H-6)}
   // playhead
-  if(playPos!=null){const x=playPos*W;ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=2;
-    ctx.beginPath();ctx.moveTo(x,padT-8);ctx.lineTo(x,base+8);ctx.stroke()}
+  const pp=playPos();
+  if(pp!=null){const x=(pp-t0)/span*W;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,mainY);ctx.lineTo(x,H);ctx.stroke()}
+  // ---- scope: ~25 ms of real waves at the "current" point ----
+  ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(0,0,W,scopeH);
+  let center=recording?len-600:(pp!=null?pp*SR:(viewStart+viewLen/2)*SR);
+  const half=Math.round(0.0125*SR);
+  // trigger on a rising zero crossing so waves stand still
+  let c=Math.round(center)-half;
+  for(let i=c;i>c-half&&i>1;i--){if(data[i-1]<0&&data[i]>=0){c=i;break}}
+  const pk=peakIn(Math.max(0,c),Math.min(len,c+2*half));
+  drawWave(0,4,W,scopeH-8,c,c+2*half,Math.min(40,0.95/Math.max(pk,0.02)),false);
+  ctx.fillStyle='rgba(255,255,255,.4)';ctx.textBaseline='top';ctx.fillText('25ms – גלים בודדים',8,6);
+  ctx.direction='rtl';
 }
+function tickLbl(t,st){if(st>=1)return t.toFixed(0)+'s';if(st>=0.01)return t.toFixed(st>=0.1?1:2)+'s';return t.toFixed(st>=0.001?3:4)+'s'}
+function niceStep(x){const p=Math.pow(10,Math.floor(Math.log10(x))),n=x/p;return (n<2?1:n<5?2:5)*p}
 
-function loop(t){
+/* ---------- record ---------- */
+function liveLoop(){
   if(!recording)return;
-  const now=performance.now();
-  const lv=levelNow();smooth=smooth*.55+lv*.45;
-  while(now-lastSampleT>=1000/RATE){samples.push(smooth);lastSampleT+=1000/RATE}
-  timeEl.textContent=fmt((now-startT)/1000);
-  volEl.textContent=Math.round(smooth*100)+'%';
-  draw();requestAnimationFrame(loop);
+  $('time').textContent=fmt(dur());
+  const p=peakIn(Math.max(0,len-SR*0.15),len);$('peak').textContent=Math.round(p*100)+'%';
+  draw();requestAnimationFrame(liveLoop);
 }
-
 async function start(){
-  try{
-    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-  }catch(e){hint.style.opacity=1;hint.textContent='אין גישה למיקרופון 🙁 צריך לאשר הרשאה בדפדפן';return}
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+  catch(e){hint.style.opacity=1;hint.textContent='אין גישה למיקרופון 🙁 צריך לאשר הרשאה בדפדפן';return}
   stopPlay();
-  ac=ac||new (window.AudioContext||window.webkitAudioContext)();await ac.resume();
-  const src=ac.createMediaStreamSource(stream);
-  analyser=ac.createAnalyser();analyser.fftSize=1024;buf=new Float32Array(analyser.fftSize);
-  src.connect(analyser);
-  chunks=[];if(audioURL){URL.revokeObjectURL(audioURL);audioURL=null}
-  try{mr=new MediaRecorder(stream);mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);
-    mr.onstop=()=>{if(chunks.length){audioURL=URL.createObjectURL(new Blob(chunks,{type:mr.mimeType||'audio/webm'}));playBtn.disabled=false}};
-    mr.start()}catch(e){mr=null}
-  samples=[];smooth=0;recording=true;startT=lastSampleT=performance.now();
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)();await ac.resume();SR=ac.sampleRate;
+  $('srl').textContent=(SR/1000).toFixed(1)+'k דגימות/ש׳';
+  src=ac.createMediaStreamSource(stream);
+  proc=ac.createScriptProcessor(2048,1,1);mute=ac.createGain();mute.gain.value=0;
+  proc.onaudioprocess=e=>{if(recording)push(new Float32Array(e.inputBuffer.getChannelData(0)))};
+  src.connect(proc);proc.connect(mute);mute.connect(ac.destination);
+  len=0;recording=true;
+  if(viewLen>LIVE_MAX)viewLen=2;setWin(viewLen);
   recBtn.classList.add('on');hint.style.opacity=0;playBtn.disabled=true;clearBtn.disabled=true;
-  requestAnimationFrame(loop);
+  requestAnimationFrame(liveLoop);
 }
 function stop(){
   recording=false;recBtn.classList.remove('on');
-  if(mr&&mr.state!=='inactive')mr.stop();
+  try{src.disconnect();proc.disconnect();mute.disconnect()}catch(e){}
   stream&&stream.getTracks().forEach(t=>t.stop());stream=null;
-  volEl.textContent='—';clearBtn.disabled=!samples.length;draw();
+  $('peak').textContent=len?Math.round(peakIn(0,len)*100)+'%':'—';
+  playBtn.disabled=!len;clearBtn.disabled=!len;
+  viewStart=0;setWin(dur()||2);
 }
 recBtn.onclick=()=>recording?stop():start();
 
-function stopPlay(){if(audio){audio.pause();audio=null}playing=false;playBtn.textContent='▶';draw()}
-playBtn.onclick=()=>{
-  if(playing){stopPlay();return}
-  if(!audioURL)return;
-  audio=new Audio(audioURL);playing=true;playBtn.textContent='■';
-  const dur=samples.length/RATE;
-  audio.onended=stopPlay;audio.play().catch(stopPlay);
-  const tick=()=>{if(!playing||!audio)return;const p=Math.min(1,audio.currentTime/dur);
-    timeEl.textContent=fmt(audio.currentTime);draw(p);requestAnimationFrame(tick)};tick();
+/* ---------- play ---------- */
+function stopPlay(){if(player){try{player.stop()}catch(e){}player=null}playing=false;playBtn.textContent='▶';draw()}
+playBtn.onclick=async()=>{
+  if(playing){stopPlay();return}if(!len)return;
+  await ac.resume();
+  const b=ac.createBuffer(1,len,SR);b.copyToChannel(data.subarray(0,len),0);
+  player=ac.createBufferSource();player.buffer=b;player.connect(ac.destination);
+  playFrom=viewLen<dur()-0.01?viewStart:0;
+  player.onended=()=>{if(playing)stopPlay()};player.start(0,playFrom);
+  playStartCtx=ac.currentTime;playing=true;playBtn.textContent='■';
+  const tick=()=>{if(!playing)return;const p=playPos();$('time').textContent=fmt(p);
+    if(p>viewStart+viewLen||p<viewStart){viewStart=p;clampView()}draw();requestAnimationFrame(tick)};tick();
 };
-clearBtn.onclick=()=>{stopPlay();samples=[];if(audioURL){URL.revokeObjectURL(audioURL);audioURL=null}
-  playBtn.disabled=true;clearBtn.disabled=true;timeEl.textContent='0:00.0';hint.style.opacity=1;
-  hint.textContent='לחץ על הכפתור האדום ותתחיל לדבר 🎤';draw()};
+clearBtn.onclick=()=>{stopPlay();len=0;playBtn.disabled=true;clearBtn.disabled=true;$('time').textContent='0:00.0';$('peak').textContent='—';
+  hint.style.opacity=1;hint.textContent='לחץ על הכפתור האדום ותתחיל לדבר 🎤';viewStart=0;setWin(2)};
 
-// install button (only on real site)
-let deferred=null;const ib=document.getElementById('install');
+/* ---------- touch: drag to pan, pinch / wheel to zoom ---------- */
+const pts=new Map();let pinch=null;
+stage.addEventListener('pointerdown',e=>{stage.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pts.size===2){const [a,b]=[...pts.values()];pinch={d:Math.abs(a.x-b.x)+1,w:viewLen,mid:(a.x+b.x)/2}}});
+stage.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const prev=pts.get(e.pointerId);
+  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!len)return;
+  const r=stage.getBoundingClientRect();
+  if(pts.size===2&&pinch){const [a,b]=[...pts.values()];const d=Math.abs(a.x-b.x)+1;
+    const anchor=recording?null:viewStart+(pinch.mid-r.left)/r.width*viewLen;setWin(pinch.w*pinch.d/d,anchor)}
+  else if(pts.size===1&&!recording){viewStart-=(e.clientX-prev.x)/r.width*viewLen;clampView();draw()}});
+const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null};
+stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+stage.addEventListener('wheel',e=>{e.preventDefault();const r=stage.getBoundingClientRect();
+  setWin(viewLen*Math.exp(e.deltaY*0.0015),recording?null:viewStart+(e.clientX-r.left)/r.width*viewLen)},{passive:false});
+
+setWin(2);
+
+/* install button (only on the real site) */
+let deferred=null;const ib=$('install');
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;ib.style.display='block'});
 ib.onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;ib.style.display='none'};
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
