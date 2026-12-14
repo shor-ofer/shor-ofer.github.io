@@ -61,7 +61,7 @@ button{font:inherit;color:var(--text);border:none;cursor:pointer}
     <div class="hint" id="hint">לחץ על הכפתור האדום ותתחיל לדבר 🎤</div>
     <button id="install">⬇ התקן</button>
   </div>
-  <div class="zoom"><span>🔊</span><input type="range" id="vol" min="0" max="1000" value="463"><b id="volv">×2.0</b></div>
+  <div class="zoom"><span>🔊</span><input type="range" id="vol" min="0" max="1000" value="301"><b id="volv">×2.0</b></div>
   <div class="zoom"><span>🔍</span><input type="range" id="zoom" min="0" max="1000" value="600"><b id="win">2.00 ש׳</b></div>
   <div class="meter"><span>זמן: <b id="time">0:00.0</b></span><span id="srl">—</span><span>שיא: <b id="peak">—</b></span></div>
 </main>
@@ -142,7 +142,7 @@ function drawWave(x0,y0,w,h,s0,s1,gain,glow){
     let a=Math.floor(s0+c*spp),b=Math.floor(s0+(c+1)*spp);
     if(b<=0||a>=len)continue;a=Math.max(0,a);b=Math.min(len,Math.max(b,a+1));
     let mn=1,mx=-1;for(let i=a;i<b;i++){const v=data[i];if(v<mn)mn=v;if(v>mx)mx=v}
-    mn=Math.max(-1,mn*gain);mx=Math.min(1,mx*gain);
+    mn=Math.max(-1,Math.min(1,mn*gain));mx=Math.max(-1,Math.min(1,mx*gain));
     const yt=MID-mx*AMP/gain, yb=MID-mn*AMP/gain;
     ctx.fillRect(X0+c,Math.min(yt,yb),1,Math.max(1,Math.abs(yb-yt)));
   }
@@ -158,9 +158,7 @@ function draw(){
   // ---- main: waveform of the view window ----
   let s0,s1;
   if(recording){s1=len;s0=len-viewLen*SR}else{s0=viewStart*SR;s1=(viewStart+viewLen)*SR}
-  const vpk=peakIn(Math.max(0,Math.floor(s0)),Math.min(len,Math.ceil(s1)));
-  const gain=Math.min(30,0.95/Math.max(vpk,0.03));
-  drawWave(0,mainY,W,mainH-6,s0,s1,gain,true);
+  drawWave(0,mainY,W,mainH-6,s0,s1,boost,true);   // height = sound × volume
   // time ticks
   ctx.fillStyle='rgba(255,255,255,.35)';ctx.font='11px system-ui';ctx.textBaseline='bottom';
   ctx.direction='ltr';
@@ -177,8 +175,7 @@ function draw(){
   // trigger on a rising zero crossing so waves stand still
   let c=Math.round(center)-half;
   for(let i=c;i>c-half&&i>1;i--){if(data[i-1]<0&&data[i]>=0){c=i;break}}
-  const pk=peakIn(Math.max(0,c),Math.min(len,c+2*half));
-  drawWave(0,4,W,scopeH-8,c,c+2*half,Math.min(40,0.95/Math.max(pk,0.02)),false);
+  drawWave(0,4,W,scopeH-8,c,c+2*half,boost,false);
   ctx.fillStyle='rgba(255,255,255,.4)';ctx.textBaseline='top';ctx.fillText('25ms – גלים בודדים',8,6);
   ctx.direction='rtl';
 }
@@ -217,13 +214,13 @@ function stop(){
 }
 recBtn.onclick=()=>recording?stop():start();
 
-/* ---------- play volume (×0.5 … ×10, log scale) ---------- */
+/* ---------- volume (×0.5 … ×50, log scale) – also scales the drawn waves ---------- */
 const volEl=$('vol');let boost=2,gainNode=null,limiter=null;
-function sliderToBoost(v){return Math.exp(Math.log(0.5)+(Math.log(10)-Math.log(0.5))*v/1000)}
+function sliderToBoost(v){return Math.exp(Math.log(0.5)+(Math.log(50)-Math.log(0.5))*v/1000)}
 function setBoost(){boost=sliderToBoost(+volEl.value);$('volv').textContent='×'+boost.toFixed(boost<10?1:0);
-  try{localStorage.setItem('vl_vol',volEl.value)}catch(e){}
-  if(gainNode)gainNode.gain.setTargetAtTime(boost,ac.currentTime,0.02)}
-try{const v=localStorage.getItem('vl_vol');if(v!=null)volEl.value=v}catch(e){}
+  try{localStorage.setItem('vl_vol50',volEl.value)}catch(e){}
+  if(gainNode)gainNode.gain.setTargetAtTime(boost,ac.currentTime,0.02);if(typeof draw==='function'&&W)draw()}
+try{const v=localStorage.getItem('vl_vol50');if(v!=null)volEl.value=v}catch(e){}
 volEl.oninput=setBoost;setBoost();
 
 /* ---------- play ---------- */
