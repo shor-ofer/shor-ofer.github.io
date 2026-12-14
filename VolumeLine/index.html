@@ -25,11 +25,13 @@ main{flex:1 1 0;min-height:0;display:flex;flex-direction:column;padding:10px 14p
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dim);
   font-size:15px;text-align:center;padding:20px;pointer-events:none;transition:opacity .3s}
-.meter{flex:none;display:flex;justify-content:space-between;align-items:center;padding:10px 4px 0;
+.meter{flex:none;display:flex;justify-content:space-between;align-items:center;padding:8px 4px 0;
   color:var(--dim);font-size:14px;font-variant-numeric:tabular-nums;gap:10px}
 .meter b{color:var(--text);font-weight:600}
-.zoom{flex:none;display:flex;align-items:center;gap:10px;padding:10px 4px 0;color:var(--dim);font-size:13px}
+.zoom{flex:none;display:flex;align-items:center;gap:10px;padding:8px 4px 0;color:var(--dim);font-size:13px}
 .zoom input{flex:1;accent-color:#3ef0c0;direction:ltr}
+.zoom b{min-width:62px;text-align:left}
+#vol{accent-color:#ffb547}
 .dock{flex:none;display:flex;justify-content:center;align-items:center;gap:22px;
   padding:12px 20px calc(16px + env(safe-area-inset-bottom))}
 button{font:inherit;color:var(--text);border:none;cursor:pointer}
@@ -59,6 +61,7 @@ button{font:inherit;color:var(--text);border:none;cursor:pointer}
     <div class="hint" id="hint">לחץ על הכפתור האדום ותתחיל לדבר 🎤</div>
     <button id="install">⬇ התקן</button>
   </div>
+  <div class="zoom"><span>🔊</span><input type="range" id="vol" min="0" max="1000" value="463"><b id="volv">×2.0</b></div>
   <div class="zoom"><span>🔍</span><input type="range" id="zoom" min="0" max="1000" value="600"><b id="win">2.00 ש׳</b></div>
   <div class="meter"><span>זמן: <b id="time">0:00.0</b></span><span id="srl">—</span><span>שיא: <b id="peak">—</b></span></div>
 </main>
@@ -214,13 +217,26 @@ function stop(){
 }
 recBtn.onclick=()=>recording?stop():start();
 
+/* ---------- play volume (×0.5 … ×10, log scale) ---------- */
+const volEl=$('vol');let boost=2,gainNode=null,limiter=null;
+function sliderToBoost(v){return Math.exp(Math.log(0.5)+(Math.log(10)-Math.log(0.5))*v/1000)}
+function setBoost(){boost=sliderToBoost(+volEl.value);$('volv').textContent='×'+boost.toFixed(boost<10?1:0);
+  try{localStorage.setItem('vl_vol',volEl.value)}catch(e){}
+  if(gainNode)gainNode.gain.setTargetAtTime(boost,ac.currentTime,0.02)}
+try{const v=localStorage.getItem('vl_vol');if(v!=null)volEl.value=v}catch(e){}
+volEl.oninput=setBoost;setBoost();
+
 /* ---------- play ---------- */
-function stopPlay(){if(player){try{player.stop()}catch(e){}player=null}playing=false;playBtn.textContent='▶';draw()}
+function stopPlay(){if(player){try{player.stop()}catch(e){}try{gainNode.disconnect();limiter.disconnect()}catch(e){}player=null;gainNode=null}playing=false;playBtn.textContent='▶';draw()}
 playBtn.onclick=async()=>{
   if(playing){stopPlay();return}if(!len)return;
   await ac.resume();
   const b=ac.createBuffer(1,len,SR);b.copyToChannel(data.subarray(0,len),0);
-  player=ac.createBufferSource();player.buffer=b;player.connect(ac.destination);
+  player=ac.createBufferSource();player.buffer=b;
+  gainNode=ac.createGain();gainNode.gain.value=boost;
+  limiter=ac.createDynamicsCompressor();             // keeps the boosted sound from clipping
+  limiter.threshold.value=-3;limiter.knee.value=0;limiter.ratio.value=20;limiter.attack.value=0.002;limiter.release.value=0.15;
+  player.connect(gainNode);gainNode.connect(limiter);limiter.connect(ac.destination);
   playFrom=viewLen<dur()-0.01?viewStart:0;
   player.onended=()=>{if(playing)stopPlay()};player.start(0,playFrom);
   playStartCtx=ac.currentTime;playing=true;playBtn.textContent='■';
