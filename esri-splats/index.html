@@ -8,10 +8,11 @@
 <style>
   :root { --ink:#13232b; --soft:#4d626c; --panel:rgba(244,248,249,.93); --line:rgba(19,35,43,.16); --accent:#0b6477; }
   * { box-sizing:border-box; }
-  html,body { margin:0; height:100%; overflow:hidden; background:#a9bcc6; color:var(--ink); font:14px/1.4 system-ui,sans-serif; }
+  html,body { margin:0; height:100%; overflow:hidden; background:#a9bcc6; color:var(--ink); font:16px/1.4 system-ui,sans-serif; }
   canvas { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; }
-  #panel { position:fixed; left:calc(12px + env(safe-area-inset-left)); bottom:calc(12px + env(safe-area-inset-bottom));
-    width:min(320px,calc(100vw - 24px)); background:var(--panel); border-radius:10px; }
+  #panel, #msg { zoom:var(--ui,1); }
+  #panel { position:fixed; max-height:calc(75vh / var(--ui,1)); overflow-y:auto; left:calc(12px + env(safe-area-inset-left)); bottom:calc(12px + env(safe-area-inset-bottom));
+    width:min(340px,calc(100vw / var(--ui,1) - 24px)); background:var(--panel); border-radius:10px; }
   summary { cursor:pointer; padding:12px 14px; min-height:44px; font-variant-numeric:tabular-nums; }
   .body { padding:2px 14px 12px; border-top:1px solid var(--line); }
   label { display:flex; justify-content:space-between; margin-top:10px; }
@@ -23,7 +24,7 @@
   button { flex:1; min-height:44px; border:1px solid var(--line); border-radius:7px; background:#fff; color:inherit; font:inherit; cursor:pointer; }
   button:hover { border-color:var(--accent); }
   :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-  small { display:block; color:var(--soft); }
+  small { display:block; font-size:14px; color:var(--soft); }
   #msg { position:fixed; top:calc(12px + env(safe-area-inset-top)); left:12px; right:12px; margin:auto; max-width:520px;
     padding:12px 14px; border-radius:10px; background:#fff; border:1px solid #a63a24; }
   #msg[hidden] { display:none; }
@@ -42,7 +43,7 @@
   <summary id="stats">Loading tileset…</summary>
   <div class="body">
     <label for="err">Detail <output id="errOut"></output></label>
-    <input id="err" type="range" min="4" max="64" step="2">
+    <input id="err" type="range" min="4" max="66" step="2">
     <label for="far">Draw distance <output id="farOut"></output></label>
     <input id="far" type="range" min="100" max="3000" step="50">
     <div class="views" id="views"></div>
@@ -67,6 +68,16 @@ const TILESET = params.get('url') || ESRI_SAMPLE;
 const isSample = TILESET === ESRI_SAMPLE;
 const mobile = matchMedia('(pointer: coarse)').matches;
 const MB = 1024 * 1024;
+
+// "Desktop site" on a phone lays the page out about 980 px wide, which shrinks the
+// controls and inflates the canvas. ui is how much wider than the phone the layout is.
+let ui = 1;
+function measureLayout() {
+  const phoneShaped = Math.min(innerWidth, innerHeight) / Math.max(innerWidth, innerHeight) < 0.62;
+  const wide = Math.min(innerWidth, innerHeight) > 700;
+  ui = mobile ? Math.max(1, innerWidth / screen.width, phoneShaped && wide && innerWidth < innerHeight ? innerWidth / 400 : 1) : 1;
+  document.documentElement.style.setProperty('--ui', ui);
+}
 
 // Camera positions of Esri's own sample, as lon/lat degrees and ellipsoid height in metres.
 const VIEWS = isSample ? {
@@ -229,12 +240,12 @@ function lookFrom({ lon, lat, h, heading, tilt }) {
 /* ---------- Fast mode ----------
    Draws fewer pixels while the view moves, trims the faint edges of splats, sorts
    less often, and trades detail for frame rate. On by default for phones. */
-const SHARP = Math.min(devicePixelRatio, mobile ? 1.25 : 1.5);
+const SHARP = Math.min(devicePixelRatio, mobile ? 1.75 : 1.5);
 const normal = { maxStdDev: spark.maxStdDev, minAlpha: spark.minAlpha, minSortIntervalMs: spark.minSortIntervalMs };
 const SLOW_MS = 38, QUICK_MS = 24; // aim for roughly 30 fps
 let fast = params.has('fast') ? params.get('fast') !== '0' : mobile;
 let baseError = tiles.errorTarget;  // what the Detail slider asks for
-let movingRatio = Math.min(SHARP, 0.75);
+let movingRatio = Math.min(SHARP, 1);
 let ratio = 0, lastMove = 0, lastFrame = 0, samples = [];
 // Ignore the barely visible tail of the glide, so the sharp picture comes back quickly.
 const seen = { eye: new THREE.Vector3(), at: new THREE.Vector3() };
@@ -258,7 +269,7 @@ function setFast(on) {
 
 // Sharp when still, lower resolution while moving. Returns true if the size changed.
 function pickResolution(now) {
-  const want = fast && now - lastMove < 300 ? movingRatio : SHARP;
+  const want = (fast && now - lastMove < 300 ? movingRatio : SHARP) / ui;
   if (want === ratio) return false;
   ratio = want;
   renderer.setPixelRatio(ratio);
@@ -275,11 +286,11 @@ function adapt(now) {
   const typical = samples.sort((a, b) => a - b)[samples.length >> 1];
   samples = [];
   if (typical > SLOW_MS) {
-    if (movingRatio > 0.5) movingRatio = typical > SLOW_MS * 2 ? 0.5 : Math.max(0.5, movingRatio - 0.125);
+    if (movingRatio > 0.6) movingRatio = typical > SLOW_MS * 2 ? 0.6 : Math.max(0.6, movingRatio - 0.125);
     else tiles.errorTarget = Math.max(baseError, Math.min(64, tiles.errorTarget * 1.25));
   } else if (typical < QUICK_MS) {
     if (tiles.errorTarget > baseError) tiles.errorTarget = Math.max(baseError, tiles.errorTarget / 1.15);
-    else if (movingRatio < 1) movingRatio = Math.min(1, SHARP, movingRatio + 0.125);
+    else if (movingRatio < SHARP) movingRatio = Math.min(SHARP, movingRatio + 0.125);
   }
 }
 setFast(fast);
@@ -313,20 +324,21 @@ setInterval(() => {
   for (const tile of tiles.visibleTiles) {
     if (tile.engineData?.scene) for (const m of splatsIn(tile.engineData.scene)) n += m.numSplats;
   }
-  const { downloading, parsing, queued = 0 } = tiles.stats;
-  const busy = downloading + parsing + queued;
+  const { downloading, parsing } = tiles.stats;
+  const busy = downloading + parsing;
   const mb = Math.round(tiles.lruCache.cachedBytes / MB);
   $('stats').textContent = `${(n / 1e6).toFixed(2)}M splats, ${tiles.visibleTiles.size} tiles, ${mb} MB` +
-    (now - lastMove < 700 && fps ? `, ${fps} fps` : '') + (busy ? `, ${busy} loading` : '') + (failures ? `, ${failures} failed` : '');
+    (now - lastMove < 700 && fps ? `, ${fps} fps` : '') + (busy ? ', loading' : '') + (failures ? `, ${failures} failed` : '');
   if (n) $('msg').hidden = true;
 }, 700);
 
 /* ---------- Loop ---------- */
 function resize() {
+  measureLayout();
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
-  tiles.setResolutionFromRenderer(camera, renderer);
+  tiles.setResolution(camera, innerWidth / ui, innerHeight / ui);
   invalidate();
 }
 addEventListener('resize', resize);
@@ -341,7 +353,7 @@ renderer.setAnimationLoop(() => {
   if (dirty) { dirty = false; frames++; adapt(now); renderer.render(scene, camera); }
 });
 
-if (params.has('debug')) Object.assign(window, { THREE, tiles, camera, controls, scene, renderer, spark, state: () => ({ fast, ratio, movingRatio, error: tiles.errorTarget, size: renderer.domElement.width }) });
+if (params.has('debug')) Object.assign(window, { THREE, tiles, camera, controls, scene, renderer, spark, state: () => ({ ui, fast, ratio, movingRatio, error: tiles.errorTarget, size: renderer.domElement.width }) });
 </script>
 </body>
 </html>
