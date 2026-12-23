@@ -17,6 +17,8 @@
   label { display:flex; justify-content:space-between; margin-top:10px; }
   output { color:var(--soft); font-variant-numeric:tabular-nums; }
   input[type=range] { width:100%; height:32px; margin:0; accent-color:var(--accent); }
+  .check { justify-content:flex-start; align-items:center; gap:10px; min-height:44px; margin:0; }
+  .check input { width:20px; height:20px; margin:0; accent-color:var(--accent); }
   .views { display:flex; gap:8px; margin:8px 0 10px; }
   button { flex:1; min-height:44px; border:1px solid var(--line); border-radius:7px; background:#fff; color:inherit; font:inherit; cursor:pointer; }
   button:hover { border-color:var(--accent); }
@@ -44,6 +46,7 @@
     <label for="far">Draw distance <output id="farOut"></output></label>
     <input id="far" type="range" min="100" max="3000" step="50">
     <div class="views" id="views"></div>
+    <label class="check"><input id="fast" type="checkbox"> Fast mode, softer while moving</label>
     <small>Drag to orbit, two fingers or right-drag to pan, pinch or scroll to zoom.</small>
     <small id="credit"></small>
   </div>
@@ -76,7 +79,6 @@ function fail(text) { $('msg').textContent = text; $('msg').hidden = false; }
 
 /* ---------- Scene ---------- */
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.25 : 1.5));
 document.body.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -92,7 +94,8 @@ let dirty = true;
 const invalidate = () => { dirty = true; };
 controls.addEventListener('change', invalidate);
 
-scene.add(new SparkRenderer({ renderer, onDirty: invalidate }));
+const spark = new SparkRenderer({ renderer, onDirty: invalidate });
+scene.add(spark);
 
 /* ---------- glTF -> Spark bridge ----------
    Each GLB holds a point primitive whose splats sit in one SPZ blob. GLTFLoader
@@ -142,8 +145,6 @@ tiles.registerPlugin({
 });
 
 tiles.setCamera(camera);
-tiles.lruCache.maxBytesSize = (mobile ? 350 : 1200) * MB;
-tiles.lruCache.minBytesSize = tiles.lruCache.maxBytesSize * 0.7;
 tiles.errorTarget = mobile ? 24 : 12;
 scene.add(tiles.group);
 
@@ -225,6 +226,66 @@ function lookFrom({ lon, lat, h, heading, tilt }) {
   invalidate();
 }
 
+/* ---------- Fast mode ----------
+   Draws fewer pixels while the view moves, trims the faint edges of splats, sorts
+   less often, and trades detail for frame rate. On by default for phones. */
+const SHARP = Math.min(devicePixelRatio, mobile ? 1.25 : 1.5);
+const normal = { maxStdDev: spark.maxStdDev, minAlpha: spark.minAlpha, minSortIntervalMs: spark.minSortIntervalMs };
+const SLOW_MS = 38, QUICK_MS = 24; // aim for roughly 30 fps
+let fast = params.has('fast') ? params.get('fast') !== '0' : mobile;
+let baseError = tiles.errorTarget;  // what the Detail slider asks for
+let movingRatio = Math.min(SHARP, 0.75);
+let ratio = 0, lastMove = 0, lastFrame = 0, samples = [];
+// Ignore the barely visible tail of the glide, so the sharp picture comes back quickly.
+const seen = { eye: new THREE.Vector3(), at: new THREE.Vector3() };
+controls.addEventListener('change', () => {
+  const visible = 0.002 * camera.position.distanceTo(controls.target);
+  if (seen.eye.distanceTo(camera.position) + seen.at.distanceTo(controls.target) < visible) return;
+  seen.eye.copy(camera.position); seen.at.copy(controls.target);
+  lastMove = performance.now();
+});
+
+function setFast(on) {
+  fast = on;
+  Object.assign(spark, on ? { maxStdDev: Math.sqrt(5), minAlpha: 3 / 255, minSortIntervalMs: 150 } : normal);
+  tiles.lruCache.maxBytesSize = (mobile ? (on ? 200 : 350) : 1200) * MB;
+  tiles.lruCache.minBytesSize = tiles.lruCache.maxBytesSize * 0.7;
+  controls.dampingFactor = on ? 0.12 : 0.05; // shorter glide
+  tiles.errorTarget = baseError;
+  samples = [];
+  invalidate();
+}
+
+// Sharp when still, lower resolution while moving. Returns true if the size changed.
+function pickResolution(now) {
+  const want = fast && now - lastMove < 300 ? movingRatio : SHARP;
+  if (want === ratio) return false;
+  ratio = want;
+  renderer.setPixelRatio(ratio);
+  return true;
+}
+
+// Judge speed only from back-to-back frames while moving, then adjust one step.
+function adapt(now) {
+  const ms = now - lastFrame;
+  lastFrame = now;
+  if (!fast || now - lastMove > 200 || ms > 1000) { samples = []; return; }
+  samples.push(ms);
+  if (samples.length < 6 || samples.reduce((a, b) => a + b) < 500) return; // about half a second
+  const typical = samples.sort((a, b) => a - b)[samples.length >> 1];
+  samples = [];
+  if (typical > SLOW_MS) {
+    if (movingRatio > 0.5) movingRatio = typical > SLOW_MS * 2 ? 0.5 : Math.max(0.5, movingRatio - 0.125);
+    else tiles.errorTarget = Math.max(baseError, Math.min(64, tiles.errorTarget * 1.25));
+  } else if (typical < QUICK_MS) {
+    if (tiles.errorTarget > baseError) tiles.errorTarget = Math.max(baseError, tiles.errorTarget / 1.15);
+    else if (movingRatio < 1) movingRatio = Math.min(1, SHARP, movingRatio + 0.125);
+  }
+}
+setFast(fast);
+$('fast').checked = fast;
+$('fast').onchange = e => setFast(e.target.checked);
+
 /* ---------- Panel ---------- */
 function addView(name, go) {
   const b = document.createElement('button');
@@ -238,12 +299,15 @@ function bind(id, get, set, text) {
   input.oninput = () => { set(+input.value); show(); invalidate(); };
 }
 // The slider runs coarse to fine; the library wants pixels of allowed error.
-bind('err', () => 68 - tiles.errorTarget, v => { tiles.errorTarget = 68 - v; }, v => `${68 - v} px error`);
+bind('err', () => 68 - tiles.errorTarget, v => { baseError = tiles.errorTarget = 68 - v; }, v => `${68 - v} px error`);
 bind('far', () => camera.far, v => { camera.far = v; camera.updateProjectionMatrix(); }, v => `${v} m`);
 $('credit').textContent = isSample ? 'Data: Portcoast industrial area, Vietnam. Produced with ArcGIS Reality, processed by Esri.' : TILESET;
 $('panel').open = !mobile;
 
+let frames = 0, last = performance.now();
 setInterval(() => {
+  const now = performance.now(), fps = Math.round(frames * 1000 / (now - last));
+  frames = 0; last = now;
   if (!tiles.root) return;
   let n = 0;
   for (const tile of tiles.visibleTiles) {
@@ -253,9 +317,9 @@ setInterval(() => {
   const busy = downloading + parsing + queued;
   const mb = Math.round(tiles.lruCache.cachedBytes / MB);
   $('stats').textContent = `${(n / 1e6).toFixed(2)}M splats, ${tiles.visibleTiles.size} tiles, ${mb} MB` +
-    (busy ? `, ${busy} loading` : '') + (failures ? `, ${failures} failed` : '');
+    (now - lastMove < 700 && fps ? `, ${fps} fps` : '') + (busy ? `, ${busy} loading` : '') + (failures ? `, ${failures} failed` : '');
   if (n) $('msg').hidden = true;
-}, 400);
+}, 700);
 
 /* ---------- Loop ---------- */
 function resize() {
@@ -272,10 +336,12 @@ renderer.setAnimationLoop(() => {
   controls.update();
   camera.updateMatrixWorld();
   tiles.update();
-  if (dirty) { dirty = false; renderer.render(scene, camera); }
+  const now = performance.now();
+  if (pickResolution(now)) dirty = true;
+  if (dirty) { dirty = false; frames++; adapt(now); renderer.render(scene, camera); }
 });
 
-if (params.has('debug')) Object.assign(window, { THREE, tiles, camera, controls, scene, renderer });
+if (params.has('debug')) Object.assign(window, { THREE, tiles, camera, controls, scene, renderer, spark, state: () => ({ fast, ratio, movingRatio, error: tiles.errorTarget, size: renderer.domElement.width }) });
 </script>
 </body>
 </html>
