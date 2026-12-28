@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>כרטיסיות למבחן – חומרים ומבנה האטום</title>
+<meta name="theme-color" content="#0f1b2d">
+<style>
+  :root{--bg:#0f1b2d;--panel:#182840;--panel2:#1f3350;--ink:#eaf1fa;--muted:#a3b5cb;--line:#30486a;
+    --acc:#ffd166;--ok:#66d19e;--no:#ff8f8f;
+    --metal:#e9a94b;--non:#4fc3c7;--semi:#7d8fa8;--p:#ff7b72;--e:#6db8ff}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%}
+  html{background:var(--bg)}
+  body{font-family:"Segoe UI","Rubik","Assistant",Arial,sans-serif;background:var(--bg);color:var(--ink);
+    display:flex;flex-direction:column;align-items:center;
+    padding:max(14px,env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom))}
+  header{width:100%;max-width:620px;text-align:center}
+  h1{font-size:1.35rem;margin:.2em 0 .5em}
+  h1 span{color:var(--acc)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:12px}
+  .chip{flex:0 0 auto;border:1px solid var(--line);background:var(--panel);color:var(--muted);
+    padding:7px 12px;border-radius:999px;font-size:.85rem;font-weight:500}
+  .chip.on{background:var(--acc);color:#2b2003;border-color:transparent;font-weight:600}
+  .bar{width:100%;max-width:620px;display:flex;align-items:center;gap:10px;font-size:.85rem;color:var(--muted)}
+  .track{flex:1;height:8px;background:var(--panel);border-radius:6px;overflow:hidden}
+  .fill{height:100%;width:0;background:var(--acc);transition:width .3s}
+  main{width:100%;max-width:620px;margin-top:14px}
+  .scene{perspective:1200px}
+  .card{display:grid;width:100%;transition:transform .55s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d;cursor:pointer}
+  .card.flip{transform:rotateY(180deg)}
+  .face{grid-area:1/1;min-width:0;min-height:300px;gap:12px;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+    border-radius:20px;padding:18px;display:flex;flex-direction:column;border:1px solid var(--line)}
+  .front{background:var(--panel2)}
+  .back{background:var(--panel);transform:rotateY(180deg);border-color:#5a6f92}
+  .tag{align-self:flex-start;font-size:.78rem;padding:3px 10px;border-radius:999px;color:var(--acc);border:1px solid #6d6440}
+  .q{font-size:1.25rem;line-height:1.5;margin:auto 0;text-align:center;font-weight:600}
+  .opts{list-style:none;margin:14px 0 0;padding:0;text-align:right;font-weight:400;font-size:1.02rem;display:grid;gap:7px}
+  .opts li{display:flex;gap:9px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 11px}
+  .opts b{color:var(--acc)}
+  .a{font-size:1.12rem;line-height:1.55;text-align:center;font-weight:600}
+  .pic{margin:auto 0}
+  .pic svg{display:block;width:100%;height:auto;max-height:290px}
+  .pic text{font-family:inherit;fill:var(--ink)}
+  .hint{text-align:center;color:var(--muted);font-size:.8rem}
+  .row{display:flex;gap:10px;margin-top:12px}
+  button{font:inherit;border:0;border-radius:14px;padding:13px 10px;cursor:pointer;flex:1;font-weight:600}
+  button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+  .b-flip{background:var(--acc);color:#2b2003}
+  .b-exp{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+  .b-ok{background:#1c4340;color:var(--ok);border:1px solid #3a7a66}
+  .b-no{background:#452c3c;color:var(--no);border:1px solid #85505c}
+  button[disabled]{opacity:.4;cursor:default}
+  .explain{margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 18px;line-height:1.65}
+  .explain h3{margin:.1em 0 .3em;color:var(--acc);font-size:1rem}
+  .explain p{margin:.45em 0}
+  .explain ul{padding-inline-start:20px;margin:.3em 0}
+  .nav{display:flex;justify-content:space-between;margin-top:8px}
+  .nav button{flex:0 0 auto;background:none;color:var(--muted);padding:10px 8px;font-weight:500}
+  .end{text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:28px 20px}
+  .big{font-size:3rem;font-weight:800;color:var(--acc)}
+  .end p{color:var(--muted);line-height:1.6}
+  .hidden{display:none!important}
+  @media (prefers-reduced-motion:reduce){.card,.fill{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚛️ כרטיסיות למבחן: <span>חומרים ומבנה האטום</span></h1>
+  <div class="chips" id="chips"></div>
+</header>
+<div class="bar"><span id="count"></span><div class="track"><div class="fill" id="fill"></div></div><span>✅ <b id="okN">0</b></span></div>
+<main>
+  <section id="play">
+    <div class="scene"><div class="card" id="card">
+      <div class="face front"><span class="tag" id="tagF"></span><div class="q" id="q"></div><div class="hint">הקישו על הכרטיס כדי להפוך</div></div>
+      <div class="face back"><span class="tag" id="tagB"></span><div class="a" id="a"></div><div class="pic" id="pic"></div></div>
+    </div></div>
+    <div class="row" id="flipRow"><button class="b-flip" id="flipBtn">הצג תשובה</button></div>
+    <div class="row hidden" id="judge"><button class="b-ok" id="okBtn">ידעתי ✓</button><button class="b-no" id="noBtn">עוד לא ✗</button></div>
+    <div class="explain hidden" id="explain"></div>
+    <div class="nav"><button id="prevBtn">→ הקודם</button><button id="shufBtn">🔀 ערבוב</button><button id="nextBtn">הבא ←</button></div>
+  </section>
+  <section id="end" class="end hidden">
+    <div class="big" id="score"></div><p id="endMsg"></p>
+    <div class="row"><button class="b-flip" id="retryWrong">חזרה על מה שלא ידעתי</button><button class="b-exp" id="restart">מההתחלה</button></div>
+  </section>
+</main>
+<script>
+/* ---------- ציורים ---------- */
+const C={m:"var(--metal)",n:"var(--non)",s:"var(--semi)",p:"var(--p)",e:"var(--e)",a:"var(--acc)",l:"var(--line)",k:"#0f1b2d"};
+const L=s=>`<bdi dir="ltr">${s}</bdi>`;
+const svg=(h,b)=>`<svg viewBox="0 0 320 ${h}" role="img" aria-label="איור לתשובה">${b}</svg>`;
+const T=(x,y,s,z=13,f="",w=600)=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="${z}" font-weight="${w}" direction="${/[א-ת]/.test(s)?'rtl':'ltr'}"${f?` style="fill:${f}"`:""}>${s}</text>`;
+const O=(x,y,r,f,s="none",w=1.5)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${s}" stroke-width="${w}"/>`;
+const R=(x,y,w,h,f,s="none",r=6)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" stroke="${s}" stroke-width="1.5"/>`;
+const P=(d,s,w=2,f="none")=>`<path d="${d}" stroke="${s}" stroke-width="${w}" fill="${f}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const arrow=(x1,y,x2,c="var(--ink)")=>P(`M${x1} ${y}H${x2}M${x2-6} ${y-5}L${x2} ${y}L${x2-6} ${y+5}`,c);
+const cross=(x,y,r)=>P(`M${x-r} ${y-r}L${x+r} ${y+r}M${x+r} ${y-r}L${x-r} ${y+r}`,C.p,4);
+// אטום: shells = אלקטרונים בכל רמה; o.hot = צביעת n אלקטרונים אחרונים ברמה החיצונית
+function atom(x,y,sh,o={}){
+  const r0=o.r0||24,st=o.st||16,nr=o.nr||15,er=o.er||4;let b="";
+  sh.forEach((n,k)=>{const r=r0+k*st,last=k===sh.length-1;
+    b+=O(x,y,r,"none",last&&o.hot?"#8a7a45":"var(--line)");
+    for(let j=0;j<n;j++){const g=-Math.PI/2+j*2*Math.PI/n+k*.35;
+      b+=O(x+r*Math.cos(g),y+r*Math.sin(g),er,last&&o.hot&&j>=n-o.hot?C.a:C.e);}});
+  return b+O(x,y,nr,C.p)+T(x,y+4,o.p+"+",o.pz||12,C.k,700);
+}
+// טבלה מחזורית
+const SYM=["H,18He","Li,Be,13B,C,N,O,F,Ne","Na,Mg,13Al,Si,P,S,Cl,Ar",
+ "K,Ca,Sc,Ti,V,Cr,Mn,Fe,Co,Ni,Cu,Zn,Ga,Ge,As,Se,Br,Kr","Rb,Sr,Y,Zr,Nb,Mo,Tc,Ru,Rh,Pd,Ag,Cd,In,Sn,Sb,Te,I,Xe",
+ "Cs,Ba,La,Hf,Ta,W,Re,Os,Ir,Pt,Au,Hg,Tl,Pb,Bi,Po,At,Rn","Fr,Ra,Ac,Rf,Db,Sg,Bh,Hs,Mt,Ds,Rg,Cn,Nh,Fl,Mc,Lv,Ts,Og"];
+const NON=new Set("H He C N O F Ne P S Cl Ar Se Br Kr I Xe Rn".split(" ")),SEMI=new Set("B Si Ge As Sb Te At Ts Og".split(" "));
+function table(hl,dy=0){
+  let b="",top="";const w=17.2,x0=5;
+  SYM.forEach((row,r)=>{let c=1;row.split(",").forEach(t=>{const m=t.match(/^(\d*)(.+)$/);if(m[1])c=+m[1];const s=m[2];
+    const f=NON.has(s)?C.n:SEMI.has(s)?C.s:C.m,x=x0+(c-1)*w,y=dy+6+r*w;
+    if(hl&&hl.includes(s))top+=R(x-.7,y-.7,w-.6,w-.6,f,"#fff",3)+T(x+w/2-1,y+w/2+3,s,11,C.k,700);
+    else b+=`<g opacity="${hl?.32:1}">${R(x,y,w-2,w-2,f,"none",2.5)}</g>`;c++;});});
+  return b+top;
+}
+const legend=y=>[["מתכות",C.m,250],["אל-מתכות",C.n,160],["מתכות למחצה",C.s,58]].map(([t,c,x])=>R(x+42,y-10,11,11,c,"none",3)+T(x-2,y,t,12)).join("");
+const tile=(x,y,s,n,f,w=46)=>R(x,y,w,w,f)+T(x+w/2,y+w*.68,s,w*.42,C.k,700)+(n?T(x+w*.24,y+w*.27,n,w*.24,C.k):"");
+const ball=(x,y,r,f,s,z)=>O(x,y,r,f,"#0f1b2d")+(s?T(x,y+r*.36,s,z||r,C.k,700):"");
+const water=(x,y,k=1)=>ball(x-13*k,y+10*k,7*k,"#e6edf7",k<.9?"":"H",9*k)+ball(x+13*k,y+10*k,7*k,"#e6edf7",k<.9?"":"H",9*k)+ball(x,y,11*k,C.p,k<.9?"":"O",12*k);
+const flame=(x,y,k=1)=>P(`M${x} ${y-26*k}C${x+18*k} ${y-8*k} ${x+14*k} ${y+8*k} ${x} ${y+8*k}C${x-14*k} ${y+8*k} ${x-16*k} ${y-6*k} ${x-6*k} ${y-14*k}C${x-4*k} ${y-8*k} ${x} ${y-12*k} ${x} ${y-26*k}Z`,"none",0,"#ff9d4d");
+const circuit=(on,label,f)=>{const c=on?C.a:C.s;
+  let b=P("M60 120H105M215 120H260V45H190M130 45H60V120","var(--ink)",2.5);
+  b+=R(105,102,110,36,f)+T(160,125,label,15,C.k,700)+O(160,45,20,on?C.a:"none",c,2.5)+P("M130 45H148L154 36L160 52L166 36L172 45H190",on?C.k:C.s,2);
+  if(on)b+=[-150,-120,-90,-60,-30].map(d=>{const g=d*Math.PI/180;return P(`M${160+26*Math.cos(g)} ${45+26*Math.sin(g)}L${160+35*Math.cos(g)} ${45+35*Math.sin(g)}`,C.a,3)}).join("");
+  return b+P("M50 78H70M54 88H66","var(--ink)",3)+R(48,80.5,24,5,"var(--panel)","none",0);};
+const elAtom=(s,name,n,sh)=>svg(196,tile(14,60,s,n,NON.has(s)?C.n:C.m,62)+T(45,142,name,14)+atom(206,88,sh,{p:n,st:19,r0:26})+T(206,190,"("+sh.join(" , ")+")",16,C.e));
+
+/* ---------- כרטיסיות ---------- */
+const q=(s,...o)=>s+(o.length?`<ul class="opts">${o.map((t,k)=>`<li><b>${"אבגדה"[k]}.</b><span>${t}</span></li>`).join("")}</ul>`:"");
+const TB="הטבלה המחזורית",EL="יסודות ותכונות",AT="מבנה האטום",IO="יונים",PR="תהליכים בחומר";
+const fix=(l)=>`בשורה הבאה יש טעות אחת. מצאו ותקנו:<br><br>${l}`;
+const el=(he,s,n,sh,x)=>({t:AT,q:`השלימו עבור ${he}: סמל היסוד, מספר אטומי והיערכות האלקטרונים.`,
+  a:`${L(s)} · מספר אטומי ${n} · ${L("("+sh.join(" , ")+")")}`,p:elAtom(s,he,n,sh),x});
+const CARDS=[
+{t:TB,q:q("איך מסודרות המתכות והאל-מתכות בטבלה המחזורית?","המתכות בצד ימין, האל-מתכות בשמאל ובאמצע","המתכות בשמאל ובאמצע, האל-מתכות בצד ימין","המתכות למעלה, האל-מתכות למטה","המתכות למטה, האל-מתכות למעלה","בצורה אקראית"),
+ a:"ב. המתכות בשמאל ובאמצע, האל-מתכות בצד ימין",p:svg(152,table()+legend(145)),
+ x:`<p>רוב היסודות הם מתכות, ולכן הן תופסות את רוב הטבלה. האל-מתכות מרוכזות בצד ימין.</p><p>יוצא מן הכלל: <b>מימן</b> (H) נמצא בפינה השמאלית העליונה, אבל הוא אל-מתכת.</p>`},
+{t:EL,q:q("בטבע יש כ-100 יסודות. כמה תרכובות ניתן להרכיב מהם?","כ-50","כ-200","100","למעלה מ-10,000"),
+ a:"ד. למעלה מ-10,000 תרכובות",
+ p:svg(150,water(48,48,1.5)+T(48,118,"H₂O",15)+T(48,138,"מים",13)
+  +ball(135,55,16,C.p,"O",14)+ball(185,55,16,C.p,"O",14)+ball(160,55,17,C.s,"C",15)+T(160,118,"CO₂",15)+T(160,138,"פחמן דו-חמצני",13)
+  +ball(272,30,10,"#e6edf7","H",11)+ball(272,82,10,"#e6edf7","H",11)+ball(246,56,10,"#e6edf7","H",11)+ball(298,56,10,"#e6edf7","H",11)+ball(272,56,17,C.s,"C",15)+T(272,118,"CH₄",15)+T(272,138,"מתאן",13)),
+ x:`<p>יסודות הם כמו אותיות: מ-22 אותיות אפשר לבנות אלפי מילים. גם היסודות מתחברים בצירופים שונים <b>ובכמויות שונות</b>, וכל צירוף הוא חומר אחר.</p><p>בפועל מוכרות מיליוני תרכובות.</p>`},
+{t:TB,q:q("היסודות בטבלה המחזורית מסודרים לפי:","תכונותיהם","המספר האטומי שלהם","סדר הא״ב של שמותיהם","תשובות א + ב"),
+ a:"ד. גם לפי המספר האטומי וגם לפי תכונותיהם",
+ p:svg(166,table(["Li","Na","K","F","Cl","Br","He","Ne","Ar"],18)+arrow(20,8,300,C.a)+T(160,162,"משמאל לימין: מספר אטומי עולה · בטור: תכונות דומות",11.5)),
+ x:`<p>הסדר הוא לפי <b>המספר האטומי</b> (מספר הפרוטונים), שעולה ב-1 מיסוד ליסוד.</p><p>השורות "נשברות" כך שיסודות עם <b>תכונות דומות</b> יוצאים זה מתחת לזה באותו טור. טור כזה הוא משפחה כימית.</p>`},
+{t:EL,q:fix(`חמצן – ${L("O")}, מספר אטומי 10, נחוץ לנשימה ובעירה`),
+ a:"המספר האטומי שגוי: של חמצן הוא 8, לא 10",p:elAtom("O","חמצן",8,[2,6]),
+ x:`<p>המספר האטומי הוא מספר הפרוטונים בגרעין. לחמצן יש 8 פרוטונים. מספר אטומי 10 שייך ל<b>ניאון</b>.</p>`},
+{t:EL,q:fix(`כלור – ${L("Cl")}, מספר אטומי 17, מתכת, גז רעיל`),
+ a:"כלור הוא אל-מתכת, לא מתכת",p:svg(152,table(["Cl"])+legend(145)),
+ x:`<p>כלור נמצא בצד ימין של הטבלה, במשפחת ההלוגנים. הוא גז רעיל בצבע ירקרק-צהבהב.</p><p>רמז: מתכות הן מוצקות בטמפרטורת החדר (חוץ מכספית), ולכן <b>גז</b> לא יכול להיות מתכת.</p>`},
+{t:EL,q:fix(`ניאון – ${L("Ne")}, מספר אטומי 10, גז פעיל מבחינה כימית`),
+ a:"ניאון הוא גז אציל – אינו פעיל מבחינה כימית",p:elAtom("Ne","ניאון",10,[2,8]),
+ x:`<p>הרמה החיצונית של ניאון <b>מלאה</b>: 8 אלקטרונים. לכן הוא יציב וכמעט לא מגיב עם חומרים אחרים.</p>`},
+{t:EL,q:fix(`יוד – ${L("I")}, מספר אטומי 53, מתכת מוליכה חשמל`),
+ a:"יוד הוא אל-מתכת ואינו מוליך חשמל",p:svg(168,circuit(false,"יוד",C.n)+T(160,160,"הנורה כבויה: יוד אינו מוליך",13)),
+ x:`<p>יוד שייך למשפחת ההלוגנים, כמו פלואור וכלור. הוא מוצק כהה, ואינו מוליך חשמל כמו מתכת.</p>`},
+{t:EL,q:fix(`אשלגן – ${L("K")}, מספר אטומי 12, יסוד פעיל מאוד מבחינה כימית`),
+ a:"המספר האטומי שגוי: של אשלגן הוא 19, לא 12",p:elAtom("K","אשלגן",19,[2,8,8,1]),
+ x:`<p>מספר אטומי 12 שייך ל<b>מגנזיום</b>.</p><p>אשלגן באמת פעיל מאוד: יש לו אלקטרון <b>יחיד</b> ברמה החיצונית, והוא מוסר אותו בקלות.</p>`},
+{t:EL,q:`סדרו בזוגות לפי תכונה משותפת:<br><br>הליום, נתרן, יוד, כלור, אשלגן, ברזל, מגנזיום, חמצן, קריפטון, חנקן`,
+ a:"הליום + קריפטון · נתרן + אשלגן · יוד + כלור · ברזל + מגנזיום · חמצן + חנקן",
+ p:svg(200,[["He","Kr","גזים אצילים",C.n],["Na","K","מתכות אלקליות",C.m],["I","Cl","הלוגנים",C.n],["Fe","Mg","מתכות",C.m],["O","N","גזים באוויר",C.n]].map(([a,b,t,f],k)=>{
+   const x=[54,160,266,107,213][k],y=k<3?6:104;return tile(x-43,y,a,"",f,41)+tile(x+2,y,b,"",f,41)+T(x,y+62,t,13)}).join("")),
+ x:`<ul><li><b>הליום וקריפטון</b> – גזים אצילים, כמעט לא מגיבים.</li><li><b>נתרן ואשלגן</b> – מתכות אלקליות, פעילות מאוד.</li><li><b>יוד וכלור</b> – הלוגנים.</li><li><b>ברזל ומגנזיום</b> – מתכות: מוליכות חשמל ובעלות ברק.</li><li><b>חמצן וחנקן</b> – אל-מתכות, הגזים העיקריים באוויר.</li></ul><p>זו אפשרות אחת. גם חלוקה אחרת נכונה אם התכונה המשותפת נכונה.</p>`},
+{t:EL,q:"יסוד: האם ניתן או לא ניתן ליצור אותו מחומרים אחרים באמצעות תגובה כימית?",
+ a:"לא ניתן",
+ p:svg(130,ball(24,40,11,"#e6edf7","H")+ball(43,40,11,"#e6edf7","H")+ball(24,80,11,"#e6edf7","H")+ball(43,80,11,"#e6edf7","H")+T(68,66,"+",20)+ball(92,60,14,C.p,"O")+ball(117,60,14,C.p,"O")+arrow(144,60,182)+water(218,50,1.3)+water(278,50,1.3)+T(160,120,"אותם אטומים לפני ואחרי, רק מסודרים אחרת",13)),
+ x:`<p>בתגובה כימית האטומים רק <b>מסתדרים מחדש</b>. אטום של יסוד אחד לא הופך לאטום של יסוד אחר, ולכן אי אפשר להרכיב יסוד מיסודות אחרים.</p><p>שימו לב: אפשר <b>להפריד</b> יסוד מתרכובת שכבר מכילה אותו, למשל להפיק חמצן ממים.</p>`},
+{t:EL,q:"יסוד: האם ניתן או לא ניתן לפרק אותו באמצעות תגובה כימית?",
+ a:"לא ניתן",
+ p:svg(170,water(28,38,1.1)+water(72,38,1.1)+arrow(102,42,142)+[24,58].map(y=>ball(178,y,12,"#e6edf7","H")+ball(199,y,12,"#e6edf7","H")).join("")+T(228,48,"+",18)+ball(256,42,15,C.p,"O")+ball(283,42,15,C.p,"O")+T(160,90,"תרכובת (מים) – אפשר לפרק",13,C.n)
+  +ball(38,122,13,C.m,"Fe",11)+ball(62,122,13,C.m,"Fe",11)+arrow(92,122,140)+cross(116,122,11)+T(222,127,"אין למה לפרק",13)+T(160,162,"יסוד (ברזל) – אי אפשר לפרק",13,C.m)),
+ x:`<p>יסוד בנוי מסוג אחד של אטומים, ולכן אין לו מרכיבים פשוטים יותר שאפשר להפריד. <b>תרכובת</b> לעומת זאת אפשר לפרק ליסודות שמרכיבים אותה.</p>`},
+{t:EL,q:"יסוד: האם הוא בנוי מסוג אחד או ממספר סוגים של אטומים?",
+ a:"מסוג אחד של אטומים",
+ p:svg(158,R(12,8,134,116,"none",C.l)+R(174,8,134,116,"none",C.l)+[0,1,2,3,4,5,6,7,8].map(k=>ball(43+k%3*36,32+Math.floor(k/3)*34,14,C.m,"Fe",11)).join("")+water(210,34)+water(268,34)+water(210,90)+water(268,90)+T(79,148,"יסוד: סוג אחד",14)+T(241,148,"תרכובת: כמה סוגים",14)),
+ x:`<p>בגוש ברזל יש רק אטומי ברזל. במים יש אטומי מימן ואטומי חמצן, ולכן מים הם תרכובת ולא יסוד.</p>`},
+{t:AT,q:"כל אטום בנוי מפרוטונים ואלקטרונים. מה ההבדל בין אטומי יסוד אחד לאטומי יסוד אחר?",
+ a:"מספר הפרוטונים בגרעין – כלומר המספר האטומי",
+ p:svg(150,atom(55,62,[1],{p:1,r0:34})+atom(160,62,[2],{p:2,r0:34})+atom(265,62,[2,1],{p:3,r0:32,st:18})+T(55,132,"מימן",14)+T(160,132,"הליום",14)+T(265,132,"ליתיום",14)),
+ x:`<p>הפרוטונים זהים בכל היסודות. מה שמשתנה הוא <b>הכמות</b>: פרוטון אחד הוא תמיד מימן, שניים תמיד הליום, שלושה תמיד ליתיום.</p><p>באטום ניטרלי מספר האלקטרונים שווה למספר הפרוטונים, ולכן גם הוא שונה, וכך גם היערכות האלקטרונים והתכונות הכימיות.</p>`},
+{t:EL,q:"נתרן ואשלגן מופיעים בטבע רק כחלק מתרכובות. האם זה קשור לפעילותם הכימית? הסבירו.",
+ a:"כן. הם פעילים מאוד, ולכן מגיבים מיד עם חומרים אחרים ויוצרים תרכובות",
+ p:svg(172,atom(72,74,[2,8,1],{p:11,r0:22,st:17,hot:1})+atom(240,74,[2,8,7],{p:17,r0:22,st:17})+arrow(133,74,178,C.a)+T(156,62,"e⁻",15,C.a)+T(72,162,"נתרן מוסר אלקטרון",13)+T(240,162,"כלור מקבל אלקטרון",13)),
+ x:`<p>לנתרן ולאשלגן יש אלקטרון <b>יחיד</b> ברמה החיצונית, והם מוסרים אותו בקלות. לכן בטבע הם "לא נשארים לבד".</p><p>לדוגמה: נתרן מוסר אלקטרון לכלור, ונוצר נתרן-כלורי – מלח בישול.</p>`},
+{t:EL,q:"נתרן ואשלגן נשמרים בתוך שמן. האם זה קשור לפעילותם הכימית? הסבירו.",
+ a:"כן. השמן מבודד אותם מהחמצן ומהלחות שבאוויר, שאיתם הם מגיבים",
+ p:svg(172,R(108,28,104,122,"none","var(--ink)",12)+R(112,58,96,88,"#b98a2e","none",9)+R(134,106,52,30,"#cfd8e3")+T(160,126,"Na",15,C.k,700)+T(160,82,"שמן",14,C.k,700)+R(116,14,88,16,C.s,"none",4)
+  +ball(26,62,13,C.p,"O")+ball(48,62,13,C.p,"O")+arrow(68,62,100)+P("M104 48V78",C.p,4)+water(282,56,1.3)+P("M252 62H222M228 57L222 62L228 67","var(--ink)")+P("M217 48V78",C.p,4)+T(37,98,"חמצן",13)+T(282,98,"אדי מים",13)),
+ x:`<p>במגע עם מים נתרן ואשלגן מגיבים בעוצמה, ועלולים אפילו להתלקח. גם עם חמצן הם מגיבים מהר.</p><p>השמן לא מגיב איתם, ומשמש שכבת הגנה.</p>`},
+{t:EL,q:q("סמנו שני היגדים המתארים יסודות מתכתיים:","לא ניתנים לריקוע","מוליכים חשמל","מוליכים חום גרוע","בעלי ברק בדרך כלל"),
+ a:"ב + ד. מוליכים חשמל, ובעלי ברק בדרך כלל",
+ p:svg(168,circuit(true,"נחושת",C.m)+P("M112 108L122 130M121 107L127 120","#fff",3)+T(160,160,"הנורה דולקת: מתכת מוליכה חשמל",13)),
+ x:`<p>תכונות המתכות: ברק, הולכת חשמל, הולכת חום <b>טובה</b> (לכן ג שגוי), וניתנות לריקוע (לכן א שגוי).</p><p><b>ריקוע</b> = אפשר לשטח את החומר לפח דק בלי שיישבר, למשל נייר אלומיניום.</p>`},
+{t:TB,q:q("מה נכון על יסודות מאותה משפחה כימית?","יש להם תכונות כימיות דומות","לכולם אותו מספר אלקטרונים באטום","הם יוצרים קשר כימי רק בינם לבין עצמם","לכולם אותו מספר פרוטונים באטום"),
+ a:"א. יש להם תכונות כימיות דומות",
+ p:svg(158,atom(48,64,[2,1],{p:3,r0:20,st:13,nr:11,er:3.5,pz:10,hot:1})+atom(152,64,[2,8,1],{p:11,r0:18,st:12,nr:11,er:3.2,pz:9,hot:1})+atom(262,64,[2,8,8,1],{p:19,r0:17,st:12,nr:11,er:3,pz:9,hot:1})+T(48,136,"ליתיום",13)+T(152,136,"נתרן",13)+T(262,136,"אשלגן",13)+T(160,154,"לכולם אלקטרון אחד ברמה החיצונית",12.5,C.a)),
+ x:`<p>משפחה כימית היא <b>טור</b> בטבלה. ביסודות של אותה משפחה יש בדרך כלל <b>אותו מספר אלקטרונים ברמה החיצונית</b>, והוא שקובע איך היסוד מגיב.</p><p>מספר הפרוטונים שונה תמיד: אם הוא זהה, זה אותו יסוד.</p>`},
+el("פחמן","C",6,[2,4],`<p>6 אלקטרונים: 2 ממלאים את הרמה הראשונה, ו-4 נשארים לשנייה.</p>`),
+el("פלואור","F",9,[2,7],`<p>9 אלקטרונים: 2 ברמה הראשונה ו-7 בשנייה. חסר לו אלקטרון אחד כדי להשלים ל-8, ולכן הוא פעיל מאוד.</p>`),
+el("גופרית","S",16,[2,8,6],`<p>16 אלקטרונים: 2 ברמה הראשונה, 8 בשנייה, ונשארים 6 לשלישית.</p>`),
+el("ארגון","Ar",18,[2,8,8],`<p>18 אלקטרונים: 2, 8 ו-8. ברמה החיצונית יש 8 אלקטרונים, ולכן ארגון הוא גז אציל שכמעט לא מגיב.</p>`),
+el("מגנזיום","Mg",12,[2,8,2],`<p>12 אלקטרונים: 2 ברמה הראשונה, 8 בשנייה, ונשארים 2 לשלישית. מגנזיום הוא מתכת, ונוטה למסור את שני האלקטרונים האלה.</p>`),
+{t:AT,q:`ליסוד ${L("A")} יש 8 פרוטונים וליסוד ${L("B")} יש 7. אילו יסודות אלה?`,
+ a:`${L("A")} הוא חמצן (${L("O")}) · ${L("B")} הוא חנקן (${L("N")})`,p:svg(152,table(["N","O"])+legend(145)),
+ x:`<p>מספר הפרוטונים = המספר האטומי = "תעודת הזהות" של היסוד. מחפשים בטבלה את 8 ואת 7.</p>`},
+{t:AT,q:`ליסוד ${L("A")} מספר אטומי 8, וליסוד ${L("B")} מספר אטומי 7. כמה אלקטרונים יש ברמה החיצונית של כל אחד?`,
+ a:`${L("A")} (חמצן): 6 · ${L("B")} (חנקן): 5`,
+ p:svg(172,atom(82,72,[2,6],{p:8,r0:28,st:24,hot:6})+atom(238,72,[2,5],{p:7,r0:28,st:24,hot:5})+T(82,144,"A – חמצן",14)+T(238,144,"B – חנקן",14)+T(82,165,"(2 , 6)",15,C.a)+T(238,165,"(2 , 5)",15,C.a)),
+ x:`<p>באטום ניטרלי מספר האלקטרונים שווה למספר הפרוטונים. מורידים 2 לרמה הראשונה, והשאר ברמה החיצונית:</p><ul><li>חמצן: ${L("8 − 2 = 6")}</li><li>חנקן: ${L("7 − 2 = 5")}</li></ul>`},
+{t:IO,q:q("התהליך שבו נוצר יון חיובי מאטום ניטרלי הוא:","איבוד אלקטרונים","קבלת אלקטרונים","קבלת פרוטונים","קבלת נויטרונים"),
+ a:"א. איבוד אלקטרונים",
+ p:svg(172,atom(70,72,[2,8,1],{p:11,r0:22,st:16,hot:1})+arrow(132,72,168)+atom(222,72,[2,8],{p:11,r0:22,st:16})+T(270,78,"+",18)+O(292,72,7,C.a)+T(292,98,"e⁻",15,C.a)+T(70,148,"אטום נתרן",13)+T(70,166,"11 פלוס, 11 מינוס",12)+T(222,148,"יון Na⁺\u200e",13)+T(222,166,"11 פלוס, 10 מינוס",12)),
+ x:`<p>אלקטרון הוא שלילי. כשאטום מאבד אלקטרון, נשארים בו יותר פרוטונים (חיוביים) מאלקטרונים, והמטען הכולל חיובי.</p><p>הפרוטונים נמצאים בגרעין ולא עוזבים אותו בתהליך כזה.</p>`},
+{t:IO,q:q(`מה ההרכב של יון זהב ${L("Au³⁺")}, שמספרו האטומי 79?`,"79 פרוטונים ו-79 אלקטרונים","76 פרוטונים ו-79 אלקטרונים","79 פרוטונים ו-76 אלקטרונים","79 פרוטונים ו-82 אלקטרונים"),
+ a:"ג. 79 פרוטונים ו-76 אלקטרונים",
+ p:svg(158,R(20,22,237,34,C.p)+T(138,44,"79 פרוטונים",15,C.k,700)+R(20,78,228,34,C.e)+T(134,100,"76 אלקטרונים",15,C.k,700)+P("M248 62V74M257 62V118",C.a,2)+T(286,78,"3+",24,C.a,700)+T(160,142,"79 − 76 = +3",16)),
+ x:`<p>הסימן ${L("3+")} אומר שיש ביון 3 פרוטונים יותר מאלקטרונים.</p><p>מספר הפרוטונים נשאר תמיד 79, אחרת זה כבר לא זהב. לכן האטום <b>איבד 3 אלקטרונים</b>: ${L("79 − 3 = 76")}.</p>`},
+{t:IO,q:q("אטום חמצן שנוסף לו אלקטרון:","נטען במטען חשמלי חיובי","נשאר אטום ניטרלי","נטען במטען חשמלי שלילי","מטענו החשמלי שווה לאפס"),
+ a:"ג. נטען במטען חשמלי שלילי",
+ p:svg(172,atom(76,72,[2,6],{p:8,r0:28,st:24})+arrow(140,72,176)+T(158,60,"e⁻",15,C.a)+atom(242,72,[2,7],{p:8,r0:28,st:24,hot:1})+T(76,146,"8 פלוס, 8 מינוס",13)+T(242,146,"8 פלוס, 9 מינוס",13)+T(76,165,"ניטרלי",13)+T(242,165,"יון שלילי",13,C.a)),
+ x:`<p>אלקטרון נושא מטען שלילי. עכשיו יש 9 אלקטרונים מול 8 פרוטונים, והמטען הכולל הוא ${L("−1")}: נוצר <b>יון שלילי</b>.</p><p>בתרכובות חמצן מקבל בדרך כלל 2 אלקטרונים, ונוצר ${L("O²⁻")}.</p>`},
+{t:PR,q:q("איזה מהבאים הוא דוגמה לתגובה כימית?","התכה של קרח","טחינה של גבישי מלח לאבקה","שריפה של עץ","התאדות מים משלולית"),
+ a:"ג. שריפה של עץ",
+ p:svg(150,R(18,70,74,17,"#a8693a","none",8)+R(28,56,56,15,"#8b5530","none",7)+flame(56,54,1.3)+T(55,112,"עץ + חמצן",13)+arrow(112,72,152)
+  +P("M166 86Q190 58 214 86Z","none",0,C.s)+T(190,112,"אפר",13)+ball(238,60,9,C.p,"O",10)+ball(270,60,9,C.p,"O",10)+ball(254,60,10,C.s,"C",11)+water(298,54,.8)+T(272,92,"פחמן דו-חמצני",12)+T(272,112,"ואדי מים",12)+T(160,142,"נוצרו חומרים חדשים",14,C.a)),
+ x:`<p>בתגובה כימית נוצרים <b>חומרים חדשים</b>, ואי אפשר פשוט להחזיר את האפר לעץ.</p><p>בשאר התהליכים החומר נשאר אותו חומר: קרח, מים ואדים הם כולם מים, ומלח טחון הוא עדיין מלח. אלה <b>שינויים פיזיקליים</b>.</p>`},
+{t:PR,q:q("איזה תהליך <u>אינו</u> דוגמה לתגובה כימית?","החלדה של מסמר ברזל","בעירה של גפרור","התכת קרח","ריקבון של צמחייה"),
+ a:"ג. התכת קרח",
+ p:svg(172,R(14,10,122,112,"#24456b",C.e,8)+[0,1,2,3,4,5,6,7,8].map(k=>water(38+k%3*37,28+Math.floor(k/3)*35,.75)).join("")+arrow(146,66,178)+P("M188 10V114Q188 122 196 122H298Q306 122 306 114V10","var(--ink)",2.5)+R(191,52,112,67,"#24456b","none",5)
+  +[[210,64],[243,60],[280,66],[222,86],[262,84],[290,92],[208,106],[240,106],[270,107]].map(a=>water(a[0],a[1],.62)).join("")+T(75,143,"קרח",14)+T(247,143,"מים נוזליים",14)+T(160,166,"אותן מולקולות בדיוק – שינוי פיזיקלי",13,C.a)),
+ x:`<p>בהתכה המולקולות רק מתחילות לזוז זו ביחס לזו. הן נשארות ${L("H₂O")}, ואם מקררים מקבלים שוב קרח.</p><p>לעומת זאת:</p><ul><li><b>החלדה</b> – ברזל מגיב עם חמצן ומים, ונוצרת חלודה.</li><li><b>בעירה</b> – נוצרים גזים ואפר.</li><li><b>ריקבון</b> – חיידקים ופטריות מפרקים את הצמח לחומרים אחרים.</li></ul>`}
+];
+
+/* ---------- מנוע ---------- */
+const TOPICS=["הכול",...new Set(CARDS.map(c=>c.t))];
+let topic="הכול",deck=[],i=0,known=new Set();
+const $=id=>document.getElementById(id),card=$("card");
+function buildChips(){
+  $("chips").innerHTML=TOPICS.map(t=>`<button class="chip${t===topic?" on":""}" data-t="${t}">${t}</button>`).join("");
+  document.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{topic=b.dataset.t;buildChips();start();});
+}
+function shuffle(a){for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]];}return a;}
+function start(list){deck=list||CARDS.filter(c=>topic==="הכול"||c.t===topic);i=0;known.clear();
+  $("play").classList.remove("hidden");$("end").classList.add("hidden");show();}
+function side(back){card.classList.toggle("flip",back);$("explain").classList.toggle("hidden",!back);
+  $("judge").classList.toggle("hidden",!back);$("flipRow").classList.toggle("hidden",back);
+  document.querySelector(".front").inert=back;document.querySelector(".back").inert=!back;}
+function show(){const c=deck[i];
+  card.style.transition="none";side(false);void card.offsetWidth;card.style.transition=""; // בלי הצצה לתשובה הבאה
+  $("tagF").textContent=$("tagB").textContent=c.t;$("q").innerHTML=c.q;$("a").innerHTML=c.a;$("pic").innerHTML=c.p;
+  $("explain").innerHTML="<h3>📖 הסבר</h3>"+c.x;
+  ["q","a","explain"].forEach(k=>$(k).innerHTML=$(k).innerHTML.replaceAll("אל-","אל-\u2060")); // בלי שבירת שורה באמצע "אל-מתכת"
+  $("count").textContent=`${i+1}/${deck.length}`;
+  $("fill").style.width=i/deck.length*100+"%";$("okN").textContent=known.size;$("prevBtn").disabled=i===0;}
+const flip=()=>side(!card.classList.contains("flip"));
+function next(){if(i<deck.length-1){i++;show();}else finish();}
+function prev(){if(i>0){i--;show();}}
+function judge(ok){known[ok?"add":"delete"](deck[i]);next();}
+function finish(){$("fill").style.width="100%";$("okN").textContent=known.size;$("play").classList.add("hidden");$("end").classList.remove("hidden");
+  const p=known.size/deck.length;$("score").textContent=`${known.size}/${deck.length}`;
+  $("endMsg").textContent=p>=.9?"מצוין! אתם מוכנים למבחן 🎉":p>=.7?"יפה מאוד! עוד סבב קצר על מה שלא ידעתם.":"התחלה טובה. כדאי לעבור שוב על הכרטיסים ולקרוא את ההסברים.";
+  $("retryWrong").classList.toggle("hidden",known.size===deck.length);}
+card.onclick=flip;$("flipBtn").onclick=flip;$("okBtn").onclick=()=>judge(true);$("noBtn").onclick=()=>judge(false);
+$("nextBtn").onclick=next;$("prevBtn").onclick=prev;$("shufBtn").onclick=()=>start(shuffle([...deck]));$("restart").onclick=()=>start();
+$("retryWrong").onclick=()=>start(shuffle(deck.filter(c=>!known.has(c))));
+addEventListener("keydown",e=>{if($("play").classList.contains("hidden"))return;
+  if(e.key===" "&&e.target.tagName!=="BUTTON"){e.preventDefault();flip();}
+  if(e.key==="ArrowLeft")next();if(e.key==="ArrowRight")prev();});
+// טלפון במצב "אתר למחשב": מגדילים חזרה לרוחב המסך
+function fit(){const r=document.documentElement;r.style.zoom="";
+  const k=r.clientWidth/screen.width;if(matchMedia("(pointer: coarse)").matches&&k>1.3)r.style.zoom=k.toFixed(3);}
+buildChips();start();fit();addEventListener("resize",fit);addEventListener("pageshow",fit);
+</script>
+</body>
+</html>
