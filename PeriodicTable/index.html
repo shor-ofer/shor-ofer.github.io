@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>הטבלה המחזורית לפי קבוצות</title>
+<meta name="theme-color" content="#0f1b2d">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:#0f1b2d;color:#eaf1fa;font-family:"Segoe UI","Rubik","Assistant",Arial,sans-serif}
+  #wrap{position:fixed;inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+  /* --u = אחוז אחד מגובה הבמה, כך שהכול גדל וקטן יחד עם המסך */
+  #stage{position:absolute;top:50%;left:50%;display:flex;gap:calc(var(--u)*2);padding:calc(var(--u)*2)}
+  button{font:inherit;color:inherit;border:0;margin:0;cursor:pointer;min-width:0;min-height:0}
+  button:focus-visible{outline:calc(var(--u)*.6) solid #fff}
+  #pt{flex:1;min-width:0;display:grid;direction:ltr;gap:calc(var(--u)*.45);
+    grid-template-columns:repeat(18,minmax(0,1fr));grid-template-rows:repeat(7,minmax(0,1fr)) minmax(0,.25fr) repeat(2,minmax(0,1fr))}
+  .el{padding:0;border-radius:calc(var(--u)*.9);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;transition:opacity .2s}
+  .el small{font-size:calc(var(--u)*2.5)}
+  .el b{font-size:calc(var(--u)*3.9);font-weight:700}
+  .el.dim{opacity:.2}
+  .el.sel{outline:calc(var(--u)*.7) solid #fff;z-index:1}
+  #inf{grid-row:1/4;grid-column:3/13;direction:rtl;margin:0 calc(var(--u)*1.5) calc(var(--u)*1.5);overflow:hidden;
+    display:flex;flex-direction:column;justify-content:center;font-size:calc(var(--u)*3.6);line-height:1.4}
+  #it{font-size:calc(var(--u)*4.8);margin:0 0 calc(var(--u)*.8);color:#ffd166;font-weight:700;line-height:1.25}
+  #ix{margin:0}
+  #lg{flex:0 0 21%;display:flex;flex-direction:column;gap:calc(var(--u)*1.1)}
+  #lg button{flex:1;display:flex;align-items:center;gap:calc(var(--u)*1.6);padding:0 calc(var(--u)*1.8);text-align:right;line-height:1.15;
+    font-size:calc(var(--u)*3.5);background:#182840;border:1px solid #30486a;border-radius:calc(var(--u)*1.8)}
+  #lg button[aria-pressed=true]{border-color:#fff;background:#2a4266}
+  #lg i{flex:none;width:calc(var(--u)*4);height:calc(var(--u)*4);border-radius:calc(var(--u)*.9)}
+  @media (prefers-reduced-motion:reduce){.el{transition:none}}
+</style>
+</head>
+<body>
+<div id="wrap"><main id="stage">
+  <div id="lg" role="group" aria-label="קבוצות"></div>
+  <div id="pt"><div id="inf" aria-live="polite" aria-atomic="true"><h1 id="it"></h1><p id="ix"></p></div></div>
+</main></div>
+<script>
+const G={
+a:["מתכות אלקליות","#F0997B","#4A1B0C","אלקטרון אחד ברמה החיצונית. מתכות רכות ופעילות מאוד, מגיבות בעוצמה עם מים."],
+b:["מתכות אלקליות עפרוריות","#FAC775","#412402","2 אלקטרונים ברמה החיצונית. מתכות פעילות, אבל פחות מהאלקליות."],
+t:["מתכות מעבר","#B5D4F4","#042C53","מתכות מוליכות חשמל וחום, רובן קשות ובעלות נקודת התכה גבוהה."],
+m:["מתכות אחרות","#C0DD97","#173404","מתכות רכות יחסית, עם נקודת התכה נמוכה יותר מרוב מתכות המעבר."],
+s:["מתכות למחצה","#D1D1D1","#2C2C2C","תכונות ביניים בין מתכת לאל־מתכת. חלקן מוליכות למחצה, כמו צורן בשבבים."],
+n:["אל־מתכות אחרות","#5DCAA5","#04342C","רובן אינן מוליכות חשמל. כאן נמצאים היסודות העיקריים בגוף החי: מימן, פחמן, חנקן וחמצן."],
+h:["הלוגנים","#ED93B1","#4B1528","7 אלקטרונים ברמה החיצונית. אל־מתכות פעילות מאוד, יוצרות מלחים עם מתכות."],
+g:["גזים אצילים","#AFA9EC","#26215C","רמה חיצונית מלאה. גזים שכמעט אינם מגיבים."],
+l:["לנתנידים ואקטינידים","#D9A066","#3A2205","שתי שורות שמוצאות אל מתחת לטבלה. מתכות דומות מאוד זו לזו; האקטינידים רדיואקטיביים."]};
+const E=`H מימן,He הליום,Li ליתיום,Be בריליום,B בור,C פחמן,N חנקן,O חמצן,F פלואור,Ne ניאון,Na נתרן,Mg מגנזיום,Al אלומיניום,Si צורן,P זרחן,S גופרית,Cl כלור,Ar ארגון,K אשלגן,Ca סידן,Sc סקנדיום,Ti טיטניום,V ונדיום,Cr כרום,Mn מנגן,Fe ברזל,Co קובלט,Ni ניקל,Cu נחושת,Zn אבץ,Ga גליום,Ge גרמניום,As ארסן,Se סלניום,Br ברום,Kr קריפטון,Rb רובידיום,Sr סטרונציום,Y איטריום,Zr זירקוניום,Nb ניוביום,Mo מוליבדן,Tc טכנציום,Ru רותניום,Rh רודיום,Pd פלדיום,Ag כסף,Cd קדמיום,In אינדיום,Sn בדיל,Sb אנטימון,Te טלור,I יוד,Xe קסנון,Cs צסיום,Ba בריום,La לנתן,Ce צריום,Pr פרסאודימיום,Nd נאודימיום,Pm פרומתיום,Sm סמריום,Eu אירופיום,Gd גדוליניום,Tb טרביום,Dy דיספרוסיום,Ho הולמיום,Er ארביום,Tm תוליום,Yb איטרביום,Lu לוטציום,Hf הפניום,Ta טנטלום,W טונגסטן,Re רניום,Os אוסמיום,Ir אירידיום,Pt פלטינה,Au זהב,Hg כספית,Tl תליום,Pb עופרת,Bi ביסמוט,Po פולוניום,At אסטטין,Rn ראדון,Fr פרנציום,Ra רדיום,Ac אקטיניום,Th תוריום,Pa פרוטקטיניום,U אורניום,Np נפטוניום,Pu פלוטוניום,Am אמריציום,Cm קוריום,Bk ברקליום,Cf קליפורניום,Es איינשטייניום,Fm פרמיום,Md מנדלביום,No נובליום,Lr לורנציום,Rf רתרפורדיום,Db דובניום,Sg סיבורגיום,Bh בוהריום,Hs האסיום,Mt מייטנריום,Ds דרמשטטיום,Rg רנטגניום,Cn קופרניקיום,Nh ניהוניום,Fl פלרוביום,Mc מוסקוביום,Lv ליברמוריום,Ts טנסין,Og אוגנסון`.split(",").map(t=>t.split(" "));
+const noble=[2,10,18,36,54,86,118],$=id=>document.getElementById(id),pt=$("pt"),lg=$("lg");
+function pos(z){
+  if(z>=57&&z<=71)return[9,z-53];if(z>=89&&z<=103)return[10,z-85];
+  if(z===1)return[1,1];if(z===2)return[1,18];
+  const p=noble.findIndex(n=>z<=n),k=z-noble[p-1];return[p+1,k<=2?k:18-(noble[p]-z)];}
+function group(s,r,c){
+  if(r>8)return"l";
+  if(["H","C","N","O","P","S","Se"].includes(s))return"n";
+  if(["B","Si","Ge","As","Sb","Te"].includes(s))return"s";
+  return c===1?"a":c===2?"b":c===18?"g":c===17?"h":c<=12?"t":"m";}
+function shells(z){const o=[];for(const m of[2,8,8,2]){if(z<=0)break;o.push(Math.min(m,z));z-=m;}return o.join(" , ");}
+let key=null;
+function pick(k,g,z){
+  const off=key===k;key=off?null:k;
+  pt.querySelectorAll(".el").forEach(b=>{b.classList.toggle("dim",!off&&b.dataset.g!==g);b.classList.toggle("sel",!off&&!!z&&b.dataset.z==z);});
+  lg.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",!off&&b.dataset.g===g));
+  if(off)return home();
+  if(!z){$("it").textContent=G[g][0];$("ix").textContent=G[g][3];return;}
+  const[s,n]=E[z-1];$("it").innerHTML=`${n} <bdi>(${s})</bdi> · מספר אטומי ${z}`;
+  $("ix").innerHTML=`<b>${G[g][0]}.</b> `+(z===1?"מימן נמצא בטור הראשון, אבל הוא אל־מתכת.":z===2?"2 אלקטרונים כבר ממלאים את הרמה הראשונה, ולכן הוא יציב.":z>=104&&g!=="t"||z>=109?"יסוד מלאכותי ורדיואקטיבי, שתכונותיו כמעט לא נחקרו.":G[g][3])
+    +(z<=20?`<br>היערכות אלקטרונים: <bdi dir="ltr">(${shells(z)})</bdi>`:"");}
+function home(){$("it").textContent="הטבלה המחזורית לפי קבוצות";$("ix").textContent="כל צבע הוא קבוצה של יסודות עם תכונות דומות. הקישו על יסוד או על קבוצה.";}
+function cell(r,c,g,html,label,fn,z){const b=document.createElement("button");b.className="el";b.dataset.g=g;if(z)b.dataset.z=z;
+  b.style.cssText=`grid-row:${r};grid-column:${c};background:${G[g][1]};color:${G[g][2]}`;b.innerHTML=html;b.setAttribute("aria-label",label);b.onclick=fn;pt.appendChild(b);}
+E.forEach(([s,n],i)=>{const z=i+1,[r,c]=pos(z),g=group(s,r,c);cell(r,c,g,`<small>${z}</small><b>${s}</b>`,`${n}, ${z}`,()=>pick("z"+z,g,z),z);});
+cell(6,3,"l","<small>57–<br>71</small>","לנתנידים",()=>pick("l","l"));cell(7,3,"l","<small>89–<br>103</small>","אקטינידים",()=>pick("l","l"));
+for(const g in G){const b=document.createElement("button");b.dataset.g=g;b.setAttribute("aria-pressed","false");b.innerHTML=`<i style="background:${G[g][1]}"></i><span>${G[g][0]}</span>`;b.onclick=()=>pick(g,g);lg.appendChild(b);}
+home();
+// תמיד לרוחב: כשהמסך עומד לגובה מסובבים את כל הדף ברבע סיבוב
+function fit(){
+  const w=$("wrap").clientWidth,h=$("wrap").clientHeight,rot=h>w,W=rot?h:w,H=rot?w:h,s=$("stage").style;
+  const hh=Math.min(H,W*.62),ww=Math.min(W,hh*2.6);
+  s.width=ww+"px";s.height=hh+"px";s.setProperty("--u",Math.min(hh,ww*.56)/100+"px");
+  s.transform=`translate(-50%,-50%)${rot?" rotate(90deg)":""}`;}
+fit();addEventListener("resize",fit);addEventListener("pageshow",fit);addEventListener("orientationchange",()=>setTimeout(fit,300));
+</script>
+</body>
+</html>
