@@ -15,6 +15,10 @@ pub const M_GOLD: f32 = 7.0
 pub const M_THORN: f32 = 8.0
 pub const M_GLOSS: f32 = 9.0
 pub const M_GLOW: f32 = 10.0
+pub const M_LOOP: f32 = 11.0
+pub const M_ICE: f32 = 12.0
+pub const M_CABLE: f32 = 13.0
+pub const M_BOLT: f32 = 14.0
 
 pub struct Mesh { pub v: Vec<f32>, pub i: Vec<u32>, pub w: Vec<u32>, pub n: u32 }
 /// Frames of one rope at whole distances `base`, `base + 1`, ...
@@ -89,13 +93,28 @@ priv fn hoop(mut m: Mesh, f: Fr, r: f32, k: f32, col: V3, mat: f32) {
     stitch(mut m, first, 32, 7)
 }
 
+/// A round glow. Its radius travels in the normal so that the page can turn it to the camera.
 priv fn glow(mut m: Mesh, p: V3, r: f32, col: V3) {
-    let n = v3(0.0, 0.0, 1.0)
+    let n = v3(r, 0.0, 0.0)
     let a = m.n
     vert(mut m, v3(p.x - r, p.y - r, p.z), n, col, -1.0, -1.0, M_GLOW)
     vert(mut m, v3(p.x + r, p.y - r, p.z), n, col, 1.0, -1.0, M_GLOW)
     vert(mut m, v3(p.x - r, p.y + r, p.z), n, col, -1.0, 1.0, M_GLOW)
     vert(mut m, v3(p.x + r, p.y + r, p.z), n, col, 1.0, 1.0, M_GLOW)
+    tri(mut m, a, a + 1, a + 2)
+    tri(mut m, a + 1, a + 3, a + 2)
+}
+
+/// A soft streak between two points, turned to face the camera.
+priv fn streak(mut m: Mesh, p: V3, q: V3, r: f32, col: V3) {
+    let eye = v3(0.0, 3.1, 5.8)
+    let side = mul(norm(cross(sub(q, p), sub(eye, p))), r)
+    let n = v3(0.0, 0.0, 1.0)
+    let a = m.n
+    vert(mut m, sub(p, side), n, col, -1.0, -1.0, M_GLOW)
+    vert(mut m, add(p, side), n, col, 1.0, -1.0, M_GLOW)
+    vert(mut m, sub(q, side), n, col, -1.0, 1.0, M_GLOW)
+    vert(mut m, add(q, side), n, col, 1.0, 1.0, M_GLOW)
     tri(mut m, a, a + 1, a + 2)
     tri(mut m, a + 1, a + 3, a + 2)
 }
@@ -135,7 +154,7 @@ priv fn Strip.covers(st: Strip, s: f32) -> bool {
     let x = s - st.base.to_f32()
     x >= 0.0 && x < st.f.len().to_f32() - 1.001
 }
-priv fn Strip.at(st: Strip, s: f32) -> Fr {
+pub fn Strip.at(st: Strip, s: f32) -> Fr {
     let x = s - st.base.to_f32()
     let i = std.f32.floor(x)
     let a = st.f[i.to_u64()]
@@ -162,6 +181,9 @@ priv fn skin(kind: u32) -> (V3, f32) {
     if kind == BAMBOO { return (v3(0.42, 0.62, 0.20), M_BAMBOO) }
     if kind == BEAM { return (v3(0.58, 0.33, 0.20), M_BARK) }
     if kind == VINE { return (v3(0.16, 0.50, 0.42), M_VINE) }
+    if kind == ICE { return (v3(0.62, 0.84, 0.95), M_ICE) }
+    if kind == CABLE { return (v3(0.13, 0.14, 0.17), M_CABLE) }
+    if kind == LOOP { return (v3(1.0, 0.80, 0.52), M_LOOP) }
     if kind == TRUNK { return (v3(0.45, 0.32, 0.27), M_BARK) }
     (v3(0.95, 0.90, 0.80), M_SILK)
 }
@@ -193,7 +215,7 @@ priv fn rope(mut m: Mesh, st: Strip, sides: u32) {
         let s = st.base.to_f32() + r.to_f32()
         let l = local(s)
         let k = kind_at(st.path, s)
-        if (l == 13.0 || l == 95.0) && k != ROPE && k != TUNNEL {
+        if (l == 13.0 || l == 95.0) && k != ROPE && k != TUNNEL && k != GAP {
             for j in 0..3 {
                 let f = st.at(clampf(s - 0.5 + j.to_f32() * 0.4, st.base.to_f32(), st.base.to_f32() + rings.to_f32() - 2.0))
                 hoop(mut m, f, walk_radius(st.path, s, 0.0) + 0.1, 0.24, silk.0, M_SILK)
@@ -256,6 +278,23 @@ priv fn draw_obstacle(mut m: Mesh, st: Strip, o: Obstacle, time: f32) {
         spike(mut m, st.stand(o.s - 0.25, o.th - 0.45 / g, 0.0), 0.8, 0.22)
         return
     }
+    if o.kind == PULSE {
+        // two ragged rings of current
+        let mid = st.at(o.s)
+        for e: u32 in 0..2 {
+            let last = v3(0.0, 0.0, 0.0)
+            for i: u32 in 0..=18 {
+                let j = i % 18
+                let flick = (time * 24.0).to_u32() + e * 977
+                let r = g + 0.30 + 0.34 * rnd(flick, j, 5)
+                let (sn, cs) = std.f32.sin_cos(TAU * j.to_f32() / 18.0)
+                let p = mad(mad(mad(mid.p, mid.n, cs * r), mid.b, sn * r), mid.t, (rnd(flick, j, 6) - 0.5) * 0.5)
+                if i > 0 { cone(mut m, last, p, 0.055, 0.055, v3(0.55, 0.92, 1.0), M_BOLT, 4) }
+                last = p
+            }
+        }
+        return
+    }
     if o.kind == WALL {
         let n = std.f32.round(o.arc * g * 2.0 / 0.85).to_i32() + 1
         for i in 0..n {
@@ -310,17 +349,74 @@ priv fn draw_obstacle(mut m: Mesh, st: Strip, o: Obstacle, time: f32) {
     }
 }
 
+/// Where a coin appears: a magnet pulls the near ones to the spider.
+priv fn drawn_coin(g: Game, row: CoinRow, c: u32) -> (f32, f32, f32) {
+    let (s, th, h0) = coin(row, c)
+    let (hang, _) = dip(g.path, s)
+    let h = h0 + hang
+    if g.magnet <= 0.0 { return (s, th, h) }
+    let pull = 1.0 - smooth(0.5, 9.0, s - g.s)
+    (s, th + wrap(g.th - th) * pull, mix(h, g.h + 0.6 + dip(g.path, g.s).0, pull))
+}
+
+pub fn power_color(kind: u32) -> V3 {
+    if kind == MAGNET { return v3(1.0, 0.25, 0.25) }
+    if kind == SHIELD { return v3(0.35, 0.95, 0.80) }
+    if kind == SLOW { return v3(0.60, 0.62, 1.0) }
+    v3(1.0, 0.85, 0.45)
+}
+
+/// The little emblem inside a power-up's dew drop.
+priv fn emblem(mut m: Mesh, f: Fr, kind: u32, time: f32) {
+    let (sn, cs) = std.f32.sin_cos(time * 2.2)
+    let x = add(mul(f.b, cs), mul(f.t, sn))
+    let z = cross(x, f.n)
+    let col = power_color(kind)
+    let q = Fr { p: f.p, t: z, n: f.n, b: x }
+    if kind == MAGNET {
+        let last = mad(mad(f.p, x, -0.26), f.n, 0.30)
+        for i in 1..=8 {
+            let a = PI * (i - 1).to_f32() / 7.0
+            let p = mad(mad(f.p, x, -0.26 * std.f32.cos(a)), f.n, -0.05 - 0.26 * std.f32.sin(a))
+            cone(mut m, last, p, 0.09, 0.09, col, M_GLOSS, 7)
+            last = p
+        }
+        cone(mut m, last, mad(mad(f.p, x, 0.26), f.n, 0.30), 0.09, 0.09, col, M_GLOSS, 7)
+        for i in 0..2 {
+            let side: f32 = if i == 0 { -0.26 } else { 0.26 }
+            cone(mut m, mad(mad(f.p, x, side), f.n, 0.28), mad(mad(f.p, x, side), f.n, 0.40), 0.10, 0.10, v3(0.9, 0.9, 0.9), M_GLOSS, 7)
+        }
+    } else if kind == SHIELD {
+        egg(mut m, q, v3(0.26, 0.38, 0.26), col, M_SILK, 12, 8)
+        for i in 0..3 { hoop(mut m, Fr { p: mad(f.p, f.n, -0.16 + 0.16 * i.to_f32()), t: f.n, n: x, b: z }, 0.27, 0.035, v3(1.0, 1.0, 0.95), M_SILK) }
+    } else if kind == SLOW {
+        cone(mut m, mad(f.p, f.n, 0.36), f.p, 0.26, 0.03, col, M_GLOSS, 10)
+        cone(mut m, f.p, mad(f.p, f.n, -0.36), 0.03, 0.26, col, M_GLOSS, 10)
+        egg(mut m, Fr { p: mad(f.p, f.n, 0.37), ..q }, v3(0.31, 0.05, 0.31), v3(1.0, 0.78, 0.30), M_GOLD, 12, 6)
+        egg(mut m, Fr { p: mad(f.p, f.n, -0.37), ..q }, v3(0.31, 0.05, 0.31), v3(1.0, 0.78, 0.30), M_GOLD, 12, 6)
+    } else {
+        for i in 0..2 {
+            let side: f32 = if i == 0 { -1.0 } else { 1.0 }
+            let up = norm(mad(mul(x, side), f.n, 0.75 + 0.25 * std.f32.sin(time * 9.0)))
+            let flat = cross(z, up)
+            egg(mut m, Fr { p: mad(f.p, up, 0.26), t: z, n: up, b: flat }, v3(0.13, 0.32, 0.04), col, M_GLOSS, 10, 7)
+            let low = norm(mad(mul(x, side), f.n, -0.45))
+            egg(mut m, Fr { p: mad(f.p, low, 0.20), t: z, n: low, b: cross(z, low) }, v3(0.10, 0.22, 0.04), col, M_GLOSS, 8, 6)
+        }
+    }
+}
+
 priv fn things(mut m: Mesh, g: Game, st: Strip, current: bool, reach: f32) {
     let lo = st.base.to_f32()
     let slot = std.f32.floor(lo / SLOT).to_i32()
     let from = if current { g.s - 5.0 } else { lo }
     for i in slot..slot + (reach / SLOT).to_i32() + 3 {
         let o = obstacle(st.path, i, g.time)
-        if o.kind != NOTHING && o.s > from && st.covers(o.s + 1.0) && st.covers(o.s - 1.0) { draw_obstacle(mut m, st, o, g.time) }
+        if o.kind != NOTHING && !(current && cleared(g, i)) && o.s > from && st.covers(o.s + 1.0) && st.covers(o.s - 1.0) { draw_obstacle(mut m, st, o, g.time) }
         let row = coins(st.path, i)
         let mask: u32 = if current { taken(g, i) } else { 0 }
         for c: u32 in 0..row.n {
-            let (s, th, h) = coin(row, c)
+            let (s, th, h) = if current { drawn_coin(g, row, c) } else { let (cs, ct, ch) = coin(row, c); (cs, ct, ch + dip(st.path, cs).0) }
             if mask & (1u32 << c) != 0 || s < from || !st.covers(s) { continue }
             let f = st.stand(s, th, h)
             let (sn, cs) = std.f32.sin_cos(g.time * 3.5 + s * 0.35)
@@ -330,6 +426,83 @@ priv fn things(mut m: Mesh, g: Game, st: Strip, current: bool, reach: f32) {
             egg(mut m, Fr { p: f.p, t: face, n: f.n, b: cross(face, f.n) }, v3(0.36, 0.36, 0.09), v3(1.0, 0.70, 0.12), M_GOLD, if near { 14 } else { 8 }, if near { 8 } else { 4 })
         }
     }
+}
+
+/// The wasp on your tail.
+priv fn wasp(mut m: Mesh, g: Game, st: Strip) -> V3 {
+    let s = g.s - g.wasp_d
+    if g.wasp_d > 8.8 || !st.covers(s) { return v3(0.0, 0.0, 99.0) }
+    let dive = clampf(g.chase - 1.0, 0.0, 1.0)
+    let first = m.n
+    // a real place in the world: behind on the same rope, at its own angle around it
+    let at = st.at(s)
+    let q = inside(g.path, s)
+    let high = mix(1.0 + 0.13 * std.f32.sin(g.time * 7.0), 1.15, dive)
+    // a dead one tumbles away from the rope
+    let fell: f32 = if g.wasp_dead > 0.0 { WASP_FALL - g.wasp_dead } else { 0.0 }
+    high += 1.6 * fell - 7.0 * fell * fell
+    if fell > 0.0 && high < -14.0 { return v3(0.0, 0.0, 99.0) }
+    let th = g.wasp_th + 0.05 * std.f32.sin(g.time * 5.3)
+    let (sr, cr) = std.f32.sin_cos(th)
+    let rad = add(mul(at.n, cr), mul(at.b, sr))
+    let p = mad(at.p, rad, ground(g.path, s, th) + high * (1.0 - 2.0 * q) + dip(g.path, s).0)
+    let (su, cu) = std.f32.sin_cos(th + PI * q)
+    let over = add(mul(at.n, cu), mul(at.b, su))
+    // it looks at the spider and banks into its swings
+    let t = norm(add(mul(at.t, 1.6), norm(sub(v3(0.0, 0.7 + 0.35 * g.h, 0.0), p))))
+    let bank = clampf(g.wasp_v * 0.28, -0.8, 0.8) * (1.0 - 2.0 * q)
+    let (tumble, steady) = std.f32.sin_cos(fell * 11.0)
+    let up = norm(mad(mul(over, steady + 0.001), cross(t, over), bank + tumble))
+    let n = norm(mad(up, t, -dot(up, t)))
+    let b = cross(t, n)
+    let f = Fr { p: p, t: t, n: n, b: b }
+    let gold = v3(1.0, 0.68, 0.06)
+    let dark = v3(0.07, 0.05, 0.05)
+    egg(mut m, f, v3(0.24, 0.23, 0.27), dark, M_FUR, 12, 8)
+    let head = Fr { p: mad(mad(p, t, 0.38), n, -0.02), ..f }
+    egg(mut m, head, v3(0.21, 0.19, 0.16), gold, M_GLOSS, 10, 7)
+    let back = norm(mad(mul(t, -1.0), n, -0.35 - 0.25 * std.f32.sin(g.time * 3.0) * 0.3))
+    let bn = norm(mad(n, back, -dot(n, back)))
+    for i in 0..5 {
+        let x = i.to_f32()
+        let r = 0.27 - 0.045 * std.f32.abs(x - 1.3)
+        egg(mut m, Fr { p: mad(p, back, 0.36 + x * 0.155), t: back, n: bn, b: cross(back, bn) }, v3(r, r, 0.12), if i % 2 == 0 { gold } else { dark }, M_GLOSS, 10, 6)
+    }
+    let tail = mad(p, back, 1.08)
+    cone(mut m, tail, mad(tail, back, 0.30), 0.06, 0.004, v3(0.75, 0.08, 0.08), M_THORN, 6)
+    let flap = std.f32.sin(g.time * 70.0) * 0.55
+    for i in 0..2 {
+        let side: f32 = if i == 0 { -1.0 } else { 1.0 }
+        egg(mut m, Fr { p: mad(mad(mad(head.p, b, side * 0.13), t, 0.06), n, 0.05), ..f }, v3(0.09, 0.13, 0.09), v3(0.32, 0.04, 0.05), M_GLOSS, 8, 6)
+        cone(mut m, mad(mad(head.p, b, side * 0.07), n, 0.15), mad(mad(mad(head.p, b, side * 0.22), n, 0.34), t, 0.24), 0.02, 0.014, dark, M_FUR, 4)
+        for k in 0..2 {
+            let far = norm(mad(mad(mul(b, side), n, 0.35 + flap), t, -0.35 - 0.5 * k.to_f32()))
+            let len: f32 = if k == 0 { 0.52 } else { 0.36 }
+            let wn = norm(cross(far, t))
+            egg(mut m, Fr { p: mad(mad(p, n, 0.18), far, len), t: far, n: wn, b: cross(far, wn) }, v3(0.16, 0.012, len), v3(0.85, 0.90, 0.92), M_GLOSS, 8, 6)
+        }
+        for k in 0..3 {
+            let hip = mad(mad(mad(p, b, side * 0.12), n, -0.16), t, 0.14 - 0.14 * k.to_f32())
+            let knee = mad(mad(hip, b, side * 0.2), n, -0.12)
+            cone(mut m, hip, knee, 0.03, 0.025, gold, M_GLOSS, 4)
+            cone(mut m, knee, mad(mad(knee, n, -0.28), t, -0.14), 0.025, 0.01, dark, M_GLOSS, 4)
+        }
+    }
+    if g.wasp_away > 0.0 && g.wasp_hits > 0 || g.wasp_dead > 0.0 {
+        // bound in silk
+        for i in 0..5 {
+            let z = -0.75 + 0.3 * i.to_f32()
+            hoop(mut m, Fr { p: mad(p, t, z), t: norm(mad(t, b, 0.35 * std.f32.sin(i.to_f32() * 2.0))), n: n, b: b }, 0.33 - 0.03 * std.f32.abs(z), 0.06, v3(1.0, 1.0, 0.95), M_SILK)
+        }
+    }
+    // built life-size, then shrunk about its middle
+    for v: u32 in first..m.n {
+        let o = (v * STRIDE).to_u64()
+        m.v[o] = mix(p.x, m.v[o], 0.7)
+        m.v[o + 1] = mix(p.y, m.v[o + 1], 0.7)
+        m.v[o + 2] = mix(p.z, m.v[o + 2], 0.7)
+    }
+    p
 }
 
 /// Crossing ropes with web spun between them, and the knot that blocks the way.
@@ -388,7 +561,79 @@ priv fn weave(mut m: Mesh, st: Strip, s: f32, arm: Strip) {
     }
 }
 
+/// A broken rope: frayed ends, and the great web wheel that a thread can hold on to.
+priv fn broken(mut m: Mesh, g: Game, st: Strip, k: i32) {
+    let s = k.to_f32() * SECTION
+    if kind_at(st.path, s + 1.0) != GAP { return }
+    let white = skin(ROPE).0
+    for e in 0..2 {
+        let end = s + (if e == 0 { GAP_IN } else { GAP_OUT })
+        if !st.covers(end) { continue }
+        let f = st.at(end)
+        let out: f32 = if e == 0 { 1.0 } else { -1.0 }
+        for i: u32 in 0..11 {
+            let a = i.to_f32() * 2.4
+            let (sn, cs) = std.f32.sin_cos(a)
+            let rad = add(mul(f.n, cs), mul(f.b, sn))
+            let r = 0.15 + 0.6 * rnd(i, 1, 7)
+            let p = mad(mad(f.p, rad, r), f.t, -out * 0.9)
+            let len = 1.0 + 1.6 * rnd(i, 2, 7)
+            let wave = 0.25 * std.f32.sin(g.time * 3.0 + a)
+            let q = mad(mad(p, f.t, out * len), rad, 0.25 + wave)
+            cone(mut m, p, q, 0.12, 0.07, white, M_SILK, 5)
+            cone(mut m, q, mad(mad(q, f.t, out * len * 0.6), rad, 0.45 + wave), 0.07, 0.01, white, M_SILK, 5)
+        }
+    }
+    if !st.covers(s + WHEEL) { return }
+    let f = st.at(s + WHEEL)
+    hoop(mut m, f, WHEEL_R, 0.28, white, M_SILK)
+    hoop(mut m, f, WHEEL_R + 2.4, 0.16, white, M_SILK)
+    for i in 0..20 {
+        let (sn, cs) = std.f32.sin_cos(TAU * i.to_f32() / 20.0)
+        let rad = add(mul(f.n, cs), mul(f.b, sn))
+        cone(mut m, mad(f.p, rad, WHEEL_R), mad(f.p, rad, WHEEL_R + 7.0), 0.05, 0.03, white, M_SILK, 4)
+    }
+    if g.swing == HANGING_ON || g.swing == HAULED || g.swing == FUMBLED {
+        let (sn, cs) = std.f32.sin_cos(g.th)
+        let hook = mad(f.p, add(mul(f.n, cs), mul(f.b, sn)), WHEEL_R)
+        cone(mut m, v3(0.0, g.h + 0.75, 0.1), hook, 0.075, 0.075, v3(1.0, 1.0, 0.96), M_SILK, 5)
+        egg(mut m, Fr { p: hook, ..f }, v3(0.35, 0.35, 0.35), white, M_SILK, 8, 6)
+    }
+}
+
+/// Silk in flight, and whatever it just broke.
+priv fn silk_work(mut m: Mesh, g: Game, st: Strip) {
+    if g.shot_t > 0.0 && st.covers(g.shot_s) {
+        let f = st.stand(g.shot_s, g.shot_th, 0.55)
+        cone(mut m, v3(0.0, g.h + 0.5, -0.7), f.p, 0.02, 0.05, v3(1.0, 1.0, 0.96), M_SILK, 4)
+        egg(mut m, f, v3(0.22, 0.22, 0.34), v3(1.0, 1.0, 0.96), M_SILK, 8, 6)
+    }
+    if g.boom_t > 0.0 && st.covers(g.boom_s) {
+        let f = st.stand(g.boom_s, g.boom_th, 0.6)
+        let x = 1.0 - g.boom_t / 0.6
+        for i: u32 in 0..18 {
+            let a = i.to_f32() * 2.39996
+            let y = 1.0 - 2.0 * (i.to_f32() + 0.5) / 18.0
+            let r = std.f32.sqrt(1.0 - y * y)
+            let (sn, cs) = std.f32.sin_cos(a)
+            let d = add(add(mul(f.n, y + 0.4), mul(f.b, r * cs)), mul(f.t, r * sn))
+            let p = mad(f.p, d, 0.4 + (2.0 + 2.5 * rnd(i, 3, 9)) * x)
+            let spin_by = norm(add(d, v3(std.f32.sin(x * 9.0 + a), std.f32.cos(x * 7.0 + a), 0.3)))
+            cone(mut m, p, mad(p, spin_by, 0.45 * (1.0 - x)), 0.13 * (1.0 - x), 0.01, if i % 3 == 0 { skin(ROPE).0 } else { RED }, M_THORN, 5)
+        }
+    }
+}
+
 // ── the spider ─────────────────────────────────────────────────────────────────────────────────
+
+/// Fur and markings of each spider in the shop.
+pub fn coat(skin: u32) -> (V3, V3) {
+    if skin == JUMPER { return (v3(0.05, 0.16, 0.24), v3(0.20, 0.90, 0.80)) }
+    if skin == TARANTULA { return (v3(0.24, 0.12, 0.07), v3(0.85, 0.35, 0.22)) }
+    if skin == WEAVER { return (v3(0.42, 0.36, 0.50), v3(0.98, 0.92, 0.55)) }
+    if skin == GOLDEN { return (v3(1.15, 0.52, 0.03), v3(1.2, 0.95, 0.40)) }
+    (v3(0.13, 0.10, 0.13), v3(0.98, 0.45, 0.10))
+}
 
 /// The surface around the spider's feet: `x` sideways along the ground, relative to its belly.
 priv fn footing(g: Game, q: f32, x: f32) -> V3 {
@@ -405,9 +650,10 @@ priv fn spider(mut m: Mesh, g: Game, q: f32) {
     let slope = (ground(g.path, g.s, g.th + 0.1) - ground(g.path, g.s, g.th - 0.1)) / 0.2 / r
     let hop = std.f32.sin(PI * clampf(q, 0.0, 1.0)) * 1.0
     let h = g.h + hop
-    let air = smooth(0.05, 0.5, h)
+    let hung = g.swing != 0 && local(g.s) > GAP_IN
+    let air = if hung { 1.0 } else { smooth(0.05, 0.5, h) }
     let roll = clampf(-slope * (1.0 - 2.0 * q), -0.6, 0.6) * (1.0 - air) + clampf(g.slide * 0.022, -0.25, 0.25)
-    let pitch = clampf(g.vy * 0.03, -0.3, 0.3)
+    let pitch = if hung { (local(g.s) - WHEEL) / 20.0 * 0.65 } else { clampf(g.vy * 0.03, -0.3, 0.3) }
     let (sr, cr) = std.f32.sin_cos(roll)
     let (sp, cp) = std.f32.sin_cos(pitch)
     let up = v3(sr, cr, 0.0)
@@ -419,12 +665,13 @@ priv fn spider(mut m: Mesh, g: Game, q: f32) {
     let o = v3(0.0, h + bob, 0.0)
     let body = Fr { p: o, t: t, n: n, b: right }
 
-    let fur = v3(0.13, 0.10, 0.13)
-    let warm = v3(0.98, 0.45, 0.10)
+    let (fur, warm) = coat(g.skin)
+    let plump: f32 = if g.skin == TARANTULA { 1.22 } else if g.skin == JUMPER { 0.86 } else { 1.0 }
+    let thick: f32 = if g.skin == TARANTULA { 1.55 } else if g.skin == WEAVER { 0.8 } else { 1.0 }
     let head = mad(mad(o, n, 0.52 * low), t, 0.22)
     let rear = mad(mad(o, n, 0.60 * low), t, -0.58)
     egg(mut m, Fr { p: head, ..body }, v3(0.33, 0.27 * (0.6 + 0.4 * low), 0.38), fur, M_FUR, 18, 12)
-    egg(mut m, Fr { p: rear, ..body }, v3(0.46, 0.42 * (0.55 + 0.45 * low), 0.58), fur, M_BACK, 24, 16)
+    egg(mut m, Fr { p: rear, ..body }, v3(0.46 * plump, 0.42 * plump * (0.55 + 0.45 * low), 0.58 * plump), fur, M_BACK, 24, 16)
     for i in 0..2 {
         let side: f32 = if i == 0 { -1.0 } else { 1.0 }
         // spinnerets, eyes on top of the head, feelers
@@ -464,9 +711,9 @@ priv fn spider(mut m: Mesh, g: Game, q: f32) {
         knee = mad(mad(knee, n, 0.62 * low + 0.1), right, side * 0.12)
         let ankle = add(mul(knee, 0.4), mul(foot, 0.6))
         ankle = mad(mad(ankle, right, side * 0.14), n, 0.06)
-        cone(mut m, hip, knee, 0.085, 0.075, fur, M_FUR, 7)
-        egg(mut m, Fr { p: knee, ..body }, v3(0.085, 0.085, 0.085), warm, M_FUR, 7, 5)
-        cone(mut m, knee, ankle, 0.075, 0.05, fur, M_FUR, 7)
+        cone(mut m, hip, knee, 0.085 * thick, 0.075 * thick, fur, M_FUR, 7)
+        egg(mut m, Fr { p: knee, ..body }, v3(0.085 * thick, 0.085 * thick, 0.085 * thick), warm, M_FUR, 7, 5)
+        cone(mut m, knee, ankle, 0.075 * thick, 0.05 * thick, fur, M_FUR, 7)
         cone(mut m, ankle, foot, 0.052, 0.02, warm, M_FUR, 6)
     }
     if q > 0.01 && q < 0.99 {
@@ -474,6 +721,14 @@ priv fn spider(mut m: Mesh, g: Game, q: f32) {
         cone(mut m, mad(rear, t, -0.6), mad(mad(rear, t, -7.0), n, -2.0), 0.03, 0.02, skin(ROPE).0, M_SILK, 4)
     }
 }
+
+priv fn world_up(g: Game) -> V3 {
+    let (sn, cs) = std.f32.sin_cos(g.th + PI * inside(g.path, g.s))
+    add(mul(g.wn, cs), mul(g.wb, sn))
+}
+priv fn world_right(g: Game) -> V3 { cross(g.wt, world_up(g)) }
+
+priv fn first_slot(g: Game) -> i32 { std.num.max(0, std.f32.floor(g.s / SLOT).to_i32() - 1) }
 
 // ── the frame ──────────────────────────────────────────────────────────────────────────────────
 
@@ -497,11 +752,22 @@ pub fn build(mut g: Game, mut m: Mesh) {
     let (sy, cy) = std.f32.sin_cos(yaw)
     let spun = Fr { p: spin(at.p, sy, cy), t: spin(at.t, sy, cy), n: spin(at.n, sy, cy), b: spin(at.b, sy, cy) }
 
-    let st = lay(g.path, spun, g.s, 12, 100)
+    // in a loop, the rope we came in on is in view again
+    let behind: i32 = if kind_at(g.path, g.s) == LOOP { std.num.min(90, 12 + std.f32.max(0.0, local(g.s) - 12.0).to_i32()) }
+        else if kind_at(g.path, g.s) == GAP { std.num.min(64, 12 + std.f32.max(0.0, local(g.s) - 14.0).to_i32()) } else { 12 }
+    // in a swing the spider sinks below the broken rope's line, and we look the way it moves
+    let (sunk, steep) = dip(g.path, g.s)
+    let (sa, ca) = std.f32.sin_cos(-steep * 0.7)
+    if sunk != 0.0 {
+        spun.p = v3(spun.p.x, spun.p.y - sunk, spun.p.z)
+        spun = Fr { p: tip(spun.p, sa, ca), t: tip(spun.t, sa, ca), n: tip(spun.n, sa, ca), b: tip(spun.b, sa, ca) }
+    }
+    let st = lay(g.path, spun, g.s, behind, 100)
     rope(mut m, st, 24)
     tunnels(mut m, st)
-    things(mut m, g, st, true, 100.0)
+    things(mut m, g, st, true, 100.0 + behind.to_f32())
     let k = section_of(g.s)
+    for i in k..k + 2 { broken(mut m, g, st, i) }
     for i in k..k + 2 {
         let d = i.to_f32() * SECTION - g.s
         if d > -11.0 && d < 90.0 { crossing(mut m, g, st, i) }
@@ -520,6 +786,22 @@ pub fn build(mut g: Game, mut m: Mesh) {
         weave(mut m, was, g.old_s, st)
     }
     if g.hurt <= 0.0 || g.phase == OVER || (g.hurt * 12.0).to_u32() % 2 == 0 { spider(mut m, g, q) }
+    let foe = wasp(mut m, g, st)
+    silk_work(mut m, g, st)
+    if g.wings > 0.0 && (g.wings > 2.5 || (g.wings * 8.0).to_u32() % 2 == 0) {
+        let beat = std.f32.sin(g.time * (if g.h > 0.05 { 38.0 } else { 9.0 })) * 0.4
+        for i in 0..2 {
+            let side: f32 = if i == 0 { -1.0 } else { 1.0 }
+            let far = norm(v3(side, 0.65 + beat, 0.55))
+            let wn = norm(cross(far, v3(0.0, 0.0, -1.0)))
+            egg(mut m, Fr { p: add(v3(side * 0.18, g.h + 0.85, 0.1), mul(far, 0.62)), t: far, n: wn, b: cross(far, wn) }, v3(0.27, 0.02, 0.62), power_color(WINGS), M_GLOSS, 10, 8)
+        }
+    }
+    for i in first_slot(g)..first_slot(g) + 7 {
+        let item = pickup(g.path, i)
+        if item.kind == NOTHING || taken(g, i) & (1u32 << PICKED) != 0 || item.s < g.s - 4.0 || !st.covers(item.s) { continue }
+        emblem(mut m, st.stand(item.s, item.th, 0.95 + 0.1 * std.f32.sin(g.time * 3.0)), item.kind, g.time)
+    }
     g.nsolid = m.i.len().to_u32()
     for x in m.w { m.i.push(x) }
     g.nweb = m.i.len().to_u32()
@@ -531,11 +813,75 @@ pub fn build(mut g: Game, mut m: Mesh) {
         let row = coins(g.path, i)
         let mask = taken(g, i)
         for c: u32 in 0..row.n {
-            let (s, th, h) = coin(row, c)
+            let (s, th, h) = drawn_coin(g, row, c)
             if mask & (1u32 << c) == 0 && s > g.s && st.covers(s) { glow(mut m, st.stand(s, th, h).p, 0.85, v3(0.42, 0.24, 0.04)) }
         }
     }
+    for i in first_slot(g)..first_slot(g) + 7 {
+        let item = pickup(g.path, i)
+        if item.kind != NOTHING && taken(g, i) & (1u32 << PICKED) == 0 && item.s > g.s - 4.0 && st.covers(item.s) {
+            let p = st.stand(item.s, item.th, 0.95).p
+            glow(mut m, p, 1.5, mul(power_color(item.kind), 0.55))
+            glow(mut m, p, 0.75, mul(power_color(item.kind), 0.45))
+        }
+        let o = obstacle(g.path, i, g.time)
+        if o.kind == PULSE && !cleared(g, i) && o.s > g.s - 4.0 && st.covers(o.s) {
+            for j in 0..8 { glow(mut m, st.stand(o.s, TAU * j.to_f32() / 8.0, 0.35).p, 1.1, v3(0.10, 0.30, 0.42)) }
+        }
+    }
+    if g.wasp_t < AIM_TIME && g.wasp_dead <= 0.0 && g.phase == RUNNING && foe.z < 9.0 {
+        // red alert, beating faster as the strike comes
+        let k = clampf(1.0 - g.wasp_t / AIM_TIME, 0.0, 1.0)
+        let beat = 0.55 + 0.45 * std.f32.sin(k * k * 32.0)
+        glow(mut m, foe, 0.9 + 0.5 * k, mul(v3(1.0, 0.10, 0.06), beat * (0.5 + 0.5 * k)))
+    }
+    if g.boom_t > 0.0 && st.covers(g.boom_s) {
+        glow(mut m, st.stand(g.boom_s, g.boom_th, 0.6).p, 2.6 - 2.0 * g.boom_t, mul(v3(1.0, 0.75, 0.55), g.boom_t * 1.5))
+    }
+    if g.swing == HANGING_ON && local(g.s) > 62.0 { glow(mut m, v3(0.0, 0.6, 0.0), 2.2, v3(0.45, 0.42, 0.12)) }
+    if g.shield > 0.0 {
+        // a cocoon of light: threads orbiting the spider
+        let c = v3(0.0, g.h + 0.55, 0.0)
+        let col = mul(power_color(SHIELD), 0.42)
+        for e in 0..3 {
+            let last = c
+            for i in 0..=16 {
+                let (sa, ca) = std.f32.sin_cos(TAU * i.to_f32() / 16.0)
+                let (sb, cb) = std.f32.sin_cos(g.time * 1.4 + e.to_f32() * 1.05)
+                let p = add(c, mul(v3(ca * cb, sa, ca * sb), 1.45))
+                if i > 0 { streak(mut m, mad(last, sub(last, p), 0.6), mad(p, sub(p, last), 0.6), 0.09, col) }
+                last = p
+            }
+        }
+        glow(mut m, c, 1.9, mul(col, 0.35))
+    }
+    if g.magnet > 0.0 {
+        let wave = g.time * 1.6 - std.f32.floor(g.time * 1.6)
+        for i in 0..14 {
+            let (sa, ca) = std.f32.sin_cos(TAU * i.to_f32() / 14.0)
+            glow(mut m, v3(ca * (2.6 - 2.0 * wave), g.h + 0.5 + sa * (2.6 - 2.0 * wave), -0.4), 0.16, mul(power_color(MAGNET), 0.6 * wave))
+        }
+    }
     let first = std.f32.floor(g.s).to_i32()
+    let place = (g.dist / WORLD_LENGTH).to_u32() % 4
+    let down = v3(-world_right(g).y, -world_up(g).y, g.wt.y)
+    if place == 1 || place == 3 {
+        // rain or snow, falling toward the world's own ground whichever way up we are
+        let rain = place == 1
+        let n: u32 = if rain { 90 } else { 80 }
+        let fall: f32 = if rain { 26.0 } else { 3.0 }
+        for i: u32 in 0..n {
+            let depth = 18.0 * rnd(i, 3, 85)
+            let drop = g.time * fall * (0.8 + 0.4 * rnd(i, 4, 85)) + 24.0 * rnd(i, 5, 85)
+            drop = drop - std.f32.floor(drop / 24.0) * 24.0 - 12.0
+            let ahead = depth + g.speed * g.time * 0.6
+            ahead = ahead - std.f32.floor(ahead / 24.0) * 24.0
+            let p = v3((rnd(i, 1, 85) - 0.5) * 22.0, (rnd(i, 2, 85) - 0.5) * 16.0 + 2.0, ahead - 21.0)
+            p = mad(p, down, drop)
+            if rain { streak(mut m, p, add(mad(p, down, 1.5), v3(0.0, 0.0, 0.5)), 0.022, v3(0.34, 0.42, 0.50)) }
+            else { glow(mut m, add(p, v3(0.4 * std.f32.sin(g.time * 1.3 + i.to_f32()), 0.0, 0.0)), 0.10, v3(0.62, 0.66, 0.72)) }
+        }
+    }
     for i in first..first + 60 {
         let u = (i + 1000).to_u32()
         let s = i.to_f32() + rnd(g.path.seed, u, 81)
@@ -544,12 +890,16 @@ pub fn build(mut g: Game, mut m: Mesh) {
         let a = rnd(g.path.seed, u, 82) * TAU + g.time * 0.15
         let d = 2.6 + 9.0 * rnd(g.path.seed, u, 83)
         let p = mad(mad(f.p, f.n, std.f32.cos(a) * d), f.b, std.f32.sin(a) * d)
-        glow(mut m, p, 0.05 + 0.09 * rnd(g.path.seed, u, 84), v3(0.5, 0.48, 0.34))
+        let size = (0.05 + 0.09 * rnd(g.path.seed, u, 84)) * (if place == 2 { 2.4 } else { 1.0 })
+        let mote = if place == 2 { v3(0.10, 0.55, 0.50) } else { v3(0.52, 0.48, 0.34) }
+        let rush = (g.speed - 17.0) * 0.16
+        if rush > 0.25 { streak(mut m, mad(p, f.t, -rush), mad(p, f.t, rush), size * 0.8, mote) }
+        else { glow(mut m, p, size, mote) }
     }
     for i in 0..48 {
         let e = g.sparks[i]
         if e.life > 0.0 {
-            let c = if e.hot > 0.5 { v3(1.0, 0.18, 0.1) } else { v3(1.0, 0.72, 0.2) }
+            let c = if e.hot > 1.5 { v3(0.5, 1.0, 0.9) } else if e.hot > 0.5 { v3(1.0, 0.18, 0.1) } else { v3(1.0, 0.72, 0.2) }
             glow(mut m, v3(e.x, e.y, e.z), 0.22 * e.life + 0.04, c)
         }
     }
@@ -559,10 +909,15 @@ pub fn build(mut g: Game, mut m: Mesh) {
     // the spider's axes in the fixed world
     let wup = add(mul(g.wn, cr), mul(g.wb, sr))
     let wr = cross(g.wt, wup)
-    let wf = add(mul(g.wt, cy), mul(wr, sy))
+    let level = add(mul(g.wt, cy), mul(wr, sy))
+    let wf = if sunk != 0.0 { mad(mul(level, ca), wup, -sa) } else { level }
+    if sunk != 0.0 { wup = mad(mul(wup, ca), level, sa) }
     let wx = sub(mul(wr, cy), mul(g.wt, sy))
     g.sky = [wx.x, wx.y, wx.z, wup.x, wup.y, wup.z, wf.x, wf.y, wf.z]
 }
+
+/// Pitch a vector so that the world tips up as the spider looks down.
+priv fn tip(v: V3, sn: f32, cs: f32) -> V3 { v3(v.x, v.y * cs - v.z * sn, v.z * cs + v.y * sn) }
 
 /// Yaw a vector so that the spider turning right by `a` sweeps the world left.
 priv fn spin(v: V3, sn: f32, cs: f32) -> V3 {

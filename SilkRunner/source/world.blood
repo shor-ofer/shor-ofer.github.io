@@ -14,6 +14,19 @@ pub const BEAM: u32 = 2
 pub const VINE: u32 = 3
 pub const TUNNEL: u32 = 4
 pub const TRUNK: u32 = 5
+pub const LOOP: u32 = 6
+pub const ICE: u32 = 7
+pub const CABLE: u32 = 8
+pub const GAP: u32 = 9
+
+/// Where a broken rope ends and starts again, and where the web wheel hangs.
+pub const GAP_IN: f32 = 34.0
+pub const GAP_OUT: f32 = 74.0
+pub const WHEEL: f32 = 54.0
+pub const WHEEL_R: f32 = 11.0
+
+pub const LOOP_IN: f32 = 20.0
+pub const LOOP_OUT: f32 = 89.0
 
 pub const NOTHING: u32 = 0
 pub const THORN: u32 = 1
@@ -21,11 +34,18 @@ pub const HURDLE: u32 = 2
 pub const HANGING: u32 = 3
 pub const BEETLE: u32 = 4
 pub const WALL: u32 = 5
+pub const PULSE: u32 = 6
+
+pub const MAGNET: u32 = 1
+pub const SHIELD: u32 = 2
+pub const SLOW: u32 = 3
+pub const WINGS: u32 = 4
 
 /// One rope. `base` is how far the run had gone when this rope began; it drives difficulty.
 @repr(C) @derive(Copy) pub struct Path { pub seed: u32, pub base: f32 }
 
 @derive(Copy) pub struct Obstacle { pub kind: u32, pub s: f32, pub th: f32, pub arc: f32 }
+@derive(Copy) pub struct Pickup { pub kind: u32, pub s: f32, pub th: f32 }
 @derive(Copy) pub struct CoinRow { pub n: u32, pub s: f32, pub th: f32, pub drift: f32, pub arch: bool }
 @derive(Copy) pub struct Junction { pub exists: bool, pub blocked: bool, pub phi: f32 }
 
@@ -37,9 +57,29 @@ pub fn kind_at(p: Path, s: f32) -> u32 {
     if k < 0 { return ROPE }
     if p.base < 1.0 {
         if k == 0 { return ROPE }
-        if k == 1 { return TUNNEL }
+        if k == 1 { return LOOP }
+        if k == 2 { return GAP }
+        if k == 3 { return ICE }
+        if k == 4 { return CABLE }
     }
-    hash(p.seed, k.to_u32(), 11) % 6
+    hash(p.seed, k.to_u32(), 11) % 10
+}
+
+/// How far a swinging spider hangs below the line of the broken rope, and how steeply it moves.
+pub fn dip(p: Path, s: f32) -> (f32, f32) {
+    if kind_at(p, s) != GAP { return (0.0, 0.0) }
+    let l = local(s)
+    if l <= GAP_IN || l >= GAP_OUT { return (0.0, 0.0) }
+    let span = GAP_OUT - GAP_IN
+    let (sn, cs) = std.f32.sin_cos(PI * (l - GAP_IN) / span)
+    (-4.8 * sn * sn, -9.6 * PI / span * sn * cs)
+}
+
+/// The face of the rope that ends up on the inside of the loop.
+pub fn loop_face(p: Path, s: f32) -> f32 {
+    let k = section_of(s)
+    if p.base < 1.0 && (k == 1 || k == 2) { return 0.0 }
+    rnd(p.seed, k.to_u32(), 91) * TAU
 }
 
 /// Bend of the rope at `s`, in radians per unit, toward `n` and toward `b`.
@@ -49,7 +89,22 @@ pub fn bend(p: Path, s: f32) -> (f32, f32) {
     let ramp = smooth(4.0, 30.0, std.f32.abs(s)) * 0.0095
     let x = std.f32.sin(s * 0.041 + a) + 0.7 * std.f32.sin(s * 0.019 + b)
     let y = std.f32.cos(s * 0.036 + b) + 0.7 * std.f32.sin(s * 0.023 + a * 2.0)
-    (x * ramp, y * ramp)
+    let kind = kind_at(p, s)
+    if kind == GAP {
+        // nearly straight, so that you can see where you will land
+        let quiet = 1.0 - 0.8 * (smooth(8.0, 24.0, local(s)) - smooth(84.0, 100.0, local(s)))
+        return (x * ramp * quiet, y * ramp * quiet)
+    }
+    if kind != LOOP { return (x * ramp, y * ramp) }
+    // one full circle, eased in and out, leaning sideways so the way out misses the way in
+    let l = local(s)
+    let calm = 1.0 - smooth(8.0, LOOP_IN, l) + smooth(LOOP_OUT, 101.0, l)
+    let on = smooth(LOOP_IN, LOOP_IN + 8.0, l) - smooth(LOOP_OUT - 8.0, LOOP_OUT, l)
+    let round = on * TAU / (LOOP_OUT - LOOP_IN - 8.0)
+    let u = clampf((l - LOOP_IN) / (LOOP_OUT - LOOP_IN), 0.0, 1.0)
+    let lean = 0.030 * std.f32.sin(TAU * u)
+    let (sn, cs) = std.f32.sin_cos(loop_face(p, s))
+    (x * ramp * calm + cs * round - sn * lean, y * ramp * calm + sn * round + cs * lean)
 }
 
 /// 0 = outside the pipe, 1 = inside the tunnel, in between = the leap.
@@ -63,7 +118,7 @@ pub fn inside(p: Path, s: f32) -> f32 {
 /// crossing joins two equal ropes.
 pub fn walk_radius(p: Path, s: f32, th: f32) -> f32 {
     let k = kind_at(p, s)
-    if k == ROPE || k == TUNNEL { return ROPE_R }
+    if k == ROPE || k == TUNNEL || k == GAP { return ROPE_R }
     let l = local(s)
     let w = smooth(10.0, 18.0, l) - smooth(90.0, 98.0, l)
     if w <= 0.0 { return ROPE_R }
@@ -77,6 +132,12 @@ pub fn walk_radius(p: Path, s: f32, th: f32) -> f32 {
         let b = sn * sn
         let q = a * a * a * a + b * b * b * b
         r = 1.5 / std.f32.sqrt(std.f32.sqrt(std.f32.sqrt(q)))
+    } else if k == LOOP {
+        r = 1.3
+    } else if k == ICE {
+        r = 1.7
+    } else if k == CABLE {
+        r = 1.35
     } else if k == VINE {
         r = 1.65 + 0.26 * std.f32.cos(5.0 * th - s * 0.1)
     }
@@ -91,7 +152,11 @@ pub fn draw_radius(p: Path, s: f32, th: f32) -> f32 {
         let l = local(s)
         r *= 1.0 - smooth(23.0, 29.0, l) + smooth(79.0, 85.0, l)
     }
-    if k == ROPE || k == TUNNEL { r *= 1.0 + 0.07 * std.f32.cos(3.0 * th - s * 0.6) }
+    if k == GAP {
+        let l = local(s)
+        r *= 1.0 - smooth(GAP_IN - 1.5, GAP_IN + 1.5, l) + smooth(GAP_OUT - 1.5, GAP_OUT + 1.5, l)
+    }
+    if k == ROPE || k == TUNNEL || k == GAP { r *= 1.0 + 0.07 * std.f32.cos(3.0 * th - s * 0.6) }
     r
 }
 
@@ -111,7 +176,8 @@ pub fn ground(p: Path, s: f32, th: f32) -> f32 {
 pub fn junction(p: Path, k: i32) -> Junction {
     if k < 1 { return Junction { exists: false, blocked: false, phi: 0.0 } }
     let u = k.to_u32()
-    let first = p.base < 1.0 && k == 1
+    let first = p.base < 1.0 && k == 4
+    if p.base < 1.0 && k < 4 { return Junction { exists: false, blocked: false, phi: 0.0 } }
     Junction {
         exists: first || rnd(p.seed, u, 31) < 0.88
         blocked: !first && rnd(p.seed, u, 32) < 0.6
@@ -132,7 +198,7 @@ pub fn obstacle(p: Path, slot: i32, time: f32) -> Obstacle {
     if j % 2 == 1 || j == 0 { return none }
     let s = slot.to_f32() * SLOT + 4.5
     let k = kind_at(p, s)
-    if k == TUNNEL && (j < 4 || j > 8) { return none }
+    if k == LOOP || (k == GAP && j < 10) || (k == TUNNEL && (j < 4 || j > 8)) { return none }
     let u = slot.to_u32()
     let dist = p.base + s
     if rnd(p.seed, u, 51) > 0.62 + std.f32.min(dist / 2500.0, 0.34) { return none }
@@ -144,6 +210,10 @@ pub fn obstacle(p: Path, slot: i32, time: f32) -> Obstacle {
         else if r < 0.81 { BEETLE } else { WALL }
     }
     let th = rnd(p.seed, u, 53) * TAU
+    if k == CABLE && rnd(p.seed, u, 54) < 0.75 {
+        // a ring of current that slides back and forth along the wire
+        return Obstacle { kind: PULSE, s: s + 3.2 * std.f32.sin(time * 1.7 + th), th: th, arc: 0.0 }
+    }
     if kind == BEETLE { th += 0.9 * std.f32.sin(time * 1.6 + th * 3.0) }
     let g = ground(p, s, th)
     let arc: f32 = if kind == WALL {
@@ -152,12 +222,44 @@ pub fn obstacle(p: Path, slot: i32, time: f32) -> Obstacle {
     Obstacle { kind: kind, s: s, th: th, arc: arc }
 }
 
+/// Power-ups: at most one in a section, floating a little above the ground.
+pub fn pickup(p: Path, slot: i32) -> Pickup {
+    let none = Pickup { kind: NOTHING, s: 0.0, th: 0.0 }
+    if slot < 3 { return none }
+    let j = slot % SLOTS
+    let k = slot / SLOTS
+    let s = slot.to_f32() * SLOT + 8.0
+    if p.base < 1.0 && k < 5 {
+        // the first ones teach: a magnet before the loop, wings on the wire
+        if k == 0 && j == 9 { return Pickup { kind: MAGNET, s: s, th: 0.0 } }
+        if k == 3 && j == 3 { return Pickup { kind: SHIELD, s: s, th: 0.0 } }
+        if k == 4 && j == 3 { return Pickup { kind: WINGS, s: s, th: 0.0 } }
+        return none
+    }
+    let u = k.to_u32()
+    if kind_at(p, s) == LOOP || kind_at(p, s) == GAP || rnd(p.seed, u, 95) > 0.55 { return none }
+    if j != (if rnd(p.seed, u, 96) < 0.5 { 5 } else { 7 }) { return none }
+    Pickup { kind: 1 + hash(p.seed, u, 97) % 4, s: s, th: rnd(p.seed, u, 98) * TAU }
+}
+
 pub fn coins(p: Path, slot: i32) -> CoinRow {
     let none = CoinRow { n: 0, s: 0.0, th: 0.0, drift: 0.0, arch: false }
     if slot < 1 { return none }
     let j = slot % SLOTS
     let s = slot.to_f32() * SLOT + 4.5
     if j == 0 || j == 11 || (kind_at(p, s) == TUNNEL && (j < 3 || j > 8)) { return none }
+    if kind_at(p, s) == GAP {
+        if j == 2 || j == 3 || j == 8 { return none }
+        // through the gap they hang along the arc of the swing
+        if j > 3 && j < 8 { return CoinRow { n: 6, s: s - 3.5, th: loop_face(p, s) + 0.5 * std.f32.sin(j.to_f32() * 2.0), drift: 0.0, arch: false } }
+    }
+    if kind_at(p, s) == LOOP {
+        // one unbroken ribbon weaving over the inside of the loop
+        let face = loop_face(p, s)
+        let a = 0.95 * std.f32.sin(j.to_f32() * 1.25)
+        let b = 0.95 * std.f32.sin((j + 1).to_f32() * 1.25)
+        return CoinRow { n: 6, s: s - 4.0, th: face + a, drift: (b - a) / 6.4, arch: false }
+    }
     let u = slot.to_u32()
     let g = ground(p, s, 0.0)
     let th = rnd(p.seed, u, 61) * TAU
