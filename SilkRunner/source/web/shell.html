@@ -23,6 +23,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:b
 #lives{display:flex;gap:6px;margin-top:8px;justify-content:flex-end}
 #lives i{width:13px;height:13px;border-radius:50%;background:var(--cream)}#lives i.gone{background:none;box-shadow:inset 0 0 0 2px #fff4d970}
 #combo{font-size:20px;color:var(--gold);height:28px}
+#foe{position:absolute;top:calc(84px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(56vw,300px);text-align:center;font-size:18px;color:#ffb3a8;display:none}#foe u{display:block;height:10px;border-radius:5px;background:#10231fb0;margin-top:3px;overflow:hidden}#foe u::after{content:"";display:block;height:100%;background:var(--red);width:var(--w);transition:width .2s}
+.turn small{position:absolute;top:88px;left:-10px;right:-10px;text-align:center;font-size:17px;line-height:1.1}
 #ask{position:absolute;top:21%;left:0;right:0;text-align:center;font-size:28px;visibility:hidden}
 button{font:inherit;color:var(--cream);background:none;border:0;padding:0;cursor:pointer;pointer-events:auto;touch-action:none}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
@@ -43,7 +45,12 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #pips{display:flex;gap:4px;justify-content:center;margin-top:5px}#pips i{width:8px;height:8px;border-radius:50%;background:var(--cream);opacity:.25}#pips i.on{opacity:1}
 #bank{position:absolute;top:calc(16px + env(safe-area-inset-top));right:calc(16px + env(safe-area-inset-right));font-size:24px;color:var(--gold);display:flex;align-items:center;gap:8px}
 #bank i{width:18px;height:22px;border-radius:50%;background:var(--gold);box-shadow:inset -4px 0 0 #d18a12}
-#spiders,#done{min-height:48px;font-size:20px;padding:8px 18px;border-radius:16px;background:#10231fc0;box-shadow:inset 0 0 0 2px #fff4d970}
+#links{display:flex;gap:20px;flex-wrap:wrap}#links button{min-height:44px;font-size:17px;padding:0 4px;color:#fff4d9d0;text-decoration:underline;text-underline-offset:4px}#links button[hidden],#acts button[hidden]{display:none}
+#daily,#spiders,#done{min-height:48px;font-size:20px;padding:8px 18px;border-radius:16px;background:#10231fc0;box-shadow:inset 0 0 0 2px #fff4d970}
+#jobs{display:grid;gap:8px;width:100%;max-width:460px}#jobs[hidden],#how[hidden]{display:none}
+#jobs div{position:relative;background:#10231fc0;border-radius:12px;padding:8px 12px 14px;display:flex;justify-content:space-between;gap:12px;font-size:17px;line-height:1.25}
+#jobs b{font-weight:400;color:var(--gold);white-space:nowrap}#jobs u{position:absolute;left:12px;right:12px;bottom:6px;height:4px;border-radius:2px;background:#fff4d92e}
+#jobs u::after{content:"";display:block;height:100%;border-radius:2px;background:var(--gold);width:var(--w)}#jobs .ok{color:#a9efc9}#jobs .ok u::after{background:#7fe0ab}
 #shop{display:flex;flex-direction:column;gap:18px;width:100%;max-width:460px}#shop[hidden]{display:none}
 #pick{display:grid;grid-template-columns:56px 1fr 56px;align-items:center;text-align:center;min-height:92px}
 #pick button{width:56px;height:56px;border-radius:50%;background:#10231fc0}#pick svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
@@ -65,15 +72,16 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0;font-size:1
 <canvas id="c"></canvas><div id="flash"></div><div id="slow"></div>
 <div id="hud" class="off">
  <div id="top"><div><div id="score">0</div><div id="combo"></div></div><div><div id="gold"><i></i><span id="coins">0</span></div><div id="lives"><i></i><i></i><i></i></div></div></div>
- <div id="power"></div><div id="toast"></div><div id="ask">Turn?</div>
- <button id="left" class="turn" aria-label="Turn left"><svg viewBox="0 0 48 48"><path d="M36 42V24a8 8 0 0 0-8-8H8M18 6 8 16l10 10"/></svg></button>
- <button id="right" class="turn" aria-label="Turn right"><svg viewBox="0 0 48 48"><path d="M12 42V24a8 8 0 0 1 8-8h20M30 6l10 10-10 10"/></svg></button>
+ <div id="power"></div><div id="toast"></div><div id="foe"><span>The crow</span><u></u></div>
+ <div id="ask">Turn?</div>
+ <button id="left" class="turn" aria-label="Turn left"><svg viewBox="0 0 48 48"><path d="M36 42V24a8 8 0 0 0-8-8H8M18 6 8 16l10 10"/></svg><small></small></button>
+ <button id="right" class="turn" aria-label="Turn right"><svg viewBox="0 0 48 48"><path d="M12 42V24a8 8 0 0 1 8-8h20M30 6l10 10-10 10"/></svg><small></small></button>
  <button id="silk" aria-label="Shoot silk">Silk<span id="pips"></span></button>
  <button id="dash">Dash</button>
 </div>
 <div id="card">
  <div><h1 id="head">Silk Runner</h1><p id="line">Run the ropes. Every side of them.</p></div>
- <div id="foot"><div id="acts"><button id="go">Run</button><button id="spiders">Spiders</button><button id="install" hidden>Install app</button></div><dl id="how"></dl></div>
+ <div id="foot"><div id="acts"><button id="go">Run</button><button id="daily">Daily run</button><button id="spiders">Spiders</button><button id="install" hidden>Install app</button></div><div id="jobs"></div><dl id="how"></dl><div id="links"><button id="swap"></button><button id="tilt" hidden>Tilt steering: off</button><button id="copy" hidden>Copy result</button></div></div>
  <div id="shop" hidden>
   <div id="pick"><button id="prev" aria-label="Previous spider"><svg viewBox="0 0 48 48"><path d="M30 8 14 24l16 16"/></svg></button>
    <div><div id="sname"></div><div id="sdoes"></div></div>
@@ -98,7 +106,7 @@ const VMAX=60000*12,IMAX=330000,alloc=n=>X.blood_alloc(n,16)>>>0;
 const G=alloc(X.silk_game_size()),V=alloc(VMAX*4),I=alloc(IMAX*4);
 let U32,F32,settleCam=false;const views=()=>{if(!U32||U32.buffer!==X.memory.buffer){U32=new Uint32Array(X.memory.buffer);F32=new Float32Array(X.memory.buffer)}};
 const u=k=>U32[(G>>2)+k],f=k=>F32[(G>>2)+k];
-const EV={coin:1,hit:2,jump:4,duck:8,turn:16,land:32,over:64,leap:128,loop:256,looped:512,near:1024,power:2048,brk:4096,heal:8192,aim:16384,gap:32768,swing:65536,letgo:131072,perfect:262144,shot:524288,smash:1048576,wrap:2097152,kill:4194304};
+const EV={coin:1,hit:2,jump:4,duck:8,turn:16,land:32,over:64,leap:128,loop:256,looped:512,near:1024,power:2048,brk:4096,heal:8192,aim:16384,gap:32768,swing:65536,letgo:131072,perfect:262144,shot:524288,smash:1048576,wrap:2097152,kill:4194304,boss:8388608,bossHit:16777216,bossDead:33554432,bossGone:67108864,caw:134217728};
 const SPIDERS=[
  {name:"Garden spider",does:"Good at everything.",cost:0,mark:[1,.47,.10]},
  {name:"Jumping spider",does:"Jumps higher.",cost:300,mark:[.22,.95,.85]},
@@ -108,7 +116,7 @@ const SPIDERS=[
 // coins and spiders are kept in this browser
 let purse={coins:0,own:[0],wear:0};try{const q=JSON.parse(localStorage.getItem("silk-purse"));if(q&&Array.isArray(q.own))purse={coins:Math.max(0,q.coins|0),own:[0,...q.own.filter(i=>i>0&&i<5)],wear:q.own.includes(q.wear)?q.wear:0}}catch{}
 const keep=()=>{try{localStorage.setItem("silk-purse",JSON.stringify(purse))}catch{}};
-const start=phase=>{settleCam=true;X.silk_wear(G,purse.wear);X.silk_start(G,(Math.random()*4294967295)>>>0,phase);views()};
+const start=(phase,seed)=>{settleCam=true;X.silk_wear(G,purse.wear);X.silk_start(G,seed??(Math.random()*4294967295)>>>0,phase);views()};
 
 // ── drawing ──
 const cv=$("c"),gl=cv.getContext("webgl2",{antialias:true,alpha:false,powerPreference:"high-performance"});
@@ -144,7 +152,8 @@ void main(){int m=M;
  if(m==14){o=vec4(mix(c,vec3(1),.35),1.);return;}
 #endif
 #ifdef WEB
- {float k=th*22./6.2831853;float x=max(line(k,.045),line(s*.62+.17*cos(k*6.2831853),.035));a=x;c=mix(vec3(.75,.85,.80),c,x)*1.1;spec=.5;rim=.3;if(a<.04)discard;}
+ if(m==19){float e=1.-max(dot(n,v),0.),k=max(line(s/6.,.02),line(th*8./6.2831853,.012)),g=smoothstep(.86,1.,sin(th*2.+s*.05)*.5+.5);a=clamp(.10+.75*e*e+k*.8+g*.35,0.,1.);c=mix(vec3(.55,.80,.85),vec3(.95,1.,1.),k+g);spec=1.6;gloss=70.;rim=.9;}
+ else{float k=th*22./6.2831853;float x=max(line(k,.045),line(s*.62+.17*cos(k*6.2831853),.035));a=x;c=mix(vec3(.75,.85,.80),c,x)*1.1;spec=.5;rim=.3;if(a<.04)discard;}
 #else
  if(m==0){float w=sin(th*21.+s*4.2)*.5+.5;c*=.72+.34*w;c*=.8+.25*smoothstep(-1.,.4,cos(3.*th-s*.6));spec=.35;gloss=28.;rim=.5;
   c+=smoothstep(.93,1.,n2(vec2(th*3.,s*2.6)))*vec3(.5,.7,.7);}
@@ -158,6 +167,12 @@ void main(){int m=M;
   c=mix(vec3(.05,.24,.40),vec3(.36,.64,.78),.2+.6*e);c+=vec3(.75,.9,1.)*(smoothstep(.035,.0,z)*.55+smoothstep(.03,.0,w)*.22);c=mix(c,vec3(.95,.98,1.),smoothstep(.62,.8,n2(q*.9+9.))*.4);spec=.9;gloss=110.;rim=.8;glow=.08;}
  else if(m==13){float w=abs(fract(s*1.5)-.5);c*=.7+.9*smoothstep(.08,.2,w);float k=abs(fract(th*3./6.2831853+s*.02)-.5);c=mix(c,vec3(.95,.62,.08),smoothstep(.045,.03,k));
   float q=smoothstep(.93,1.,fract(s*.07+uT*2.2))*smoothstep(.09,.0,abs(k-.12));c+=vec3(.4,.9,1.)*q*2.;spec=.9;gloss=30.;rim=.7;}
+ else if(m==15){float e=n2(vec2(th*2.,s*.35-uT*.25)),z=n2(vec2(th*5.,s*1.1-uT*.5));c=mix(vec3(.62,.26,.01),vec3(1.,.66,.12),e*.8+z*.3);vec2 q=fract(vec2(th*4.,s*.9))-.5;float bb=step(.8,h2(floor(vec2(th*4.,s*.9))));c+=bb*vec3(.5,.35,.1)*smoothstep(.22,.16,length(q));spec=1.6;gloss=60.;rim=1.1;glow=.16;}
+ else if(m==16){vec2 q=vec2(th*2.6,s*.55);float e=n2(q),z=abs(n2(q*1.7+e*1.5)-.5),k=smoothstep(.13,.0,z);c=mix(vec3(.055,.045,.05),vec3(.17,.13,.12),n2(q*5.));float pu=.7+.3*sin(uT*2.+s*.3);c+=mix(vec3(.9,.10,.01),vec3(1.,.75,.2),k*k)*k*1.5*pu;glow=k*.9*pu;spec=.12;rim=.25;}
+ else if(m==17){vec2 q=vec2(th*14./6.2831853*2.,s*1.6);float ro=floor(q.y);q.x+=mod(ro,2.)*.5;vec2 l=fract(q)-.5;float e=length(l*vec2(1.,.8)+vec2(0.,.12));c*=.65+.75*smoothstep(.55,.15,e);c*=1.-.5*smoothstep(.42,.52,e);
+  float d=abs(fract(s*.09+.12*cos(th*2.))-.5);c=mix(c,vec3(.85,.72,.22)*(.7+.5*smoothstep(.5,.1,e)),smoothstep(.17,.13,d));spec=.9;gloss=45.;rim=.6;}
+ else if(m==18){float k=th*44./6.2831853,x=max(line(k,.05),line(s*.62+.17*cos(k*6.2831853),.04));c=mix(vec3(.16,.26,.27)*(.8+.4*n2(vec2(th*6.,s))),vec3(.95,.97,.94),x);spec=.35;rim=.4;}
+ else if(m==20){float w=sin(th*9.+s*7.)*.5+.5;c*=.55+.7*w;c=mix(c,vec3(1.,.80,.55),smoothstep(.85,1.,w)*.4);spec=1.5;gloss=45.;rim=.9;}
  else if(m==5||m==6){float z=n2(P.xy*46.+P.z*31.);c*=.75+.7*z;rim=1.0;spec=.12;
   if(m==6){float y=cos(th*6.2831853);float b=abs(sin(th*6.2831853));
    float ch=smoothstep(.10,.05,abs(fract(s*5.+b*1.1)-.5)*.5)*step(.15,y)*step(b,.72)*smoothstep(.12,.2,s)*smoothstep(.95,.85,s);
@@ -169,7 +184,7 @@ void main(){int m=M;
  float l=dot(n,uL),k=max(l,0.)*.95+max(l*.5+.5,0.)*.28;vec3 amb=mix(uA0,uA1,n.y*.5+.5);
  vec3 h=normalize(uL+v);float f=1.-max(dot(n,v),0.);f*=f*f;
  vec3 r=c*(amb+uKey*k)+vec3(1.,.9,.7)*spec*pow(max(dot(n,h),0.),gloss)+f*rim*(uA1+uKey*.25)*(.45+.55*max(dot(-v,uL),0.))+c*glow;
- if((m<4||m>10&&m<14)&&P.y<.25)r*=1.-.45*smoothstep(1.25,.1,length(P.xz*vec2(1.,.8)+vec2(0.,-.1))); // the spider's shadow
+ if((m<4||m>10&&m!=14)&&P.y<.25)r*=1.-.45*smoothstep(1.25,.1,length(P.xz*vec2(1.,.8)+vec2(0.,-.1))); // the spider's shadow
  float d=length(P-uEye),q=d/62.,fog=max(1.-exp(-q*q*sqrt(q)),smoothstep(76.,94.,d));
  o=vec4(mix(pow(r,vec3(.82)),texture(uSky,gl_FragCoord.xy*uPx).rgb,fog),a);}`;
 const prog=(v,fr,def="")=>{const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,fr]]){const o=gl.createShader(t);gl.shaderSource(o,"#version 300 es\nprecision highp float;precision highp int;\n"+def+s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)&&!gl.isContextLost())throw Error(gl.getShaderInfoLog(o));gl.attachShader(p,o)}gl.linkProgram(p);return new Proxy({p},{get:(t,k)=>k in t?t[k]:t[k]=gl.getUniformLocation(p,k)})};
@@ -213,16 +228,16 @@ function palette(){const d=f(11),a=WORLDS[world()%4],b=WORLDS[(world()+1)%4],q=M
 function draw(t){
  if(lost||gl.isContextLost())return;
  X.silk_mesh(G,V,VMAX,I,IMAX);views();
- const nv=u(14),ns=u(15),ni=u(16),nw=u(17),w=[...Array(9)].map((_,k)=>f(29+k)),K=palette(); // right, up, forward
+ const nv=u(14),ns=u(15),ni=u(16),nw=u(17),w=[...Array(9)].map((_,k)=>f(34+k)),K=palette(); // right, up, forward
  const asp=innerWidth/innerHeight,sp=Math.max(0,f(7)-12)/12;wide+=(sp-wide)*.05;
  const fov=(asp<.8?1.32:1.02)+wide*.13,F=1/Math.tan(fov/2),n=.2,far=220;
  const Pm=[F/asp,0,0,0,0,F,0,0,0,0,(far+n)/(n-far),-1,0,0,2*far*n/(n-far),0];
  // over a broken rope the camera swings out to the side, to show the arc
- const at=f(40),l=at%108,step=(a,b)=>{const x=Math.min(1,Math.max(0,(l-a)/(b-a)));return x*x*(3-2*x)},side=u(10)==9?step(27,41)-step(63,77):0;
+ const at=f(47),l=at%108,step=(a,b)=>{const x=Math.min(1,Math.max(0,(l-a)/(b-a)));return x*x*(3-2*x)},side=u(10)==9?step(27,41)-step(63,77):0;
  // at a corner the spider turns first and the camera sweeps round after it
  if(settleCam){settleCam=false;lag=lagV=yaw0=0}
- {const left=f(47),q=1-left/.5,yaw=left>0?f(48)*Math.PI/2*q*q*(3-2*q):0,h=Math.min(.05,Math.max(0,t-drawn));drawn=t;
-  if(left>0||yaw0)lag+=(left>0?yaw:f(48)*Math.PI/2)-yaw0;yaw0=yaw;
+ {const left=f(54),q=1-left/.5,yaw=left>0?f(55)*Math.PI/2*q*q*(3-2*q):0,h=Math.min(.05,Math.max(0,t-drawn));drawn=t;
+  if(left>0||yaw0)lag+=(left>0?yaw:f(55)*Math.PI/2)-yaw0;yaw0=yaw;
   for(let i=0;i<4;i++){lagV+=(-lag*26-lagV*10.2)*h/4;lag+=lagV*h/4}
   if(Math.abs(lag)<.0005&&Math.abs(lagV)<.001)lag=lagV=0}
  const turn=lag+side*(asp<.8?.98:1.12)*(Math.floor(at/108)%2?-1:1)*(calm?.5:1),ts=Math.sin(turn),tc=Math.cos(turn);
@@ -264,14 +279,20 @@ function music(){if(!ac||ac.state!="running")return;const sp=60/(92+f(7)*2.6)/2;
   if(beat%8==0)pluck(hz(root-5),nextNote,.30,1.5,"sine");if(beat%8==5)pluck(hz(root-3),nextNote,.16,.8,"sine");
   if(beat%2==0||Math.random()<.45){walk+=[-2,-1,-1,1,1,2][Math.random()*6|0];walk=Math.max(1,Math.min(11,walk));pluck(hz(root+walk+deep),nextNote,beat%4?.07:.11,.6)}
   if(beat%4==2)noise(nextNote,.05,.05,5200);beat++;nextNote+=sp}}
+function caw(t,v){pluck(620,t,v*.5,.22,"sawtooth",330);noise(t,v,.2,1500)}
 function hum(on){if(!buzz)return;const c=on?Math.min(1.2,f(23)):0,t=ac.currentTime;buzz.g.gain.setTargetAtTime(c>.06?c*c*.11:0,t,.08);buzz.o.frequency.setTargetAtTime(150+c*45+Math.sin(t*9)*6,t,.05);buzz.o2.frequency.setTargetAtTime(158+c*48+Math.sin(t*7)*7,t,.05)}
-function feel(e){if(calm||!navigator.vibrate)return;const p=e&EV.over?[120,60,200]:e&(EV.hit|EV.brk)?90:e&EV.aim?[25,70,25,70,25]:e&EV.kill?[60,40,60,40,120]:e&(EV.perfect|EV.wrap|EV.looped)?[20,40,40]:e&EV.smash?35:e&(EV.swing|EV.letgo|EV.power)?25:0;if(p)try{navigator.vibrate(p)}catch{}}
+function feel(e){if(calm||!navigator.vibrate)return;const p=e&EV.over?[120,60,200]:e&(EV.hit|EV.brk)?90:e&EV.aim?[25,70,25,70,25]:e&(EV.kill|EV.bossDead)?[60,40,60,40,120]:e&EV.boss?[200,80,200]:e&EV.bossHit?45:e&(EV.perfect|EV.wrap|EV.looped)?[20,40,40]:e&EV.smash?35:e&(EV.swing|EV.letgo|EV.power)?25:0;if(p)try{navigator.vibrate(p)}catch{}}
 function sounds(e){if(!ac)return;const t=ac.currentTime;
  if(e&EV.aim){pluck(210,t,.2,.85,"sawtooth",640);pluck(hz(12),t,.14,.18,"square");pluck(hz(12),t+.25,.14,.18,"square");pluck(hz(12),t+.45,.14,.18,"square")}
  if(e&EV.shot){noise(t,.35,.16,3400);pluck(hz(12),t,.14,.2,"triangle",hz(4))}
  if(e&EV.smash){noise(t,.8,.28,1500);pluck(hz(2),t,.25,.3,"square",hz(-3))}
  if(e&EV.wrap){noise(t,.5,.4,2200);[12,9,7,4].forEach((n,i)=>pluck(hz(n),t+i*.06,.2,.4))}
  if(e&EV.kill){noise(t,.8,.5,900);pluck(330,t,.3,1.2,"sawtooth",50);[5,9,12,14,17].forEach((n,i)=>pluck(hz(n),t+.25+i*.08,.2,.9,"sine"))}
+ if(e&EV.boss){for(const d of[0,.42,.8])caw(t+d,.5);pluck(55,t,.4,2.2,"sawtooth",82)}
+ if(e&EV.caw)caw(t,.28);
+ if(e&EV.bossHit){noise(t,.9,.2,1100);caw(t+.05,.35);pluck(hz(7),t,.2,.4,"square",hz(1))}
+ if(e&EV.bossDead){caw(t,.6);noise(t+.2,.8,.8,500);[0,4,7,9,12,14,16].forEach((n,i)=>pluck(hz(n+3),t+.35+i*.09,.22,1.1,"sine"))}
+ if(e&EV.bossGone)caw(t,.25);
  if(e&EV.gap)[2,2].forEach((n,i)=>pluck(hz(n),t+i*.16,.22,.3));
  if(e&EV.swing){noise(t,.3,.25,1800);pluck(hz(3),t,.25,.9,"triangle",hz(9))}
  if(e&EV.letgo){pluck(hz(12),t,.2,.25,"sine");pluck(hz(14),t+.08,.2,.3,"sine")}
@@ -292,10 +313,10 @@ function sounds(e){if(!ac)return;const t=ac.currentTime;
 const keys=new Set;let nudge=0,jumpT=0,duckT=0,shootT=0,turn=0,dash=false,sx=0,sy=0,s0=0;
 const MAP={ArrowLeft:"l",KeyA:"l",ArrowRight:"r",KeyD:"r",ArrowDown:"d",KeyS:"d",ShiftLeft:"x",ShiftRight:"x"};
 addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const c=e.code;
- if(!running){if((c=="Enter"||c=="Space")&&!e.repeat&&document.activeElement!=$("install")&&$("shop").hidden&&document.activeElement!=$("spiders")&&document.activeElement!=$("go")&&document.activeElement!=$("mute")){e.preventDefault();play()}return}
+ if(!running){if((c=="Enter"||c=="Space")&&!e.repeat&&document.activeElement!=$("install")&&$("shop").hidden&&document.activeElement!=$("spiders")&&!["swap","daily","tilt","copy"].includes(document.activeElement?.id)&&document.activeElement!=$("go")&&document.activeElement!=$("mute")){e.preventDefault();play()}return}
  if(MAP[c]){keys.add(MAP[c]);e.preventDefault()}
  if(c=="ArrowUp"||c=="Space"||c=="KeyW"){if(!e.repeat)jumpT=.13;e.preventDefault()}
- if(!e.repeat&&(c=="KeyF"||c=="KeyX"||c=="Enter"))shootT=.15;if(!e.repeat&&c=="KeyQ")turn=-1;if(!e.repeat&&c=="KeyE")turn=1;if(!e.repeat&&(c=="KeyP"||c=="Escape"))pause()});
+ if(!e.repeat&&(c=="KeyF"||c=="KeyX"||c=="Enter"))shootT=.65;if(!e.repeat&&c=="KeyQ")turn=-1;if(!e.repeat&&c=="KeyE")turn=1;if(!e.repeat&&(c=="KeyP"||c=="Escape"))pause()});
 addEventListener("keyup",e=>MAP[e.code]&&keys.delete(MAP[e.code]));addEventListener("blur",()=>{keys.clear();dash=false});
 let pid=null,px,py,ax,ay,at,used;
 cv.addEventListener("pointerdown",e=>{pid=e.pointerId;try{cv.setPointerCapture(pid)}catch{}px=ax=e.clientX/zoom;py=ay=e.clientY/zoom;at=s0=e.timeStamp;sx=px;sy=py;used=false});
@@ -305,20 +326,20 @@ cv.addEventListener("pointermove",e=>{if(e.pointerId!==pid||!running)return;cons
  else if(!used&&u(5)&&Math.abs(dx)>55&&dt<170&&Math.abs(dx)>1.6*Math.abs(dy)){turn=Math.sign(dx);used=true}
  if(!used||Math.abs(x-px)>Math.abs(y-py))nudge+=(x-px)*.0135*(1+f(12)*1.3);
  px=x;py=y;if(e.timeStamp-at>200){ax=x;ay=y;at=e.timeStamp;used=false}});
-const lift=e=>{if(e.pointerId!==pid)return;pid=null;if(e.type=="pointerup"&&running&&!used&&e.timeStamp-s0<280&&Math.hypot(e.clientX/zoom-sx,e.clientY/zoom-sy)<14)shootT=.15};cv.addEventListener("lostpointercapture",lift);cv.addEventListener("pointerup",lift);cv.addEventListener("pointercancel",lift);
+const lift=e=>{if(e.pointerId!==pid)return;pid=null;if(e.type=="pointerup"&&running&&!used&&e.timeStamp-s0<280&&Math.hypot(e.clientX/zoom-sx,e.clientY/zoom-sy)<14)shootT=.65};cv.addEventListener("lostpointercapture",lift);cv.addEventListener("pointerup",lift);cv.addEventListener("pointercancel",lift);
 for(const[i,d]of[["left",-1],["right",1]])$(i).addEventListener("pointerdown",e=>{e.preventDefault();turn=d});
-$("silk").addEventListener("pointerdown",e=>{e.preventDefault();shootT=.15});
+$("silk").addEventListener("pointerdown",e=>{e.preventDefault();shootT=.65});
 $("dash").addEventListener("pointerdown",e=>{e.preventDefault();dash=true;try{$("dash").setPointerCapture(e.pointerId)}catch{}});for(const k of["pointerup","pointercancel"])$("dash").addEventListener(k,()=>dash=false);
 addEventListener("contextmenu",e=>e.preventDefault());
 
 // ── the run ──
-let running=false,paused=false,best=0,endT=0,banked=0;
+let running=false,paused=false,best=0,endT=0,banked=0,renew=false;
 const bank=()=>{const n=u(3)-banked;if(n>0){purse.coins+=n;banked+=n;keep()}$("total").textContent=purse.coins};$("total").textContent=purse.coins;try{best=+localStorage.getItem("silk-best")||0}catch{}
 if(best)$("line").textContent=`Your best: ${best}`;
-function play(){wake();place=paused?place:0;if(performance.now()<endT)return;if(!paused){banked=0;start(1)}paused=false;running=true;jumpT=duckT=shootT=nudge=turn=0;keys.clear();$("card").className="off";$("hud").className="";$("mute").style.display="block";$("go").blur();shown={}}
-function card(h,l,b){running=false;if(buzz)hum(0);$("slow").style.opacity=0;$("head").textContent=h;$("line").textContent=l;$("go").textContent=b;$("card").className="";$("hud").className="off"}
-function pause(){if(!running)return;bank();paused=true;card("Paused","The spider holds on.","Carry on")}
-$("go").onclick=play;document.addEventListener("visibilitychange",()=>{if(document.hidden){pause();ac?.suspend()}else ac?.resume()});
+function play(){wake();place=paused?place:0;if(performance.now()<endT)return;if(!paused){if(renew){renew=false;jobsRenew()}banked=0;if(daily){dayStart();start(1,daySeed(day.date))}else start(1);jobsStart();rest=null;slowmo=0}paused=false;running=true;jumpT=duckT=shootT=nudge=turn=0;keys.clear();$("card").className="off";$("hud").className="";$("mute").style.display="block";$("go").blur();shown={}}
+function card(h,l,b){running=false;if(buzz)hum(0);$("slow").style.opacity=0;$("head").textContent=h;$("line").textContent=l;$("go").textContent=b;$("spiders").hidden=$("daily").hidden=paused;$("copy").hidden=!daily||paused;$("copy").textContent="Copy result";$("card").className="";$("hud").className="off"}
+function pause(){if(!running)return;bank();saveJobs();swap();paused=true;card("Paused","The spider holds on.","Carry on")}
+$("go").onclick=()=>{if(!paused)daily=false;play()};document.addEventListener("visibilitychange",()=>{if(document.hidden){pause();ac?.suspend()}else ac?.resume()});
 $("mute").onclick=()=>{mute=!mute;wake();if(out)out.gain.value=mute?0:.5;$("mute").textContent=mute?"Sound off":"Sound on";$("mute").blur()};
 const POWER=[,["Coin magnet","#ff8a80",11],["Silk shield","#7ff2d2",1],["Slow time","#b9baff",6],["Double jump","#ffd884",14]];
 let place=0,chips=[];
@@ -327,32 +348,91 @@ for(let k=1;k<5;k++){const e=document.createElement("div"),b=document.createElem
 let pips=0;
 function powers(){const most=u(27)==3?5:3,have=Math.floor(f(26)+.001),key=most*10+have;if(pips!==key){pips=key;$("pips").innerHTML=Array.from({length:most},(_,i)=>`<i class="${i<have?"on":""}"></i>`).join("")}for(let k=1;k<5;k++){const v=f(18+k),[e,b]=chips[k];if(e.hidden!==(v<=0))e.hidden=v<=0;if(v>0)b.style.transform=`scaleX(${Math.min(1,v/POWER[k][2]).toFixed(3)})`}$("slow").style.opacity=f(21)>.3?1:0}
 // ── the shop: the spider on the rope is the one being looked at ──
+// ── missions: three at a time, easy ones first; the next set of the same goals asks for more ──
+const JOBS=[ // text, goal, coins, "run" = within one run, what to count
+ ["Run # metres in one run",300,40,"run",()=>f(11)],
+ ["Collect # coins",120,40,"all",(e,d)=>d.coins],
+ ["Break # obstacles with silk",3,50,"all",e=>e&EV.smash],
+ ["Finish # loops",2,50,"all",e=>e&EV.looped],
+ ["Let go perfectly on # swings",2,60,"all",e=>e&EV.perfect],
+ ["Turn at # crossings",4,60,"all",e=>e&EV.turn],
+ ["Have # close calls",8,60,"all",e=>e&EV.near],
+ ["Run # metres without a hit",350,80,"run",(e,d)=>d.clean],
+ ["Pick up # power-ups",4,70,"all",e=>e&EV.power],
+ ["Reach a x# multiplier",5,80,"run",()=>u(24)],
+ ["Collect # coins in one run",150,90,"run",()=>u(3)],
+ ["Wrap the wasp # times",2,90,"all",e=>e&(EV.wrap|EV.kill)],
+ ["Score # in one run",6000,100,"run",()=>f(2)],
+ ["Reach the first snow, # metres",990,150,"run",()=>f(11)],
+ ["Kill # wasps",1,150,"all",e=>e&EV.kill],
+ ["Break # obstacles in one run",8,120,"sum",e=>e&EV.smash],
+ ["Beat the crow # times",1,200,"all",e=>e&EV.bossDead],
+ ["Run # metres on dangerous ropes",400,120,"all",(e,d)=>d.danger]];
+const FIXED=13; // the snow never moves
+let work={next:3,on:[[0,0,0],[1,0,0],[2,0,0]]}; // each: job, times round, progress
+try{const q=JSON.parse(localStorage.getItem("silk-missions"));if(q&&q.on?.length==3&&q.on.every(m=>m.length==3&&JOBS[m[0]]&&m.every(Number.isFinite)))work={next:q.next|0,on:q.on}}catch{}
+const goal=m=>m[0]==FIXED?JOBS[FIXED][1]:Math.ceil(JOBS[m[0]][1]*(1+m[1]*.6)),pay=m=>Math.round(JOBS[m[0]][2]*(1+m[1]*.5)/10)*10;
+const saveJobs=()=>{try{localStorage.setItem("silk-missions",JSON.stringify(work))}catch{}};
+let lastCoins=0,hitAt=0,lastDist=0;
+function jobsStart(){lastCoins=hitAt=lastDist=0;for(const m of work.on)if(JOBS[m[0]][3]!="all")m[2]=0}
+function jobsTick(e){if(e&(EV.hit|EV.brk))hitAt=f(11);const d={coins:u(3)-lastCoins,clean:f(11)-hitAt,danger:u(31)==2?f(11)-lastDist:0};lastCoins=u(3);lastDist=f(11);
+ for(const m of work.on){const j=JOBS[m[0]],g=goal(m);if(m[2]>=g)continue;const v=j[4](e,d);
+  m[2]=j[3]=="run"?Math.max(m[2],v):m[2]+(typeof v=="number"&&/^(Collect|Run)/.test(j[0])?v:v?1:0);
+  if(m[2]>=g){m[2]=g;purse.coins+=pay(m);keep();saveJobs();const n=pay(m);setTimeout(()=>{toast(`Mission done! +${n} coins`,1);if(ac)[7,9,12,14].forEach((k,i)=>pluck(hz(k),ac.currentTime+i*.07,.18,.7,"sine"))},1300)}}}
+// finished ones are shown once more on the score card, then make room
+function jobsRenew(){let used=new Set(work.on.filter(m=>m[2]<goal(m)).map(m=>m[0]));
+ work.on=work.on.map(m=>{if(m[2]<goal(m))return m;let k;do k=work.next++;while(used.has(k%JOBS.length));used.add(k%JOBS.length);return[k%JOBS.length,Math.floor(k/JOBS.length),0]});saveJobs()}
+function jobsShow(){$("jobs").innerHTML="";for(const m of work.on){const g=goal(m),ok=m[2]>=g,e=document.createElement("div"),a=document.createElement("span"),b=document.createElement("b"),c=document.createElement("u");
+  a.textContent=JOBS[m[0]][0].replace("#",g);b.textContent=ok?"Done!":`+${pay(m)}`;c.style.setProperty("--w",Math.min(100,m[2]/g*100)+"%");if(ok)e.className="ok";e.append(a,b,c);$("jobs").append(e)}}
+// ── the daily run: the same ropes for everyone, by UTC date, and the ghost of your best try ──
+const today=()=>new Date().toISOString().slice(0,10),daySeed=d=>{let h=2166136261;for(const c of"silk "+d)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+let daily=false,day={date:"",best:0,dist:0,tries:0,trail:[],ropes:[]},trail=[],ropes=[],seek=0;
+try{const q=JSON.parse(localStorage.getItem("silk-day"));if(q&&q.date==today()&&Array.isArray(q.trail)&&Array.isArray(q.ropes))day=q}catch{}
+// the trail: ten samples a second of [rope, distance, angle, height], in hundredths
+function dayStart(){const d=today();if(day.date!=d)day={date:d,best:0,dist:0,tries:0,trail:[],ropes:[]};trail=[];ropes=[];seek=0}
+function dayTick(){if(!daily)return;const T=f(46),rope=u(43);
+ if(trail.length<3000&&T>=trail.length*.1){let k=ropes.lastIndexOf(rope);if(k<0){ropes.push(rope);k=ropes.length-1}trail.push([k,Math.round(f(47)*100),Math.round(f(48)*100),Math.round(f(50)*100)])}
+ const i=Math.floor(T*10),a=day.trail[i],b=day.trail[i+1];
+ if(!a||!b||day.ropes[a[0]]!==rope||a[0]!==b[0]){X.silk_ghost(G,0,0,0,0);return}
+ const m=T*10-i;let dt=b[2]-a[2];if(dt>314)dt-=628;if(dt<-314)dt+=628;X.silk_ghost(G,1,(a[1]+(b[1]-a[1])*m)/100,(a[2]+dt*m)/100,Math.max(0,a[3]+(b[3]-a[3])*m)/100)}
+function dayOver(sc){day.tries++;const rec=sc>day.best;if(rec){day.best=sc;day.dist=Math.floor(f(11));day.trail=trail;day.ropes=ropes}try{localStorage.setItem("silk-day",JSON.stringify(day))}catch{}return rec}
+$("daily").onclick=()=>{if(performance.now()<endT)return;daily=true;paused=false;play()};
+$("copy").onclick=async()=>{const x=`Silk Runner daily ${day.date}: ${day.best} points, ${day.dist} metres. Same ropes for everyone: https://shor-ofer.github.io/SilkRunner/`;try{await navigator.clipboard.writeText(x);$("copy").textContent="Copied"}catch{$("line").textContent=x}};
+// ── steering by tilting the phone ──
+let tilt=false,lean=0,rest=null;const tiltable=touch&&"DeviceOrientationEvent"in window;$("tilt").hidden=!tiltable;
+addEventListener("deviceorientation",e=>{if(!tilt||e.gamma==null)return;const o=(screen.orientation?.angle??0)%360,g=o==90?e.beta:o==270?-e.beta:e.gamma;if(rest===null)rest=g;let x=(g-rest)/20;if(Math.abs(x)<.12)x=0;lean=Math.max(-1,Math.min(1,x));heard=true});
+let heard=false;$("tilt").onclick=async()=>{if(!tilt){try{if(DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!="granted")return}catch{return}heard=false;setTimeout(()=>{if(tilt&&!heard){tilt=false;$("tilt").textContent="Tilt steering isn't available here"}},900)}tilt=!tilt;rest=null;lean=0;$("tilt").textContent="Tilt steering: "+(tilt?"on":"off")};
+let slowmo=0;
+let help=!best;const swap=()=>{$("jobs").hidden=help;$("how").hidden=!help;$("swap").textContent=help?"Missions":"Controls";jobsShow()};
+$("swap").onclick=()=>{help=!help;swap()};
 let look=0;
 function shop(){const q=SPIDERS[look],own=purse.own.includes(look);X.silk_wear(G,look);$("sname").textContent=q.name;$("sdoes").textContent=q.does;
  const b=$("buy");b.disabled=look==purse.wear||(!own&&purse.coins<q.cost);b.textContent=look==purse.wear?"Chosen":own?"Choose":purse.coins<q.cost?`${q.cost-purse.coins} coins to go`:`Buy for ${q.cost}`}
-const openShop=on=>{if(on&&paused){paused=false;start(0)}if(on&&u(0)==2)start(0);$("shop").hidden=!on;$("foot").style.display=on?"none":"";$("line").style.visibility=on?"hidden":"";
- if(on){$("head").textContent="Spiders";look=purse.wear;shop()}else{$("head").textContent="Silk Runner";$("line").textContent=best?`Your best: ${best}`:"Run the ropes. Every side of them.";$("go").textContent="Run";X.silk_wear(G,purse.wear)}};
+const openShop=on=>{if(on&&paused){paused=false;start(0)}if(on&&u(0)==2)start(0);if(on&&renew){renew=false;jobsRenew()}if(!on)swap();$("shop").hidden=!on;$("foot").style.display=on?"none":"";$("line").style.visibility=on?"hidden":"";
+ if(on)$("copy").hidden=true;if(on){$("head").textContent="Spiders";look=purse.wear;shop()}else{$("head").textContent="Silk Runner";$("line").textContent=best?`Your best: ${best}`:"Run the ropes. Every side of them.";$("go").textContent="Run";X.silk_wear(G,purse.wear)}};
 $("spiders").onclick=()=>{wake();openShop(true)};$("done").onclick=()=>openShop(false);
 $("prev").onclick=()=>{look=(look+4)%5;shop()};$("next").onclick=()=>{look=(look+1)%5;shop()};
 $("buy").onclick=()=>{const q=SPIDERS[look];if(!purse.own.includes(look)){if(purse.coins<q.cost)return;purse.coins-=q.cost;purse.own.push(look);if(ac)[4,7,9,12].forEach((n,i)=>pluck(hz(n),ac.currentTime+i*.06,.2,.7,"sine"))}
  purse.wear=look;keep();$("total").textContent=purse.coins;shop()};
 let shown={};const put=(id,v)=>{if(shown[id]!==v){shown[id]=v;$(id).textContent=v}};
-function hud(){put("score",Math.floor(f(2)));put("coins",u(3));const s=u(13);put("combo",u(24)>1?`x${u(24)} close calls`:s>4?`${s} in a row`:"");powers();
+function hud(){put("score",Math.floor(f(2)));put("coins",u(3));const s=u(13);const bh=f(29),bk=bh>0?Math.round(bh/f(30)*100):0;if(shown.b!==bk){shown.b=bk;$("foe").style.display=bk?"block":"none";$("foe").lastChild.style.setProperty("--w",bk+"%")}
+ const dz=u(31)==2;put("combo",dz?`Danger x${u(24)*2}`:u(24)>1?`x${u(24)} close calls`:s>4?`${s} in a row`:"");powers();
  const L=u(4);if(shown.L!==L){shown.L=L;[...$("lives").children].forEach((e,i)=>e.className=i<L?"":"gone")}
- const h=u(5),q=u(6)|0,key=h+"/"+q;if(shown.h!==key){shown.h=key;$("hud").className=h==2?"must":h==1?"may":"";$("ask").textContent=q?"Turning":h==2?"Blocked ahead. Turn!":"Turn?";$("left").classList.toggle("set",q==-1);$("right").classList.toggle("set",q==1)}
+ const h=u(5),q=u(6)|0,key=h+"/"+q+"/"+u(32)+u(33);if(shown.h!==key){shown.h=key;const P=["","Coins","Danger x2"];$("left").lastChild.textContent=P[u(32)%3];$("right").lastChild.textContent=P[u(33)%3];$("hud").className=h==2?"must":h==1?"may":"";$("ask").textContent=q?"Turning":h==2?"Blocked ahead. Turn!":"Turn?";$("left").classList.toggle("set",q==-1);$("right").classList.toggle("set",q==1)}
  if(shown.d!==(dash||keys.has("x"))){shown.d=dash||keys.has("x");$("dash").classList.toggle("on",shown.d)}}
 let last=performance.now(),spent=0,n=0;
 function frame(now){requestAnimationFrame(frame);try{tick(now)}catch(e){console.error(e);paused=false;start(0);card("Oops","Something went wrong: "+String(e.message||e).slice(0,90),"Run again")}}
-function tick(now){const raw=(now-last)/1000;last=now;if(document.hidden)return;let left=Math.min(raw,.1),ev=0;
+function tick(now){const raw=(now-last)/1000;last=now;if(document.hidden)return;let left=Math.min(raw,.1),ev=0;if(slowmo>0&&running){slowmo-=raw;left*=.4}
  if(!paused){
-  do{const dt=Math.min(left,.02);X.silk_step(G,dt,(keys.has("r")?1:0)-(keys.has("l")?1:0),nudge,(jumpT>0?1:0)|(keys.has("d")||duckT>0?2:0)|(dash||keys.has("x")?4:0)|(shootT>0?8:0),turn);views();nudge=0;turn=0;ev|=u(1);if(u(1)&EV.jump)jumpT=0;if(u(1)&EV.duck)duckT=0;if(u(1)&(EV.shot|EV.wrap|EV.kill))shootT=0;if(u(1)&(EV.swing|EV.perfect))jumpT=0;left-=dt}while(left>.001);jumpT-=raw;duckT-=raw;shootT-=raw}
+  do{const dt=Math.min(left,.02);X.silk_step(G,dt,(keys.has("r")?1:0)-(keys.has("l")?1:0)||(tilt?lean:0),nudge,(jumpT>0?1:0)|(keys.has("d")||duckT>0?2:0)|(dash||keys.has("x")?4:0)|(shootT>0?8:0),turn);views();nudge=0;turn=0;ev|=u(1);if(u(1)&EV.jump)jumpT=0;if(u(1)&EV.duck)duckT=0;if(u(1)&(EV.shot|EV.wrap|EV.kill))shootT=0;if(u(1)&(EV.swing|EV.perfect))jumpT=0;left-=dt}while(left>.001);jumpT-=raw;duckT-=raw;shootT-=raw}
  flash=Math.max(0,flash-raw*3.2);draw(now/1000);
  $("flash").style.opacity=running?Math.max(0,f(8)*.55):0;
- if(running){if(ev&EV.looped)toast("Loop! +"+250);if(ev&EV.aim)toast("Wasp! Dodge or shoot",1);if(ev&EV.gap)toast(touch?"Broken rope! Swipe up to swing":"Broken rope! Jump to swing",1);if(ev&EV.letgo)toast("Let go!");if(ev&EV.perfect)toast("Perfect! +150");if(ev&EV.wrap)toast("Wrapped! One more shot kills it",1);if(ev&EV.kill)toast("Wasp killed! +500");if(ev&EV.power)toast(POWER[u(25)][0],1);if(ev&EV.brk)toast("Shield broke",1);if(ev&EV.heal&&!(ev&EV.kill))toast("+1 life",1);
+ if(running){dayTick();if(ev&EV.near&&!calm&&u(24)>2)slowmo=.2;if(ev&EV.looped)toast("Loop! +"+250);if(ev&EV.aim)toast("Wasp! Dodge or shoot",1);if(ev&EV.gap)toast(touch?"Broken rope! Swipe up to swing":"Broken rope! Jump to swing",1);if(ev&EV.letgo)toast("Let go!");if(ev&EV.perfect)toast("Perfect! +150");if(ev&EV.boss)toast(touch?"The crow! Tap to shoot":"The crow! Press F to shoot",1);if(ev&EV.bossDead)toast("Crow beaten! +1000");if(ev&EV.bossGone)toast("The crow flew off",1);if(ev&EV.wrap)toast("Wrapped! One more shot kills it",1);if(ev&EV.kill)toast("Wasp killed! +500");if(ev&EV.power)toast(POWER[u(25)][0],1);if(ev&EV.brk)toast("Shield broke",1);if(ev&EV.heal&&!(ev&EV.kill))toast("+1 life",1);
   if(place!==world()){place=world();if(place)toast(WORLDS[place%4][0],1)}
-  if(world()%4==1&&!calm&&(strike-=raw)<0){strike=4+Math.random()*7;flash=1;if(ac)noise(ac.currentTime+.25,.7,1.6,130)}hum(1);sounds(ev);feel(ev);music();hud();
-  if(ev&EV.over){const sc=Math.floor(f(2)),rec=sc>best;if(rec){best=sc;try{localStorage.setItem("silk-best",best)}catch{}}endT=performance.now()+700;bank();
-   card(String(sc),(rec?"New best. ":`Best ${best}. `)+`You ran ${Math.floor(f(11))} and picked up ${u(3)} ${u(3)==1?"coin":"coins"}.`,"Run again")}}
+  if(world()%4==1&&!calm&&(strike-=raw)<0){strike=4+Math.random()*7;flash=1;if(ac)noise(ac.currentTime+.25,.7,1.6,130)}hum(1);jobsTick(ev);sounds(ev);feel(ev);music();hud();
+  if(ev&EV.over){const sc=Math.floor(f(2)),rec=sc>best;if(rec){best=sc;try{localStorage.setItem("silk-best",best)}catch{}}endT=performance.now()+700;bank();saveJobs();renew=true;help=false;swap();$("daily").textContent=daily?"Daily again":"Daily run";
+   const dr=daily&&dayOver(sc);
+   card(String(sc),(daily?(dr?"Your best daily run today. ":`Daily run, try ${day.tries}. Today's best ${day.best}. `):rec?"New best. ":`Best ${best}. `)+`You ran ${Math.floor(f(11))} and picked up ${u(3)} ${u(3)==1?"coin":"coins"}.`,"Run again")}}
  // under about 54 frames a second, trade pixels for smoothness
  if(raw>0&&raw<.2){n++;spent+=raw}if(n==40){if(spent/n>.0185&&scale>.75){scale=Math.max(.75,scale*.84);fit();draw(now/1000)}n=spent=0}
 }
@@ -361,5 +441,5 @@ let offer=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();off
 addEventListener("appinstalled",()=>$("install").hidden=true);
 $("install").onclick=async()=>{const o=offer;offer=null;$("install").hidden=true;try{await o?.prompt()}catch{}};
 if("serviceWorker"in navigator){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch{}}
-start(0);window.__silk={X,G,u,f,play,draw};requestAnimationFrame(frame);
+jobsRenew();swap();start(0);window.__silk={X,G,u,f,play,draw};requestAnimationFrame(frame);
 })();</script></body></html>

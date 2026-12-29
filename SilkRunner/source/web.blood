@@ -5,6 +5,15 @@ namespace silk
 
 @export("silk_start") pub fn silk_start(mut g: Game, seed: u32, phase: u32) { reset(mut g, seed, phase) }
 
+/// Show where the best run of the day was at this moment.
+@export("silk_ghost")
+pub fn silk_ghost(mut g: Game, on: u32, s: f32, th: f32, h: f32) {
+    g.ghost_on = on
+    g.ghost_s = s
+    g.ghost_th = th
+    g.ghost_h = h
+}
+
 /// Put on another spider.
 @export("silk_wear") pub fn silk_wear(mut g: Game, skin: u32) { g.skin = skin % 5 }
 

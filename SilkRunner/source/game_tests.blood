@@ -4,12 +4,14 @@ priv fn fresh(seed: u32) -> Game {
     let o = v3(0.0, 0.0, 0.0)
     let g = Game {
         phase: 0, events: 0, score: 0.0, coins: 0, lives: 0, hint: 0, queued: 0, speed: 0.0, shake: 0.0
-        hurt: 0.0, kind: 0, dist: 0.0, inside: 0.0, streak: 0, nverts: 0, nsolid: 0, nindex: 0, nweb: 0, close: 0, magnet: 0.0, shield: 0.0, slow: 0.0, wings: 0.0, chase: 0.0, mult: 1, got: 0, silk: 0.0, skin: 0, swing: 0, sky: [0.0; 9]
+        hurt: 0.0, kind: 0, dist: 0.0, inside: 0.0, streak: 0, nverts: 0, nsolid: 0, nindex: 0, nweb: 0, close: 0, magnet: 0.0, shield: 0.0, slow: 0.0, wings: 0.0, chase: 0.0, mult: 1, got: 0, silk: 0.0, skin: 0, swing: 0, boss_hp: 0.0, boss_max: 0.0, mood: 0, mood_l: 0, mood_r: 0, sky: [0.0; 9]
         path: Path { seed: 0, base: 0.0 }, s: 0.0, th: 0.0, slide: 0.0, h: 0.0, vy: 0.0, duck: 0.0, squash: 0.0
         turning: 0.0, turn_dir: 0.0, turn_from: 0.0, turn_to: 0.0, time: 0.0, gait: 0.0, streak_t: 0.0, rng: 0
         old: Path { seed: 0, base: 0.0 }, old_s: 0.0, old_phi: 0.0, old_side: 0.0, has_old: 0
         wt: o, wn: o, wb: o, taken_slot: [0; 16], taken_mask: [0; 16]
-        sparks: [Spark { x: 0.0, y: 0.0, z: 0.0, vx: 0.0, vy: 0.0, vz: 0.0, life: 0.0, hot: 0.0 }; 48], next_spark: 0, mult_t: 0.0, heal_t: 0.0, air_jumps: 0, wasp_th: 0.0, wasp_v: 0.0, wasp_d: 0.0, wasp_hits: 0, wasp_away: 0.0, wasp_dead: 0.0, wasp_t: 0.0, shot_t: 0.0, shot_s: 0.0, shot_th: 0.0, boom_t: 0.0, boom_s: 0.0, boom_th: 0.0
+        sparks: [Spark { x: 0.0, y: 0.0, z: 0.0, vx: 0.0, vy: 0.0, vz: 0.0, life: 0.0, hot: 0.0 }; 48], next_spark: 0, mult_t: 0.0, heal_t: 0.0, air_jumps: 0, wasp_th: 0.0, wasp_v: 0.0, wasp_d: 0.0, wasp_hits: 0, wasp_away: 0.0, wasp_dead: 0.0, wasp_t: 0.0, boss_d: 0.0, boss_th: 0.0, boss_v: 0.0, boss_t: 0.0, boss_left: 0.0, boss_dead: 0.0, boss_next: 0.0, boss_n: 0
+        darts: [Dart { s: 0.0, th: 0.0, live: 0 }; 3], next_dart: 0, ghost_on: 0, ghost_s: 0.0, ghost_th: 0.0, ghost_h: 0.0
+        shot_t: 0.0, shot_s: 0.0, shot_th: 0.0, boom_t: 0.0, boom_s: 0.0, boom_th: 0.0
     }
     reset(mut g, seed, RUNNING)
     g
@@ -299,4 +301,61 @@ test "every spider keeps its promise" {
     g.magnet = 60.0
     while g.s < SECTION + 95.0 { step(mut g, Input.idle(), 1.0 / 60.0) }
     assert g.coins >= 96
+}
+
+/// Meet the crow on a bare rope. Answers (beaten, hits taken).
+priv fn meet_crow(fight: bool) -> (bool, u32) {
+    let g = fresh(5)
+    g.dist = 760.0
+    let hits: u32 = 0
+    for _f in 0..3600 {
+        // hold the spider in a plain section, moving the world's things along with it
+        if g.s > 60.0 {
+            g.s -= 40.0
+            for i in 0..3 { g.darts[i].s -= 40.0 }
+            g.shot_s -= 40.0
+        }
+        g.lives = 3
+        let a = if fight { autopilot(g) } else { Input.idle() }
+        step(mut g, a, 1.0 / 60.0)
+        if g.events & EV_HIT != 0 { hits += 1 }
+        if g.events & EV_BOSS_DEAD != 0 { return (true, hits) }
+        if g.events & EV_BOSS_GONE != 0 { return (false, hits) }
+    }
+    (false, 99)
+}
+
+test "the crow can be beaten, and punishes standing still" {
+    let (won, taken) = meet_crow(true)
+    dbg((won, taken))
+    assert won && taken <= 1
+    let (lazy, lost) = meet_crow(false)
+    dbg((lazy, lost))
+    assert !lazy && lost >= 2 && lost < 90
+}
+
+test "a dangerous rope has more trouble and pays double, a rich one has more coins" {
+    let trouble: [u32; 3] = [0, 0, 0]
+    let gold: [u32; 3] = [0, 0, 0]
+    for mood: u32 in 0..3 {
+        for seed: u32 in 1..60 {
+            let p = Path { seed: seed * 101, base: 500.0, mood: mood, t: 0.0 }
+            for slot: i32 in 2..34 {
+                if obstacle(p, slot, 0.0).kind != NOTHING { trouble[mood.to_u64()] += 1 }
+                gold[mood.to_u64()] += coins(p, slot).n
+            }
+        }
+    }
+    assert trouble[2] > trouble[0] && trouble[0] > trouble[1]
+    assert gold[1] > gold[0]
+    let g = fresh(5)
+    g.path.mood = DANGER
+    assert gain(g) == 2.0
+}
+
+test "a torn rope must be jumped, a hole can also be walked around" {
+    let torn = Obstacle { kind: TORN, s: 0.0, th: 0.0, arc: 0.0 }
+    assert touches(torn, 2.0, 1.1, 0.0, false) && !touches(torn, 2.0, 1.1, 0.5, false)
+    let hole = Obstacle { kind: HOLE, s: 0.0, th: 0.0, arc: 0.36 }
+    assert touches(hole, 0.1, 5.4, 0.0, true) && !touches(hole, 1.0, 5.4, 0.0, false)
 }

@@ -18,6 +18,17 @@ pub const LOOP: u32 = 6
 pub const ICE: u32 = 7
 pub const CABLE: u32 = 8
 pub const GAP: u32 = 9
+pub const HONEY: u32 = 10
+pub const LAVA: u32 = 11
+pub const SNAKE: u32 = 12
+pub const DROP: u32 = 13
+pub const SLIDE: u32 = 14
+pub const KINDS: u32 = 15
+
+/// What a side rope promises, for its first three sections.
+pub const CALM: u32 = 0
+pub const RICH: u32 = 1      // more coins, less trouble
+pub const DANGER: u32 = 2    // more trouble, double points
 
 /// Where a broken rope ends and starts again, and where the web wheel hangs.
 pub const GAP_IN: f32 = 34.0
@@ -35,14 +46,16 @@ pub const HANGING: u32 = 3
 pub const BEETLE: u32 = 4
 pub const WALL: u32 = 5
 pub const PULSE: u32 = 6
+pub const TORN: u32 = 7      // the rope is missing for a step: jump
+pub const HOLE: u32 = 8      // a hole in the wide web
 
 pub const MAGNET: u32 = 1
 pub const SHIELD: u32 = 2
 pub const SLOW: u32 = 3
 pub const WINGS: u32 = 4
 
-/// One rope. `base` is how far the run had gone when this rope began; it drives difficulty.
-@repr(C) @derive(Copy) pub struct Path { pub seed: u32, pub base: f32 }
+/// One rope. `t` is the time, for the ropes that move. `base` is how far the run had gone when this rope began; it drives difficulty.
+@repr(C) @derive(Copy) pub struct Path { pub seed: u32, pub base: f32, pub mood: u32 = 0, pub t: f32 = 0.0 }
 
 @derive(Copy) pub struct Obstacle { pub kind: u32, pub s: f32, pub th: f32, pub arc: f32 }
 @derive(Copy) pub struct Pickup { pub kind: u32, pub s: f32, pub th: f32 }
@@ -62,8 +75,21 @@ pub fn kind_at(p: Path, s: f32) -> u32 {
         if k == 3 { return ICE }
         if k == 4 { return CABLE }
     }
-    hash(p.seed, k.to_u32(), 11) % 10
+    hash(p.seed, k.to_u32(), 11) % KINDS
 }
+
+pub fn mood_at(p: Path, s: f32) -> u32 { if s < 3.0 * SECTION { p.mood } else { CALM } }
+
+/// The mood of the rope leaving junction `k` along `side`.
+pub fn mood_of(p: Path, k: i32, side: f32) -> u32 {
+    if p.base < 1.0 && k == 4 { return if side > 0.0 { RICH } else { DANGER } }
+    let r = rnd(p.seed, k.to_u32(), 34)
+    if r > 0.75 { return CALM }
+    if (r < 0.375) == (side > 0.0) { RICH } else { DANGER }
+}
+
+/// Some tunnels are glass.
+pub fn glassy(p: Path, s: f32) -> bool { rnd(p.seed, section_of(s).to_u32(), 99) < 0.45 }
 
 /// How far a swinging spider hangs below the line of the broken rope, and how steeply it moves.
 pub fn dip(p: Path, s: f32) -> (f32, f32) {
@@ -94,6 +120,24 @@ pub fn bend(p: Path, s: f32) -> (f32, f32) {
         // nearly straight, so that you can see where you will land
         let quiet = 1.0 - 0.8 * (smooth(8.0, 24.0, local(s)) - smooth(84.0, 100.0, local(s)))
         return (x * ramp * quiet, y * ramp * quiet)
+    }
+    if kind == SNAKE || (kind == ROPE && p.base + s > 420.0) {
+        // alive, or only swaying in the wind
+        let on = smooth(14.0, 30.0, local(s)) - smooth(78.0, 94.0, local(s))
+        let (much, how_long, fast): (f32, f32, f32) = if kind == SNAKE { (0.052, 0.15, 2.3) } else { (0.016, 0.07, 1.2) }
+        let w = much * on * std.f32.sin(s * how_long - p.t * fast)
+        let (sn, cs) = std.f32.sin_cos(loop_face(p, s))
+        return (x * ramp + cs * w, y * ramp + sn * w)
+    }
+    if kind == DROP {
+        // over the edge, down, and level again
+        let l = local(s)
+        let quiet = 1.0 - 0.85 * (smooth(6.0, 14.0, l) - smooth(92.0, 100.0, l))
+        let over = smooth(14.0, 20.0, l) - smooth(30.0, 36.0, l)
+        let out = smooth(70.0, 76.0, l) - smooth(86.0, 92.0, l)
+        let w = (out - over) * 1.2 / 16.0
+        let (sn, cs) = std.f32.sin_cos(loop_face(p, s))
+        return (x * ramp * quiet + cs * w, y * ramp * quiet + sn * w)
     }
     if kind != LOOP { return (x * ramp, y * ramp) }
     // one full circle, eased in and out, leaning sideways so the way out misses the way in
@@ -138,6 +182,16 @@ pub fn walk_radius(p: Path, s: f32, th: f32) -> f32 {
         r = 1.7
     } else if k == CABLE {
         r = 1.35
+    } else if k == HONEY {
+        r = 1.5 + 0.12 * std.f32.cos(3.0 * th + s * 0.25)
+    } else if k == LAVA {
+        r = 2.5
+    } else if k == SNAKE {
+        r = 1.9
+    } else if k == DROP {
+        r = 1.25
+    } else if k == SLIDE {
+        r = 5.4
     } else if k == VINE {
         r = 1.65 + 0.26 * std.f32.cos(5.0 * th - s * 0.1)
     }
@@ -188,7 +242,7 @@ pub fn junction(p: Path, k: i32) -> Junction {
 /// The rope that leaves junction `k` along `side` (+1 or -1) of the crossing direction.
 pub fn branch(p: Path, k: i32, side: f32) -> Path {
     let salt: u32 = if side > 0.0 { 41 } else { 42 }
-    Path { seed: hash(p.seed, k.to_u32(), salt), base: p.base + k.to_f32() * SECTION }
+    Path { seed: hash(p.seed, k.to_u32(), salt), base: p.base + k.to_f32() * SECTION, mood: mood_of(p, k, side), t: p.t }
 }
 
 pub fn obstacle(p: Path, slot: i32, time: f32) -> Obstacle {
@@ -198,10 +252,12 @@ pub fn obstacle(p: Path, slot: i32, time: f32) -> Obstacle {
     if j % 2 == 1 || j == 0 { return none }
     let s = slot.to_f32() * SLOT + 4.5
     let k = kind_at(p, s)
-    if k == LOOP || (k == GAP && j < 10) || (k == TUNNEL && (j < 4 || j > 8)) { return none }
+    if k == LOOP || (k == DROP && j < 5) || (k == GAP && j < 10) || (k == TUNNEL && (j < 4 || j > 8)) { return none }
     let u = slot.to_u32()
     let dist = p.base + s
-    if rnd(p.seed, u, 51) > 0.62 + std.f32.min(dist / 2500.0, 0.34) { return none }
+    let mood = mood_at(p, s)
+    let odds = 0.62 + std.f32.min(dist / 2500.0, 0.34) + (if mood == DANGER { 0.3 } else if mood == RICH { -0.3 } else { 0.0 })
+    if rnd(p.seed, u, 51) > odds { return none }
     let r = rnd(p.seed, u, 52)
     let kind: u32 = if dist < 110.0 {
         if r < 0.4 { THORN } else if r < 0.75 { HURDLE } else { HANGING }
@@ -210,6 +266,8 @@ pub fn obstacle(p: Path, slot: i32, time: f32) -> Obstacle {
         else if r < 0.81 { BEETLE } else { WALL }
     }
     let th = rnd(p.seed, u, 53) * TAU
+    if k == ROPE && dist > 200.0 && rnd(p.seed, u, 54) < 0.3 { return Obstacle { kind: TORN, s: s, th: 0.0, arc: 0.0 } }
+    if k == SLIDE { return Obstacle { kind: HOLE, s: s, th: th, arc: 0.36 } }
     if k == CABLE && rnd(p.seed, u, 54) < 0.75 {
         // a ring of current that slides back and forth along the wire
         return Obstacle { kind: PULSE, s: s + 3.2 * std.f32.sin(time * 1.7 + th), th: th, arc: 0.0 }
@@ -237,7 +295,7 @@ pub fn pickup(p: Path, slot: i32) -> Pickup {
         return none
     }
     let u = k.to_u32()
-    if kind_at(p, s) == LOOP || kind_at(p, s) == GAP || rnd(p.seed, u, 95) > 0.55 { return none }
+    if kind_at(p, s) == LOOP || kind_at(p, s) == GAP || kind_at(p, s) == DROP || rnd(p.seed, u, 95) > 0.55 { return none }
     if j != (if rnd(p.seed, u, 96) < 0.5 { 5 } else { 7 }) { return none }
     Pickup { kind: 1 + hash(p.seed, u, 97) % 4, s: s, th: rnd(p.seed, u, 98) * TAU }
 }
@@ -265,7 +323,8 @@ pub fn coins(p: Path, slot: i32) -> CoinRow {
     let th = rnd(p.seed, u, 61) * TAU
     let o = obstacle(p, slot, 0.0)
     if o.kind == HURDLE { return CoinRow { n: 7, s: s - 4.2, th: th, drift: 0.0, arch: true } }
-    if o.kind != NOTHING || rnd(p.seed, u, 62) < 0.25 { return none }
+    let rich = mood_at(p, s) == RICH || kind_at(p, s) == HONEY
+    if o.kind != NOTHING || (!rich && rnd(p.seed, u, 62) < 0.25) { return none }
     let drift: f32 = if rnd(p.seed, u, 63) < 0.5 { 0.0 } else { (rnd(p.seed, u, 64) - 0.5) * 0.9 / g }
     CoinRow { n: 6, s: s - 3.5, th: th, drift: drift, arch: false }
 }

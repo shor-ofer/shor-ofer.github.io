@@ -30,6 +30,14 @@ pub const WASP_FALL: f32 = 1.3      // how long a dead wasp takes to drop out of
 pub const KILL_COINS: u32 = 15
 pub const CLEARED: u32 = 30         // the bit for an obstacle that silk has broken
 
+pub const EV_BOSS: u32 = 8388608
+pub const EV_BOSS_HIT: u32 = 16777216
+pub const EV_BOSS_DEAD: u32 = 33554432
+pub const EV_BOSS_GONE: u32 = 67108864
+pub const EV_CAW: u32 = 134217728
+pub const BOSS_FALL: f32 = 1.6
+pub const BOSS_COINS: u32 = 40
+
 /// The spiders for sale. Each one bends a rule.
 pub const GARDEN: u32 = 0
 pub const JUMPER: u32 = 1           // jumps higher
@@ -62,8 +70,10 @@ pub const BALL_AT: f32 = 8.0
 @repr(C) @derive(Copy)
 pub struct Spark { pub x: f32, pub y: f32, pub z: f32, pub vx: f32, pub vy: f32, pub vz: f32, pub life: f32, pub hot: f32 }
 
+@repr(C) @derive(Copy) pub struct Dart { pub s: f32, pub th: f32, pub live: u32 }
+
 /// Everything that changes. The page owns the bytes and lends them to each call. The first
-/// twenty-nine fields are read by the page, so their order matters.
+/// thirty-four fields are read by the page, so their order matters.
 @repr(C)
 pub struct Game {
     pub phase: u32
@@ -96,6 +106,11 @@ pub struct Game {
     pub silk: f32      // shots ready
     pub skin: u32
     pub swing: u32
+    pub boss_hp: f32
+    pub boss_max: f32
+    pub mood: u32
+    pub mood_l: u32    // what waits to the left and right of the coming crossing
+    pub mood_r: u32
     // where the spider's right, up and forward point in the fixed world, for the sky
     pub sky: [f32; 9]
 
@@ -133,6 +148,20 @@ pub struct Game {
     pub wasp_th: f32   // the wasp's own angle around the rope
     pub wasp_v: f32
     pub wasp_d: f32    // how far behind it flies
+    pub boss_d: f32    // the crow: how far ahead, at what angle
+    pub boss_th: f32
+    pub boss_v: f32
+    pub boss_t: f32    // seconds to its next dart
+    pub boss_left: f32 // seconds before it loses patience
+    pub boss_dead: f32
+    pub boss_next: f32 // distance at which the next one comes
+    pub boss_n: u32
+    pub darts: [Dart; 3]
+    pub next_dart: u32
+    pub ghost_on: u32  // your best run today, if it is on this rope
+    pub ghost_s: f32
+    pub ghost_th: f32
+    pub ghost_h: f32
     pub shot_t: f32    // a silk shot in flight
     pub shot_s: f32
     pub shot_th: f32
@@ -170,7 +199,23 @@ pub fn reset(mut g: Game, seed: u32, phase: u32) {
     g.hurt = 0.0
     g.dist = 0.0
     g.streak = 0
-    g.path = Path { seed: seed, base: 0.0 }
+    g.path = Path { seed: seed, base: 0.0, mood: 0, t: 0.0 }
+    g.boss_hp = 0.0
+    g.boss_max = 1.0
+    g.mood = 0
+    g.mood_l = 0
+    g.mood_r = 0
+    g.boss_d = 60.0
+    g.boss_th = 0.0
+    g.boss_v = 0.0
+    g.boss_t = 0.0
+    g.boss_left = 0.0
+    g.boss_dead = 0.0
+    g.boss_next = 750.0
+    g.boss_n = 0
+    g.next_dart = 0
+    g.ghost_on = 0
+    for i in 0..3 { g.darts[i].live = 0 }
     g.s = 0.0
     g.th = 0.0
     g.slide = 0.0
@@ -223,7 +268,11 @@ priv fn take(mut g: Game, slot: i32, bit: u32) {
     g.taken_mask[i] = g.taken_mask[i] | (1u32 << bit)
 }
 
-pub fn cleared(g: Game, slot: i32) -> bool { taken(g, slot) & (1u32 << CLEARED) != 0 }
+/// Points count for more after close calls, and double on a dangerous rope.
+pub fn gain(g: Game) -> f32 { g.mult.to_f32() * (if mood_at(g.path, g.s) == DANGER { 2.0 } else { 1.0 }) }
+
+/// Broken by silk, or swept away by the crow's wings.
+pub fn cleared(g: Game, slot: i32) -> bool { g.boss_hp > 0.0 || g.boss_dead > 0.0 || taken(g, slot) & (1u32 << CLEARED) != 0 }
 
 priv fn random(mut g: Game) -> f32 {
     g.rng = hash(g.rng, 7, 9)
@@ -271,7 +320,7 @@ priv fn hit(mut g: Game) {
 
 /// Did `o` go by within a hair's breadth?
 pub fn close_call(o: Obstacle, th: f32, radius: f32, h: f32) -> bool {
-    if o.kind == NOTHING || o.kind == HANGING { return false }
+    if o.kind == NOTHING || o.kind == HANGING || o.kind == TORN || o.kind == HOLE { return false }
     if o.kind == HURDLE || o.kind == PULSE { return h < 0.95 }
     std.f32.abs(wrap(th - o.th)) < o.arc + 0.95 / radius
 }
@@ -280,10 +329,12 @@ pub fn close_call(o: Obstacle, th: f32, radius: f32, h: f32) -> bool {
 pub fn touches(o: Obstacle, th: f32, radius: f32, h: f32, ducked: bool) -> bool {
     if o.kind == NOTHING { return false }
     if o.kind == HURDLE || o.kind == PULSE { return h < 0.62 }
+    if o.kind == TORN { return h < 0.2 }
     if o.kind == HANGING { return !ducked || h > 0.35 }
     let off = std.f32.abs(wrap(th - o.th))
     let near = off < o.arc + 0.28 / radius
     if o.kind == WALL { return near }
+    if o.kind == HOLE { return near && h < 0.2 }
     near && h < 0.95
 }
 
@@ -305,7 +356,7 @@ priv fn collect(mut g: Game, from: f32) {
             g.coins += if g.skin == GOLDEN { 2 } else { 1 }
             g.streak += 1
             g.streak_t = 1.4
-            g.score += 10.0 * g.mult.to_f32()
+            g.score += 10.0 * gain(g)
             g.events = g.events | EV_COIN
             burst(mut g, 5, v3(0.0, if drawn { g.h + 0.6 } else { ch }, -0.6), 3.0, 0.0)
         }
@@ -345,6 +396,8 @@ priv fn finish_turn(mut g: Game) {
     // it overshoots the corner and has to come back round
     g.wasp_th = wrap(g.th + gap)
     g.wasp_d = std.f32.min(g.wasp_d + 4.0, WASP_GONE)
+    for i in 0..3 { g.darts[i].live = 0 }
+    g.boss_d = std.f32.max(g.boss_d, 40.0)
     g.shot_t = 0.0
     g.boom_t = 0.0
     g.wt = mul(c, side)
@@ -389,7 +442,7 @@ priv fn chase(mut g: Game, dash: bool, dt: f32) {
     }
     // now and then it takes aim, commits to a line, and darts
     let was = g.wasp_t
-    let free = g.phase == RUNNING && g.lives < 3 && g.hurt <= 0.0 && g.turning <= 0.0
+    let free = g.phase == RUNNING && g.boss_hp <= 0.0 && g.lives < 3 && g.hurt <= 0.0 && g.turning <= 0.0
         && kind_at(g.path, g.s) != LOOP && kind_at(g.path, g.s) != GAP && (g.inside <= 0.0 || g.inside >= 1.0)
     if was > AIM_TIME && (!free || g.wasp_d > 5.0) {
         g.wasp_t = std.f32.max(was - dt, AIM_TIME + 0.4)
@@ -406,7 +459,7 @@ priv fn chase(mut g: Game, dash: bool, dt: f32) {
             else if g.phase == RUNNING {
                 g.mult = std.num.min(g.mult + 1, 8)
                 g.mult_t = 7.0
-                g.score += 50.0 * g.mult.to_f32()
+                g.score += 50.0 * gain(g)
                 g.heal_t += 5.0
                 g.events = g.events | EV_NEAR
             }
@@ -422,7 +475,7 @@ priv fn chase(mut g: Game, dash: bool, dt: f32) {
     g.wasp_th = wrap(g.wasp_th + g.wasp_v * dt)
 
     let lunge = std.f32.max(0.0, std.f32.sin(g.time * 1.15))
-    let want: f32 = if g.phase == TITLE || g.lives > 2 || g.wasp_away > 0.0 { WASP_GONE } else {
+    let want: f32 = if g.phase == TITLE || g.lives > 2 || g.wasp_away > 0.0 || g.boss_hp > 0.0 { WASP_GONE } else {
         (if g.lives == 2 { 3.5 } else { 2.9 }) - 1.0 * lunge * lunge
             + 1.1 * std.f32.min(std.f32.abs(gap), 2.0) + (if dash { 1.8 } else { 0.0 }) + (if g.wasp_t < AIM_TIME { 0.15 } else { 0.0 })
     }
@@ -441,7 +494,7 @@ priv fn blow(mut g: Game, s: f32, th: f32) {
 /// to the wasp instead.
 priv fn spin_silk(mut g: Game, shoot: bool, dt: f32) {
     let most: f32 = if g.skin == WEAVER { 5.0 } else { 3.0 }
-    g.silk = std.f32.min(most, g.silk + dt / (if g.skin == WEAVER { 2.2 } else { 4.0 }))
+    g.silk = std.f32.min(most, g.silk + (if g.boss_hp > 0.0 { 2.2 } else { 1.0 }) * dt / (if g.skin == WEAVER { 2.2 } else { 4.0 }))
     g.boom_t = std.f32.max(0.0, g.boom_t - dt)
     if shoot && g.silk >= 1.0 && g.shot_t <= 0.0 && g.phase == RUNNING {
         g.silk -= 1.0
@@ -453,7 +506,7 @@ priv fn spin_silk(mut g: Game, shoot: bool, dt: f32) {
                 // tangled up, it drops back to free itself
                 g.wasp_away = 9.0
                 g.heal_t += 6.0
-                g.score += 200.0 * g.mult.to_f32()
+                g.score += 200.0 * gain(g)
                 g.events = g.events | EV_WRAP
             } else {
                 // that was the end of it: a life back, some coins, and peace for a long while
@@ -462,7 +515,7 @@ priv fn spin_silk(mut g: Game, shoot: bool, dt: f32) {
                 g.wasp_away = 45.0
                 g.heal_t = HEAL_TIME
                 g.coins += KILL_COINS
-                g.score += 500.0 * g.mult.to_f32()
+                g.score += 500.0 * gain(g)
                 g.events = g.events | EV_KILL
             }
             return
@@ -471,24 +524,116 @@ priv fn spin_silk(mut g: Game, shoot: bool, dt: f32) {
         g.shot_t = 0.62
         g.shot_s = g.s + 0.8
         g.shot_th = g.th
+        // it finds the crow by itself if you are roughly behind it
+        if g.boss_hp > 0.0 && g.boss_d < 26.0 && std.f32.abs(wrap(g.boss_th - g.th)) < 0.95 { g.shot_th = g.boss_th }
     }
     if g.shot_t <= 0.0 { return }
     let from = g.shot_s
     g.shot_s += (g.speed + 52.0) * dt
     g.shot_t -= dt
+    let bird = g.s + g.boss_d
+    if g.boss_hp > 0.0 && from <= bird && g.shot_s > bird {
+        if std.f32.abs(wrap(g.shot_th - g.boss_th)) < 0.75 { wound(mut g) }
+        g.shot_t = 0.0
+        return
+    }
     let slot = std.f32.floor(from / SLOT).to_i32()
     for i in slot..slot + 2 {
         let o = obstacle(g.path, i, g.time)
-        if o.kind == NOTHING || cleared(g, i) || o.s <= from || o.s > g.shot_s { continue }
+        if o.kind == NOTHING || o.kind == TORN || o.kind == HOLE || cleared(g, i) || o.s <= from || o.s > g.shot_s { continue }
         let ring = o.kind == HURDLE || o.kind == HANGING || o.kind == PULSE
         let off = std.f32.abs(wrap(g.shot_th - o.th))
         if !ring && off > o.arc + 0.6 / ground(g.path, o.s, o.th) { continue }
         take(mut g, i, CLEARED)
         blow(mut g, o.s, if ring { g.shot_th } else { o.th })
         g.shot_t = 0.0
-        g.score += 30.0 * g.mult.to_f32()
+        g.score += 30.0 * gain(g)
         g.events = g.events | EV_SMASH
         return
+    }
+}
+
+priv fn wound(mut g: Game) {
+    g.boss_hp -= 1.0
+    blow(mut g, g.s + g.boss_d, g.boss_th)
+    g.score += 100.0 * gain(g)
+    g.events = g.events | EV_BOSS_HIT
+    g.boss_t = std.f32.max(g.boss_t, 1.0)
+    if g.boss_hp > 0.0 { return }
+    g.boss_hp = 0.0
+    g.boss_dead = BOSS_FALL
+    g.boss_n += 1
+    g.boss_next = g.dist + 1000.0
+    g.coins += BOSS_COINS
+    g.score += 1000.0 * gain(g)
+    if g.lives < 3 { g.lives += 1 }
+    for i in 0..3 { g.darts[i].live = 0 }
+    g.events = g.events | EV_BOSS_DEAD
+}
+
+/// Where there is room for a fight.
+priv fn open_rope(p: Path, s: f32) -> bool {
+    let k = kind_at(p, s)
+    k != LOOP && k != GAP && k != TUNNEL && k != DROP
+}
+
+/// The crow flies ahead of the spider and throws feathers down the rope.
+priv fn boss(mut g: Game, dt: f32) {
+    if g.boss_dead > 0.0 { g.boss_dead = std.f32.max(0.0, g.boss_dead - dt) }
+    if g.phase != RUNNING { return }
+    let open = open_rope(g.path, g.s) && open_rope(g.path, g.s + 22.0) && g.turning <= 0.0
+    if g.boss_hp <= 0.0 {
+        if g.dist < g.boss_next || !open || g.boss_dead > 0.0 { return }
+        g.boss_max = std.f32.min(4.0 + g.boss_n.to_f32(), 8.0)
+        g.boss_hp = g.boss_max
+        g.boss_d = 55.0
+        g.boss_th = g.th
+        g.boss_v = 0.0
+        g.boss_t = 2.6
+        g.boss_left = 45.0
+        g.silk = std.f32.max(g.silk, 2.0)
+        g.events = g.events | EV_BOSS
+        return
+    }
+    g.boss_left -= dt
+    if g.boss_left <= 0.0 {
+        g.boss_hp = 0.0
+        g.boss_next = g.dist + 500.0
+        g.events = g.events | EV_BOSS_GONE
+        return
+    }
+    g.boss_d += ((if open { 13.5 } else { 48.0 }) - g.boss_d) * std.f32.min(1.0, dt * 1.5)
+    let gap = wrap(g.th + 0.8 * std.f32.sin(g.time * 0.9) - g.boss_th)
+    g.boss_v += (gap * 7.0 - g.boss_v * 4.0) * dt
+    g.boss_th = wrap(g.boss_th + g.boss_v * dt)
+    if open && g.boss_d < 20.0 {
+        let was = g.boss_t
+        g.boss_t -= dt
+        if was > 0.55 && g.boss_t <= 0.55 { g.events = g.events | EV_CAW }
+        if g.boss_t <= 0.0 {
+            let k = (g.next_dart % 3).to_u64()
+            g.next_dart += 1
+            g.darts[k] = Dart { s: g.s + g.boss_d - 1.0, th: g.boss_th, live: 1 }
+            g.boss_t = std.f32.max(1.3, 2.3 - 0.2 * g.boss_n.to_f32())
+        }
+    }
+}
+
+priv fn fly_darts(mut g: Game, dt: f32) {
+    for i in 0..3 {
+        if g.darts[i].live == 0 { continue }
+        // it drifts along, so there is time to see it come
+        g.darts[i].s += g.speed * 0.42 * dt
+        if g.darts[i].s - g.s > 0.4 { continue }
+        g.darts[i].live = 0
+        let r = ground(g.path, g.s, g.th)
+        let off = std.f32.abs(wrap(g.th - g.darts[i].th))
+        if off < 0.62 / r && g.h < 0.9 { hit(mut g) }
+        else if off < 1.5 / r {
+            g.mult = std.num.min(g.mult + 1, 8)
+            g.mult_t = 7.0
+            g.events = g.events | EV_NEAR
+        }
     }
 }
 
@@ -505,7 +650,7 @@ priv fn swing(mut g: Game, jump: bool, l: f32) -> bool {
     if jump && g.swing == HANGING_ON && l > 46.0 {
         if l > 62.0 {
             g.swing = RELEASED
-            g.score += 150.0 * g.mult.to_f32()
+            g.score += 150.0 * gain(g)
             g.events = g.events | EV_PERFECT
             burst(mut g, 24, v3(0.0, 0.7, -0.4), 7.0, 0.0)
         } else { g.swing = FUMBLED }
@@ -522,6 +667,10 @@ pub fn step(mut g: Game, input: Input, real: f32) {
     g.wings = std.f32.max(0.0, g.wings - dt)
     let before = g.time
     g.time += dt
+    g.path.t = g.time
+    g.old.t = g.time
+    g.mood = mood_at(g.path, g.s)
+    boss(mut g, dt)
     chase(mut g, input.dash, dt)
     if g.phase == RUNNING {
         g.mult_t -= dt
@@ -563,6 +712,14 @@ pub fn step(mut g: Game, input: Input, real: f32) {
     let looping = kind_at(g.path, g.s) == LOOP && l > 12.0 && l < 92.0
     if looping { cruise *= 1.4 }
     if gap && l > GAP_IN && l < GAP_OUT { cruise *= 1.2 }
+    let here = kind_at(g.path, g.s)
+    if here == DROP && l > 28.0 && l < 88.0 { cruise *= 1.55 }
+    if here == HONEY && l > 13.0 && l < 95.0 { cruise *= 0.68 }
+    if here == SLIDE && l > 13.0 && l < 95.0 { cruise *= 1.15 }
+    if here == LAVA && l > 13.0 && l < 95.0 && random(mut g) < 0.25 {
+        let x = (random(mut g) - 0.5) * 5.0
+        burst(mut g, 1, v3(x, -0.4, -4.0), 5.0, 1.0)
+    }
     spin_silk(mut g, input.shoot, dt)
     if g.hurt > 1.0 { cruise *= 0.55 }
     g.speed += (cruise - g.speed) * std.f32.min(1.0, dt * 4.0)
@@ -646,6 +803,13 @@ pub fn step(mut g: Game, input: Input, real: f32) {
     let ahead = next.to_f32() * SECTION - from
     let j = junction(g.path, next)
     g.hint = 0
+    g.mood_l = 0
+    g.mood_r = 0
+    if j.exists && ahead < 42.0 {
+        let right: f32 = if std.f32.abs(wrap(g.th - j.phi + PI * 0.5)) <= PI * 0.5 { 1.0 } else { -1.0 }
+        g.mood_r = mood_of(g.path, next, right)
+        g.mood_l = mood_of(g.path, next, -right)
+    }
     if j.exists && ahead < 42.0 { g.hint = if j.blocked { 2 } else { 1 } }
     if input.turn != 0 {
         let passed = junction(g.path, next - 1)
@@ -706,7 +870,7 @@ pub fn step(mut g: Game, input: Input, real: f32) {
             else if g.hurt <= 0.0 && close_call(o, g.th, r1, g.h) {
                 g.mult = std.num.min(g.mult + 1, 8)
                 g.mult_t = 7.0
-                g.score += 25.0 * g.mult.to_f32()
+                g.score += 25.0 * gain(g)
                 g.events = g.events | EV_NEAR
                 burst(mut g, 8, v3(0.0, 0.5, 0.0), 4.0, 2.0)
             }
@@ -720,6 +884,7 @@ pub fn step(mut g: Game, input: Input, real: f32) {
         hit(mut g)
     }
     collect(mut g, from)
+    fly_darts(mut g, dt)
 }
 
 /// Move along the rope and turn the sky with it.
@@ -731,7 +896,7 @@ priv fn advance(mut g: Game, d: f32) {
     g.wb = cross(t, g.wn)
     g.s += d
     g.dist += d
-    if g.phase == RUNNING { g.score += d * g.mult.to_f32() }
+    if g.phase == RUNNING { g.score += d * gain(g) }
     g.inside = inside(g.path, g.s)
     g.kind = kind_at(g.path, g.s)
     if g.s > 14.0 { g.has_old = 0 }
@@ -748,8 +913,8 @@ pub fn autopilot(g: Game) -> Input {
     for i in slot..slot + 4 {
         let o = obstacle(g.path, i, g.time)
         let d = o.s - g.s
-        if o.kind == NOTHING || d <= 0.0 || d > reach { continue }
-        if o.kind == HURDLE || o.kind == PULSE { act.jump = d < g.speed * 0.3 }
+        if o.kind == NOTHING || d <= 0.0 || d > reach || cleared(g, i) { continue }
+        if o.kind == HURDLE || o.kind == PULSE || o.kind == TORN { act.jump = d < g.speed * 0.3 }
         else if o.kind == HANGING { act.duck = d < g.speed * 0.25 }
         else {
             let r = ground(g.path, o.s, g.th)
@@ -763,6 +928,14 @@ pub fn autopilot(g: Game) -> Input {
     if kind_at(g.path, g.s) == GAP {
         let l = local(g.s)
         if (l > 24.0 && l < 33.0 && g.swing == 0) || (l > 66.0 && l < 72.0 && g.swing == HANGING_ON) { act.jump = true }
+    }
+    if g.boss_hp > 0.0 && g.boss_d < 20.0 {
+        aim = g.boss_th
+        act.shoot = g.silk >= 1.0
+        for i in 0..3 {
+            let d = g.darts[i].s - g.s
+            if g.darts[i].live == 1 && d < g.speed * 0.16 && std.f32.abs(wrap(g.th - g.darts[i].th)) < 0.9 { act.jump = true }
+        }
     }
     let k = section_of(g.s) + 1
     let ahead = k.to_f32() * SECTION - g.s
