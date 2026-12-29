@@ -81,36 +81,41 @@ const start=phase=>{X.silk_start(G,(Math.random()*4294967295)>>>0,phase);views()
 // ── drawing ──
 const cv=$("c"),gl=cv.getContext("webgl2",{antialias:true,alpha:false,powerPreference:"high-performance"});
 if(!gl){$("line").textContent="This game needs WebGL 2, which this browser doesn't offer.";$("go").style.display="none";throw Error("no webgl2")}
-const SKY=`
-uniform mat3 uW;uniform vec3 uSun;
+const HASH=`float h1(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}`;
+// the sky is soft, so it is painted small and stretched; everything distant fades into it
+const SKY=`in vec3 d;out vec4 o;uniform mat3 uW;uniform vec3 uSun;${HASH}
 vec3 air(vec3 d){float s=max(dot(d,uSun),0.);
  vec3 c=mix(vec3(.035,.13,.115),vec3(.20,.44,.36),smoothstep(-.9,.25,d.y));
  c=mix(c,vec3(.62,.72,.50),smoothstep(.0,1.1,d.y)*.75);
  return c+vec3(1.,.70,.32)*(pow(s,3.)*.42+pow(s,40.)*.5);}
-float h1(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
 vec3 bokeh(vec3 d){vec3 o=vec3(0);for(int k=0;k<3;k++){float q=3.2+float(k)*2.3;vec3 p=d*q+float(k)*7.3,i=floor(p),l=fract(p)-.5;
  float a=h1(i),r=.16+.2*h1(i+3.);vec3 j=(vec3(h1(i+1.),h1(i+5.),h1(i+9.))-.5)*(.9-2.*r);float e=length(l-j);
  o+=step(.55,a)*(smoothstep(r,r*.82,e)*(.6+.4*smoothstep(r*.4,r,e)))*mix(vec3(.35,.62,.30),vec3(1.,.78,.36),h1(i+7.))*(.17-.035*float(k));}
- return o*(.35+.9*max(dot(d,uSun)*.5+.5,0.));}`;
-const prog=(v,fr)=>{const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,fr]]){const o=gl.createShader(t);gl.shaderSource(o,"#version 300 es\nprecision highp float;"+s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));gl.attachShader(p,o)}gl.linkProgram(p);return new Proxy({p},{get:(t,k)=>k in t?t[k]:t[k]=gl.getUniformLocation(p,k)})};
-const bg=prog(`uniform mat4 uInv;out vec3 d;void main(){vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.;gl_Position=vec4(q,1,1);vec4 a=uInv*vec4(q,1,1);d=a.xyz/a.w;}`,
-`in vec3 d;out vec4 o;${SKY}void main(){vec3 w=uW*normalize(d);vec3 c=air(w)+bokeh(w);o=vec4(pow(c,vec3(.82)),1);}`);
-const mesh=prog(`layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec3 c;layout(location=3)in vec3 u;
-uniform mat4 uVP;out vec3 P,N,C;out vec2 T;flat out float M;void main(){P=p;N=n;C=c;T=u.xy;M=u.z;gl_Position=uVP*vec4(p,1);}`,
-`in vec3 P,N,C;in vec2 T;flat in float M;out vec4 o;uniform vec3 uEye,uL;uniform float uTime;${SKY}
-float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
- float a=h1(vec3(i,1)),b=h1(vec3(i+vec2(1,0),1)),c=h1(vec3(i+vec2(0,1),1)),d=h1(vec3(i+1.,1));return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
+ return o*(.35+.9*max(dot(d,uSun)*.5+.5,0.));}
+void main(){vec3 w=uW*normalize(d);o=vec4(pow(air(w)+bokeh(w),vec3(.82)),1);}`;
+const TRI=`const vec2 Q[3]=vec2[3](vec2(-1,-1),vec2(3,-1),vec2(-1,3));`;
+const VERT=`layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec3 c;layout(location=3)in vec3 u;
+uniform mat4 uVP;out vec3 P,N,C;out vec2 T;flat out int M;void main(){P=p;N=n;C=c;T=u.xy;M=int(u.z+.5);gl_Position=uVP*vec4(p,1);}`;
+const LIT=`in vec3 P,N,C;in vec2 T;flat in int M;out vec4 o;uniform vec3 uEye,uL;uniform vec2 uPx;uniform sampler2D uSky;
+float h2(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
 float line(float x,float w){float a=abs(fract(x-.5)-.5),e=fwidth(x);return mix(1.-smoothstep(w,w+e*1.3,a),min(1.,w*2.4),smoothstep(.25,.9,e));}
-void main(){int m=int(M+.5);vec3 c=C,v=normalize(uEye-P),n=normalize(N);float a=1.,spec=.15,gloss=20.,rim=.25,glow=0.;
- if(m==10){float r=length(T);float k=pow(max(0.,1.-r),2.2);o=vec4(C*k,1);return;}
+void main(){int m=M;
+#ifdef FADE
+ // whatever passes between the camera and the spider melts away
+ if(m<4||m==8){float k=smoothstep(.2,1.1,P.y)*smoothstep(.3,1.6,P.z);if(k>h2(gl_FragCoord.xy))discard;}
+#endif
+ vec3 c=C,v=normalize(uEye-P),n=normalize(N);float a=1.,spec=.15,gloss=20.,rim=.25,glow=0.;
  if(dot(n,v)<0.)n=-n;
  float th=T.x,s=T.y;
+#ifdef WEB
+ {float k=th*22./6.2831853;float x=max(line(k,.045),line(s*.62+.17*cos(k*6.2831853),.035));a=x;c=mix(vec3(.75,.85,.80),c,x)*1.1;spec=.5;rim=.3;if(a<.04)discard;}
+#else
  if(m==0){float w=sin(th*21.+s*4.2)*.5+.5;c*=.72+.34*w;c*=.8+.25*smoothstep(-1.,.4,cos(3.*th-s*.6));spec=.35;gloss=28.;rim=.5;
-  float dw=smoothstep(.93,1.,n2(vec2(th*3.,s*2.6)));c+=dw*vec3(.5,.7,.7);}
+  c+=smoothstep(.93,1.,n2(vec2(th*3.,s*2.6)))*vec3(.5,.7,.7);}
  else if(m==1){float g=abs(fract(s/9.+.5)-.5)*9.;c*=.82+.25*n2(vec2(th*14.,s*.5));c=mix(c,vec3(.86,.80,.52),1.-smoothstep(.12,.4,g));c*=1.-.45*(smoothstep(.55,.4,g)-smoothstep(.4,.25,g));spec=.5;gloss=45.;}
  else if(m==2){float g=n2(vec2(th*9.,s*.45))*.6+n2(vec2(th*26.,s*1.3))*.4;c*=.45+1.0*g;c=mix(c,vec3(.36,.52,.20),smoothstep(.58,.75,n2(vec2(th*2.,s*.35)))*.75);spec=.05;}
  else if(m==3){float r=cos(5.*th-s*.1);c=mix(c*.55,c*1.25,smoothstep(-1.,1.,r));c=mix(c,vec3(.80,.93,.62),smoothstep(.93,.99,r)*.8);c*=.88+.2*n2(vec2(th*8.,s*3.));spec=.4;gloss=30.;}
- else if(m==4){float k=th*22./6.2831853;float x=max(line(k,.045),line(s*.62+.17*cos(k*6.2831853),.035));a=x;c=mix(vec3(.75,.85,.80),c,x)*1.1;spec=.5;rim=.3;if(a<.04)discard;}
  else if(m==5||m==6){float z=n2(P.xy*46.+P.z*31.);c*=.75+.7*z;rim=1.0;spec=.12;
   if(m==6){float y=cos(th*6.2831853);float b=abs(sin(th*6.2831853));
    float ch=smoothstep(.10,.05,abs(fract(s*5.+b*1.1)-.5)*.5)*step(.15,y)*step(b,.72)*smoothstep(.12,.2,s)*smoothstep(.95,.85,s);
@@ -118,49 +123,71 @@ void main(){int m=int(M+.5);vec3 c=C,v=normalize(uEye-P),n=normalize(N);float a=
  else if(m==7){spec=1.2;gloss=22.;rim=.4;glow=.25;}
  else if(m==8){spec=.7;gloss=36.;rim=.5;glow=.12;}
  else{spec=1.4;gloss=70.;rim=.4;}
+#endif
  float l=dot(n,uL),k=max(l,0.)*.95+max(l*.5+.5,0.)*.28;vec3 amb=mix(vec3(.16,.26,.24),vec3(.52,.58,.46),n.y*.5+.5);
- vec3 h=normalize(uL+v);float f=pow(1.-max(dot(n,v),0.),3.);
+ vec3 h=normalize(uL+v);float f=1.-max(dot(n,v),0.);f*=f*f;
  vec3 r=c*(amb+vec3(1.12,.94,.70)*k)+vec3(1.,.9,.7)*spec*pow(max(dot(n,h),0.),gloss)+f*rim*vec3(.75,.80,.55)*(.45+.55*max(dot(-v,uL),0.))+c*glow;
- // a soft shadow under the spider
- if(m<5&&P.y<.25)r*=1.-.45*smoothstep(1.25,.1,length(P.xz*vec2(1.,.8)+vec2(0.,-.1)));
- // whatever passes between the camera and the spider melts away
- if(m<4||m==8)a*=1.-smoothstep(.2,1.1,P.y)*smoothstep(.3,1.6,P.z);if(a<.02)discard;
- float d=length(P-uEye),fog=1.-exp(-pow(d/62.,2.4));
- vec3 w=uW*(-v);r=mix(r,air(w),clamp(fog,0.,1.));
- o=vec4(pow(r,vec3(.82)),a*(1.-smoothstep(88.,98.,d)));}`);
-const vao=gl.createVertexArray(),vb=gl.createBuffer(),ib=gl.createBuffer();
-gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,VMAX*4,gl.DYNAMIC_DRAW);
-for(let k=0;k<4;k++){gl.enableVertexAttribArray(k);gl.vertexAttribPointer(k,3,gl.FLOAT,false,48,k*12)}
-gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,IMAX*4,gl.DYNAMIC_DRAW);
-const empty=gl.createVertexArray();
-const mul=(a,b)=>{const o=[];for(let i=0;i<4;i++)for(let j=0;j<4;j++)o[i*4+j]=a[j]*b[i*4]+a[4+j]*b[i*4+1]+a[8+j]*b[i*4+2]+a[12+j]*b[i*4+3];return o};
-let W,H,scale=Math.min(devicePixelRatio||1,1.75);
+ if(m<4&&P.y<.25)r*=1.-.45*smoothstep(1.25,.1,length(P.xz*vec2(1.,.8)+vec2(0.,-.1))); // the spider's shadow
+ float d=length(P-uEye),q=d/62.,fog=max(1.-exp(-q*q*sqrt(q)),smoothstep(76.,94.,d));
+ o=vec4(mix(pow(r,vec3(.82)),texture(uSky,gl_FragCoord.xy*uPx).rgb,fog),a);}`;
+const prog=(v,fr,def="")=>{const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,fr]]){const o=gl.createShader(t);gl.shaderSource(o,"#version 300 es\nprecision highp float;precision highp int;\n"+def+s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)&&!gl.isContextLost())throw Error(gl.getShaderInfoLog(o));gl.attachShader(p,o)}gl.linkProgram(p);return new Proxy({p},{get:(t,k)=>k in t?t[k]:t[k]=gl.getUniformLocation(p,k)})};
+let sky,back,solid,faded,web,halo,empty,small,skyTex,rings,turnOf=0,lost=false;
+// everything that lives on the graphics chip, so it can be made again if the phone resets it
+function equip(){
+ sky=prog(`uniform mat4 uInv;out vec3 d;${TRI}void main(){vec4 q=vec4(Q[gl_VertexID],1,1);gl_Position=q;vec4 a=uInv*q;d=a.xyz/a.w;}`,SKY);
+ back=prog(`out vec2 t;${TRI}void main(){t=Q[gl_VertexID]*.5+.5;gl_Position=vec4(Q[gl_VertexID],1,1);}`,`in vec2 t;out vec4 o;uniform sampler2D uSky;void main(){o=texture(uSky,t);}`);
+ solid=prog(VERT,LIT);faded=prog(VERT,LIT,"#define FADE\n");web=prog(VERT,LIT,"#define WEB\n");
+ halo=prog(VERT,`in vec3 C;in vec2 T;out vec4 o;void main(){float k=max(0.,1.-length(T));o=vec4(C*k*k,1);}`);
+ empty=gl.createVertexArray();
+ skyTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,skyTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+ for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+ small=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,small);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,skyTex,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ // three sets of buffers in rotation: never write to one the chip is still reading
+ rings=[0,1,2].map(()=>{const vao=gl.createVertexArray(),vb=gl.createBuffer(),ib=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,VMAX*4,gl.DYNAMIC_DRAW);
+  for(let k=0;k<4;k++){gl.enableVertexAttribArray(k);gl.vertexAttribPointer(k,3,gl.FLOAT,false,48,k*12)}
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,IMAX*4,gl.DYNAMIC_DRAW);return{vao,vb}});
+}
+equip();
+cv.addEventListener("webglcontextlost",e=>{e.preventDefault();lost=true;scale=Math.max(.75,scale*.75)});
+cv.addEventListener("webglcontextrestored",()=>{equip();lost=false;fit()});
+let W,H,scale=Math.min(devicePixelRatio||1,1.6);
 // some phone browsers ignore the viewport tag and lay the page out about 980px wide; scale it back
 let zoom=1;
-const fit=()=>{const e=document.documentElement;e.style.zoom="";const q=touch||"ontouchstart"in window?e.clientWidth/screen.width:1;
- zoom=q>1.3?q:1;if(zoom>1)e.style.zoom=zoom.toFixed(3);W=cv.width=Math.max(1,innerWidth*scale|0);H=cv.height=Math.max(1,innerHeight*scale|0)};addEventListener("resize",fit);addEventListener("pageshow",fit);addEventListener("orientationchange",()=>setTimeout(fit,300));fit();
+const fit=()=>{const e=document.documentElement,q=touch||"ontouchstart"in window?innerWidth/screen.width:1,z=q>1.3?q:1;
+ if(z!==zoom){zoom=z;e.style.zoom=z>1?z.toFixed(3):""}
+ const w=Math.max(1,innerWidth/zoom*scale|0),h=Math.max(1,innerHeight/zoom*scale|0);if(w!==cv.width||h!==cv.height){cv.width=w;cv.height=h}W=w;H=h};
+// system bars slide in and out of an installed app; wait for them to settle before reallocating
+let settle=0;const refit=()=>{clearTimeout(settle);settle=setTimeout(fit,180)};
+for(const k of["resize","pageshow","orientationchange"])addEventListener(k,refit);fit();
+const mul=(a,b)=>{const o=[];for(let i=0;i<4;i++)for(let j=0;j<4;j++)o[i*4+j]=a[j]*b[i*4]+a[4+j]*b[i*4+1]+a[8+j]*b[i*4+2]+a[12+j]*b[i*4+3];return o};
 const SUN=[.36,.42,-.833];let wide=0;
 function draw(t){
+ if(lost||gl.isContextLost())return;
  X.silk_mesh(G,V,VMAX,I,IMAX);views();
- const nv=u(14),ns=u(15),ni=u(16),w=[...Array(9)].map((_,k)=>f(17+k)); // right, up, forward
- const asp=W/H,sp=Math.max(0,f(7)-12)/12;wide+=(sp-wide)*.05;
+ const nv=u(14),ns=u(15),ni=u(16),nw=u(17),w=[...Array(9)].map((_,k)=>f(19+k)); // right, up, forward
+ const asp=innerWidth/innerHeight,sp=Math.max(0,f(7)-12)/12;wide+=(sp-wide)*.05;
  const fov=(asp<.8?1.32:1.02)+wide*.13,F=1/Math.tan(fov/2),n=.2,far=220;
  const Pm=[F/asp,0,0,0,0,F,0,0,0,0,(far+n)/(n-far),-1,0,0,2*far*n/(n-far),0];
  const k=calm?0:f(8)*.22,ey=[Math.sin(t*61)*k,3.15+Math.sin(t*47)*k,asp<.8?6.2:5.5];
  const pi=-.235,c=Math.cos(pi),s=Math.sin(pi); // looks slightly down
- const R=[1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1].map((x,i)=>i==6?-s:i==9?s:x);
- const view=mul(R,[1,0,0,0,0,1,0,0,0,0,1,0,-ey[0],-ey[1],-ey[2],1]),VP=mul(Pm,view);
+ const VP=mul(Pm,mul([1,0,0,0,0,c,-s,0,0,s,c,0,0,0,0,1],[1,0,0,0,0,1,0,0,0,0,1,0,-ey[0],-ey[1],-ey[2],1]));
  const inv=[asp/F,0,0,0, 0,c/F,s/F,0, 0,0,0,0, 0,s,-c,1]; // clip to view ray in spider space
  const uW=[w[0],w[1],w[2],w[3],w[4],w[5],-w[6],-w[7],-w[8]];
  const L=[0,3].map(k=>w[k]*SUN[0]+w[k+1]*SUN[1]+w[k+2]*SUN[2]);L.push(-(w[6]*SUN[0]+w[7]*SUN[1]+w[8]*SUN[2]));
- gl.viewport(0,0,W,H);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
- gl.bindVertexArray(empty);gl.useProgram(bg.p);gl.uniformMatrix4fv(bg.uInv,false,inv);gl.uniformMatrix3fv(bg.uW,false,uW);gl.uniform3fv(bg.uSun,SUN);gl.drawArrays(gl.TRIANGLES,0,3);
- gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);
- gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferSubData(gl.ARRAY_BUFFER,0,F32,V>>2,nv*12);gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER,0,U32,I>>2,ni);
- gl.useProgram(mesh.p);gl.uniformMatrix4fv(mesh.uVP,false,VP);gl.uniformMatrix3fv(mesh.uW,false,uW);gl.uniform3fv(mesh.uSun,SUN);gl.uniform3fv(mesh.uL,L);gl.uniform3fv(mesh.uEye,ey);gl.uniform1f(mesh.uTime,t);
- gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.drawElements(gl.TRIANGLES,ns,gl.UNSIGNED_INT,0);
- gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);
- gl.drawElements(gl.TRIANGLES,ni-ns,gl.UNSIGNED_INT,ns*4);gl.depthMask(true);
+ gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,small);gl.viewport(0,0,256,256);gl.bindVertexArray(empty);
+ gl.useProgram(sky.p);gl.uniformMatrix4fv(sky.uInv,false,inv);gl.uniformMatrix3fv(sky.uW,false,uW);gl.uniform3fv(sky.uSun,SUN);gl.drawArrays(gl.TRIANGLES,0,3);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
+ const R=rings[turnOf=(turnOf+1)%3];gl.bindVertexArray(R.vao);gl.bindBuffer(gl.ARRAY_BUFFER,R.vb);
+ gl.bufferSubData(gl.ARRAY_BUFFER,0,F32,V>>2,nv*12);gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER,0,U32,I>>2,ni);
+ const part=(p,from,to)=>{if(to<=from)return;gl.useProgram(p.p);gl.uniformMatrix4fv(p.uVP,false,VP);
+  if(p!==halo){gl.uniform3fv(p.uL,L);gl.uniform3fv(p.uEye,ey);gl.uniform2f(p.uPx,1/cv.width,1/cv.height)}
+  gl.drawElements(gl.TRIANGLES,to-from,gl.UNSIGNED_INT,from*4)};
+ part(u(18)?faded:solid,0,ns);
+ // the sky fills only what is still empty
+ gl.bindVertexArray(empty);gl.useProgram(back.p);gl.drawArrays(gl.TRIANGLES,0,3);gl.bindVertexArray(R.vao);
+ gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);part(web,ns,nw);gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+ gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);part(halo,nw,ni);gl.depthMask(true);
 }
 
 // ── sound: plucked silk, composed as you run ──
@@ -193,14 +220,14 @@ addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const c=
  if(!e.repeat&&c=="KeyQ")turn=-1;if(!e.repeat&&c=="KeyE")turn=1;if(!e.repeat&&(c=="KeyP"||c=="Escape"))pause()});
 addEventListener("keyup",e=>MAP[e.code]&&keys.delete(MAP[e.code]));addEventListener("blur",()=>{keys.clear();dash=false});
 let pid=null,px,py,ax,ay,at,used;
-cv.addEventListener("pointerdown",e=>{if(pid!==null)return;pid=e.pointerId;try{cv.setPointerCapture(pid)}catch{}px=ax=e.clientX/zoom;py=ay=e.clientY/zoom;at=e.timeStamp;used=false});
+cv.addEventListener("pointerdown",e=>{pid=e.pointerId;try{cv.setPointerCapture(pid)}catch{}px=ax=e.clientX/zoom;py=ay=e.clientY/zoom;at=e.timeStamp;used=false});
 cv.addEventListener("pointermove",e=>{if(e.pointerId!==pid||!running)return;const x=e.clientX/zoom,y=e.clientY/zoom;
  const dx=x-ax,dy=y-ay,dt=Math.max(1,e.timeStamp-at);
  if(!used&&Math.abs(dy)>30&&Math.abs(dy)>1.25*Math.abs(dx)){if(dy<0)jumpT=.13;else duckT=.05;used=true}
  else if(!used&&u(5)&&Math.abs(dx)>55&&dt<170&&Math.abs(dx)>1.6*Math.abs(dy)){turn=Math.sign(dx);used=true}
  if(!used||Math.abs(x-px)>Math.abs(y-py))nudge+=(x-px)*.0135*(1+f(12)*1.3);
  px=x;py=y;if(e.timeStamp-at>200){ax=x;ay=y;at=e.timeStamp;used=false}});
-const lift=e=>{if(e.pointerId===pid)pid=null};cv.addEventListener("pointerup",lift);cv.addEventListener("pointercancel",lift);
+const lift=e=>{if(e.pointerId===pid)pid=null};cv.addEventListener("lostpointercapture",lift);cv.addEventListener("pointerup",lift);cv.addEventListener("pointercancel",lift);
 for(const[i,d]of[["left",-1],["right",1]])$(i).addEventListener("pointerdown",e=>{e.preventDefault();turn=d});
 $("dash").addEventListener("pointerdown",e=>{e.preventDefault();dash=true;try{$("dash").setPointerCapture(e.pointerId)}catch{}});for(const k of["pointerup","pointercancel"])$("dash").addEventListener(k,()=>dash=false);
 addEventListener("contextmenu",e=>e.preventDefault());
@@ -218,8 +245,9 @@ function hud(){put("score",Math.floor(f(2)));put("coins",u(3));const s=u(13);put
  const L=u(4);if(shown.L!==L){shown.L=L;[...$("lives").children].forEach((e,i)=>e.className=i<L?"":"gone")}
  const h=u(5),q=u(6)|0,key=h+"/"+q;if(shown.h!==key){shown.h=key;$("hud").className=h==2?"must":h==1?"may":"";$("ask").textContent=q?"Turning":h==2?"Blocked ahead. Turn!":"Turn?";$("left").classList.toggle("set",q==-1);$("right").classList.toggle("set",q==1)}
  if(shown.d!==(dash||keys.has("x"))){shown.d=dash||keys.has("x");$("dash").classList.toggle("on",shown.d)}}
-let last=performance.now(),slow=0,n=0;
-function frame(now){requestAnimationFrame(frame);const raw=(now-last)/1000;last=now;if(document.hidden)return;let left=Math.min(raw,.1),ev=0;
+let last=performance.now(),spent=0,n=0;
+function frame(now){requestAnimationFrame(frame);try{tick(now)}catch(e){console.error(e);paused=false;start(0);card("Oops","Something went wrong: "+String(e.message||e).slice(0,90),"Run again")}}
+function tick(now){const raw=(now-last)/1000;last=now;if(document.hidden)return;let left=Math.min(raw,.1),ev=0;
  if(!paused){
   do{const dt=Math.min(left,.02);X.silk_step(G,dt,(keys.has("r")?1:0)-(keys.has("l")?1:0),nudge,(jumpT>0?1:0)|(keys.has("d")||duckT>0?2:0)|(dash||keys.has("x")?4:0),turn);views();nudge=0;turn=0;ev|=u(1);if(u(1)&EV.jump)jumpT=0;if(u(1)&EV.duck)duckT=0;left-=dt}while(left>.001);jumpT-=raw;duckT-=raw}
  draw(now/1000);
@@ -227,8 +255,8 @@ function frame(now){requestAnimationFrame(frame);const raw=(now-last)/1000;last=
  if(running){sounds(ev);music();hud();
   if(ev&EV.over){const sc=Math.floor(f(2)),rec=sc>best;if(rec){best=sc;try{localStorage.setItem("silk-best",best)}catch{}}endT=performance.now()+700;
    card(String(sc),(rec?"New best. ":`Best ${best}. `)+`You ran ${Math.floor(f(11))} and picked up ${u(3)} ${u(3)==1?"coin":"coins"}.`,"Run again")}}
- // on a slow phone, trade pixels for smoothness
- n++;slow+=raw>.024&&raw<.2?1:0;if(n==90){if(slow>50&&scale>.8){scale*=.8;fit()}n=slow=0}
+ // under about 54 frames a second, trade pixels for smoothness
+ if(raw>0&&raw<.2){n++;spent+=raw}if(n==40){if(spent/n>.0185&&scale>.75){scale=Math.max(.75,scale*.84);fit()}n=spent=0}
 }
 // ── installing ──
 let offer=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();offer=e;$("install").hidden=false});

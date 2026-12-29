@@ -16,7 +16,7 @@ pub const M_THORN: f32 = 8.0
 pub const M_GLOSS: f32 = 9.0
 pub const M_GLOW: f32 = 10.0
 
-pub struct Mesh { pub v: Vec<f32>, pub i: Vec<u32>, pub n: u32 }
+pub struct Mesh { pub v: Vec<f32>, pub i: Vec<u32>, pub w: Vec<u32>, pub n: u32 }
 /// Frames of one rope at whole distances `base`, `base + 1`, ...
 pub struct Strip { pub path: Path, pub base: i32, pub f: Vec<Fr> }
 
@@ -203,7 +203,7 @@ priv fn rope(mut m: Mesh, st: Strip, sides: u32) {
 }
 
 priv fn tunnels(mut m: Mesh, st: Strip) {
-    let cols: u32 = 40
+    let cols: u32 = 32
     let rows: u32 = 0
     let first = m.n
     let white = v3(0.93, 0.95, 0.93)
@@ -224,7 +224,14 @@ priv fn tunnels(mut m: Mesh, st: Strip) {
             rows += 1
         }
         if (!open || r + 1 == st.f.len()) && rows > 0 {
-            if rows > 1 { stitch(mut m, first, rows - 1, cols) }
+            for r0: u32 in 0..rows - 1 {
+                for c: u32 in 0..cols {
+                    let a = first + r0 * (cols + 1) + c
+                    let b = a + cols + 1
+                    m.w.push(a); m.w.push(a + 1); m.w.push(b)
+                    m.w.push(a + 1); m.w.push(b + 1); m.w.push(b)
+                }
+            }
             rows = 0
         }
     }
@@ -319,7 +326,8 @@ priv fn things(mut m: Mesh, g: Game, st: Strip, current: bool, reach: f32) {
             let (sn, cs) = std.f32.sin_cos(g.time * 3.5 + s * 0.35)
             // a coin is a flat egg spinning about "up"
             let face = add(mul(f.t, cs), mul(f.b, sn))
-            egg(mut m, Fr { p: f.p, t: face, n: f.n, b: cross(face, f.n) }, v3(0.36, 0.36, 0.09), v3(1.0, 0.70, 0.12), M_GOLD, 14, 8)
+            let near = f.p.z > -26.0
+            egg(mut m, Fr { p: f.p, t: face, n: f.n, b: cross(face, f.n) }, v3(0.36, 0.36, 0.09), v3(1.0, 0.70, 0.12), M_GOLD, if near { 14 } else { 8 }, if near { 8 } else { 4 })
         }
     }
 }
@@ -336,8 +344,8 @@ priv fn crossing(mut m: Mesh, g: Game, st: Strip, k: i32) {
     for e in 0..2 {
         let side: f32 = if e == 0 { 1.0 } else { -1.0 }
         let t = mul(c, side)
-        let arm = lay(branch(st.path, k, side), Fr { p: f.p, t: t, n: a, b: cross(t, a) }, 0.0, 0, 70)
-        rope(mut m, arm, 18)
+        let arm = lay(branch(st.path, k, side), Fr { p: f.p, t: t, n: a, b: cross(t, a) }, 0.0, 0, 56)
+        rope(mut m, arm, 12)
         tunnels(mut m, arm)
         things(mut m, g, arm, false, 45.0)
         weave(mut m, st, s, arm)
@@ -472,6 +480,7 @@ priv fn spider(mut m: Mesh, g: Game, q: f32) {
 pub fn build(mut g: Game, mut m: Mesh) {
     m.v.clear()
     m.i.clear()
+    m.w.clear()
     m.n = 0
     let q = inside(g.path, g.s)
     let roll = g.th + PI * q
@@ -489,7 +498,7 @@ pub fn build(mut g: Game, mut m: Mesh) {
     let spun = Fr { p: spin(at.p, sy, cy), t: spin(at.t, sy, cy), n: spin(at.n, sy, cy), b: spin(at.b, sy, cy) }
 
     let st = lay(g.path, spun, g.s, 12, 100)
-    rope(mut m, st, 32)
+    rope(mut m, st, 24)
     tunnels(mut m, st)
     things(mut m, g, st, true, 100.0)
     let k = section_of(g.s)
@@ -505,13 +514,16 @@ pub fn build(mut g: Game, mut m: Mesh) {
         let n = add(mul(c, cs), mul(f.n, sn))
         let b = sub(mul(c, sn), mul(f.n, cs))
         let was = lay(g.old, Fr { p: f.p, t: cross(n, b), n: n, b: b }, g.old_s, 40, 55)
-        rope(mut m, was, 18)
+        rope(mut m, was, 12)
         things(mut m, g, was, false, 95.0)
         hoop(mut m, f, 1.15, 0.3, skin(ROPE).0, M_SILK)
         weave(mut m, was, g.old_s, st)
     }
     if g.hurt <= 0.0 || g.phase == OVER || (g.hurt * 12.0).to_u32() % 2 == 0 { spider(mut m, g, q) }
     g.nsolid = m.i.len().to_u32()
+    for x in m.w { m.i.push(x) }
+    g.nweb = m.i.len().to_u32()
+    g.close = if junction(g.path, k).exists && local(g.s) < 18.0 || g.has_old == 1 { 1 } else { 0 }
 
     // glow pass: coin halos, drifting motes, sparks
     let lo = std.f32.floor(g.s / SLOT).to_i32()

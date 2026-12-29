@@ -4,7 +4,7 @@ priv fn fresh(seed: u32) -> Game {
     let o = v3(0.0, 0.0, 0.0)
     let g = Game {
         phase: 0, events: 0, score: 0.0, coins: 0, lives: 0, hint: 0, queued: 0, speed: 0.0, shake: 0.0
-        hurt: 0.0, kind: 0, dist: 0.0, inside: 0.0, streak: 0, nverts: 0, nsolid: 0, nindex: 0, sky: [0.0; 9]
+        hurt: 0.0, kind: 0, dist: 0.0, inside: 0.0, streak: 0, nverts: 0, nsolid: 0, nindex: 0, nweb: 0, close: 0, sky: [0.0; 9]
         path: Path { seed: 0, base: 0.0 }, s: 0.0, th: 0.0, slide: 0.0, h: 0.0, vy: 0.0, duck: 0.0, squash: 0.0
         turning: 0.0, turn_dir: 0.0, turn_from: 0.0, turn_to: 0.0, time: 0.0, gait: 0.0, streak_t: 0.0, rng: 0
         old: Path { seed: 0, base: 0.0 }, old_s: 0.0, old_phi: 0.0, old_side: 0.0, has_old: 0
@@ -72,7 +72,7 @@ test "turning keeps the spider upright in the world" {
 
 test "every frame of a long run makes a sound mesh" {
     let g = fresh(77)
-    let m = Mesh { v: [], i: [], n: 0 }
+    let m = Mesh { v: [], i: [], w: [], n: 0 }
     let most: u32 = 0
     let most_i: u32 = 0
     for f in 0..4000 {
@@ -87,6 +87,6 @@ test "every frame of a long run makes a sound mesh" {
         for x in m.v { assert x > -10000.0 && x < 10000.0 }
     }
     dbg((most, most_i))
-    assert most < 60000
-    assert most_i < 330000
+    assert most < 40000
+    assert most_i < 200000
 }

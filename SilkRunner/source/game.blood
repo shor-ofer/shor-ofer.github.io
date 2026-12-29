@@ -24,7 +24,7 @@ pub const BALL_AT: f32 = 8.0
 pub struct Spark { pub x: f32, pub y: f32, pub z: f32, pub vx: f32, pub vy: f32, pub vz: f32, pub life: f32, pub hot: f32 }
 
 /// Everything that changes. The page owns the bytes and lends them to each call. The first
-/// sixteen fields are read by the page, so their order matters.
+/// eighteen fields are read by the page, so their order matters.
 @repr(C)
 pub struct Game {
     pub phase: u32
@@ -44,6 +44,8 @@ pub struct Game {
     pub nverts: u32
     pub nsolid: u32    // indices in the opaque pass
     pub nindex: u32    // indices in total; the rest is the glow pass
+    pub nweb: u32      // end of the see-through web, which follows the opaque pass
+    pub close: u32     // 1 when something may pass between the camera and the spider
     // where the spider's right, up and forward point in the fixed world, for the sky
     pub sky: [f32; 9]
 

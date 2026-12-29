@@ -17,7 +17,7 @@ pub fn silk_step(mut g: Game, dt: f32, steer: f32, nudge: f32, keys: u32, turn: 
 /// Write the scene into the page's buffers. Counts land in `g`. Returns false if it didn't fit.
 @export("silk_mesh")
 pub fn silk_mesh(mut g: Game, mut verts: [f32], mut index: [u32]) -> u32 {
-    let m = Mesh { v: Vec.with_capacity(verts.len()), i: Vec.with_capacity(index.len()), n: 0 }
+    let m = Mesh { v: Vec.with_capacity(verts.len()), i: Vec.with_capacity(index.len()), w: [], n: 0 }
     build(mut g, mut m)
     if m.v.len() > verts.len() || m.i.len() > index.len() { return 0 }
     for i in 0..m.v.len() { verts[i] = m.v[i] }
