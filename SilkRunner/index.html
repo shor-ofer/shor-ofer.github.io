@@ -3,6 +3,11 @@
 <title>Silk Runner</title>
 <meta name="claude:search" content="Silk Runner, a 3D endless runner in the style of Temple Run where you play a spider on silk ropes. Circle all the way round the rope, jump, duck, turn onto crossing ropes, leap into web tunnels and collect coins. The game logic and 3D geometry are written in Blood and run as WebAssembly.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0c1f1b">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap">
 <style>
 :root{--cream:#fff4d9;--ink:#10231f;--gold:#ffc233;--red:#e5283a}
@@ -10,6 +15,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#2f5d50;color:var(--cream);color-scheme:dark;font:16px/1.45 "Lilita One",system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #hud,#card{position:fixed;inset:0;pointer-events:none;padding:calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));text-shadow:0 2px 0 #0b1a17a0}
+#hud{background:linear-gradient(#0c1f1bb0,transparent 17%)}
 #top{display:flex;justify-content:space-between;align-items:flex-start}
 #score{font-size:44px;line-height:1}
 #gold{font-size:24px;color:var(--gold);display:flex;align-items:center;gap:8px;justify-content:flex-end}
@@ -36,6 +42,7 @@ h1{font-size:clamp(52px,15vw,104px);line-height:.92;margin:4vh 0 0;font-weight:4
 #line{font-size:20px;margin:12px 0 0;max-width:22em}
 #foot{display:flex;flex-direction:column;gap:18px;align-items:flex-start}
 #go{background:var(--gold);color:var(--ink);font-size:28px;padding:14px 40px;border-radius:16px;box-shadow:0 5px 0 #a86a0c;text-shadow:none}
+#acts{display:flex;gap:20px;align-items:center}#install{min-height:48px;font-size:20px;padding:8px 18px;border-radius:16px;background:#10231fc0;box-shadow:inset 0 0 0 2px #fff4d970}#install[hidden]{display:none}
 #go:active{transform:translateY(3px);box-shadow:0 2px 0 #a86a0c}
 dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0;font-size:17px}dt{color:var(--gold)}dd{margin:0}
 #flash{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(transparent 35%,#e5283a)}
@@ -50,7 +57,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0;font-size:1
 </div>
 <div id="card">
  <div><h1 id="head">Silk Runner</h1><p id="line">Run the ropes. Every side of them.</p></div>
- <div id="foot"><button id="go">Run</button><dl id="how"></dl></div>
+ <div id="foot"><div id="acts"><button id="go">Run</button><button id="install" hidden>Install app</button></div><dl id="how"></dl></div>
 </div>
 <button id="mute" style="position:fixed;display:none">Sound on</button>
 <script>
@@ -128,7 +135,10 @@ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,
 const empty=gl.createVertexArray();
 const mul=(a,b)=>{const o=[];for(let i=0;i<4;i++)for(let j=0;j<4;j++)o[i*4+j]=a[j]*b[i*4]+a[4+j]*b[i*4+1]+a[8+j]*b[i*4+2]+a[12+j]*b[i*4+3];return o};
 let W,H,scale=Math.min(devicePixelRatio||1,1.75);
-const fit=()=>{W=cv.width=Math.max(1,innerWidth*scale|0);H=cv.height=Math.max(1,innerHeight*scale|0)};addEventListener("resize",fit);fit();
+// some phone browsers ignore the viewport tag and lay the page out about 980px wide; scale it back
+let zoom=1;
+const fit=()=>{const e=document.documentElement;e.style.zoom="";const q=touch||"ontouchstart"in window?e.clientWidth/screen.width:1;
+ zoom=q>1.3?q:1;if(zoom>1)e.style.zoom=zoom.toFixed(3);W=cv.width=Math.max(1,innerWidth*scale|0);H=cv.height=Math.max(1,innerHeight*scale|0)};addEventListener("resize",fit);addEventListener("pageshow",fit);addEventListener("orientationchange",()=>setTimeout(fit,300));fit();
 const SUN=[.36,.42,-.833];let wide=0;
 function draw(t){
  X.silk_mesh(G,V,VMAX,I,IMAX);views();
@@ -177,14 +187,14 @@ function sounds(e){if(!ac)return;const t=ac.currentTime;
 const keys=new Set;let nudge=0,jumpT=0,duckT=0,turn=0,dash=false;
 const MAP={ArrowLeft:"l",KeyA:"l",ArrowRight:"r",KeyD:"r",ArrowDown:"d",KeyS:"d",ShiftLeft:"x",ShiftRight:"x"};
 addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const c=e.code;
- if(!running){if((c=="Enter"||c=="Space")&&!e.repeat&&document.activeElement!=$("go")&&document.activeElement!=$("mute")){e.preventDefault();play()}return}
+ if(!running){if((c=="Enter"||c=="Space")&&!e.repeat&&document.activeElement!=$("install")&&document.activeElement!=$("go")&&document.activeElement!=$("mute")){e.preventDefault();play()}return}
  if(MAP[c]){keys.add(MAP[c]);e.preventDefault()}
  if(c=="ArrowUp"||c=="Space"||c=="KeyW"){if(!e.repeat)jumpT=.13;e.preventDefault()}
  if(!e.repeat&&c=="KeyQ")turn=-1;if(!e.repeat&&c=="KeyE")turn=1;if(!e.repeat&&(c=="KeyP"||c=="Escape"))pause()});
 addEventListener("keyup",e=>MAP[e.code]&&keys.delete(MAP[e.code]));addEventListener("blur",()=>{keys.clear();dash=false});
 let pid=null,px,py,ax,ay,at,used;
-cv.addEventListener("pointerdown",e=>{if(pid!==null)return;pid=e.pointerId;try{cv.setPointerCapture(pid)}catch{}px=ax=e.clientX;py=ay=e.clientY;at=e.timeStamp;used=false});
-cv.addEventListener("pointermove",e=>{if(e.pointerId!==pid||!running)return;const x=e.clientX,y=e.clientY;
+cv.addEventListener("pointerdown",e=>{if(pid!==null)return;pid=e.pointerId;try{cv.setPointerCapture(pid)}catch{}px=ax=e.clientX/zoom;py=ay=e.clientY/zoom;at=e.timeStamp;used=false});
+cv.addEventListener("pointermove",e=>{if(e.pointerId!==pid||!running)return;const x=e.clientX/zoom,y=e.clientY/zoom;
  const dx=x-ax,dy=y-ay,dt=Math.max(1,e.timeStamp-at);
  if(!used&&Math.abs(dy)>30&&Math.abs(dy)>1.25*Math.abs(dx)){if(dy<0)jumpT=.13;else duckT=.05;used=true}
  else if(!used&&u(5)&&Math.abs(dx)>55&&dt<170&&Math.abs(dx)>1.6*Math.abs(dy)){turn=Math.sign(dx);used=true}
@@ -220,5 +230,10 @@ function frame(now){requestAnimationFrame(frame);const raw=(now-last)/1000;last=
  // on a slow phone, trade pixels for smoothness
  n++;slow+=raw>.024&&raw<.2?1:0;if(n==90){if(slow>50&&scale>.8){scale*=.8;fit()}n=slow=0}
 }
+// ── installing ──
+let offer=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();offer=e;$("install").hidden=false});
+addEventListener("appinstalled",()=>$("install").hidden=true);
+$("install").onclick=async()=>{const o=offer;offer=null;$("install").hidden=true;try{await o?.prompt()}catch{}};
+if("serviceWorker"in navigator){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch{}}
 start(0);window.__silk={X,G,u,f,play,draw};requestAnimationFrame(frame);
 })();</script></body></html>

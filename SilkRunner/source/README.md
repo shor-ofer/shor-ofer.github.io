@@ -15,4 +15,4 @@ A Temple Run style game about a spider on silk ropes, written in [Blood](https:/
     blood test
     sh web/build.sh      # needs wasm-ld (LLVM lld) and node; writes web/index.html
 
-`web/index.html` is self-contained. Copy it over `../index.html` to update the live game.
+`web/index.html` is self-contained. Copy it over `../index.html` to update the live game, and raise the number in `CACHE` in `../sw.js`.
