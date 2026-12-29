@@ -1,0 +1,28 @@
+// The whole surface the page sees.
+namespace silk
+
+@export("silk_game_size") pub fn silk_game_size() -> u32 { std.mem.size_of<Game>().to_u32() }
+
+@export("silk_start") pub fn silk_start(mut g: Game, seed: u32, phase: u32) { reset(mut g, seed, phase) }
+
+/// Advance one frame. `keys`: 1 jump, 2 duck, 4 dash. On the title screen the game plays itself.
+@export("silk_step")
+pub fn silk_step(mut g: Game, dt: f32, steer: f32, nudge: f32, keys: u32, turn: i32) {
+    let input = if g.phase == TITLE { autopilot(g) } else {
+        Input { steer: steer, nudge: nudge, jump: keys & 1 != 0, duck: keys & 2 != 0, dash: keys & 4 != 0, turn: turn }
+    }
+    step(mut g, input, clampf(dt, 0.0, 0.034))
+}
+
+/// Write the scene into the page's buffers. Counts land in `g`. Returns false if it didn't fit.
+@export("silk_mesh")
+pub fn silk_mesh(mut g: Game, mut verts: [f32], mut index: [u32]) -> u32 {
+    let m = Mesh { v: Vec.with_capacity(verts.len()), i: Vec.with_capacity(index.len()), n: 0 }
+    build(mut g, mut m)
+    if m.v.len() > verts.len() || m.i.len() > index.len() { return 0 }
+    for i in 0..m.v.len() { verts[i] = m.v[i] }
+    for i in 0..m.i.len() { index[i] = m.i[i] }
+    1
+}
+
+pub fn root() -> u32 { STRIDE }

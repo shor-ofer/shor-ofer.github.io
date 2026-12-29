@@ -1,0 +1,175 @@
+// The world is a pure function of (seed, distance). Nothing is stored, so a side rope seen from
+// afar is exactly the rope you land on after turning onto it.
+namespace silk
+
+pub const SECTION: f32 = 108.0
+pub const SLOT: f32 = 9.0
+pub const SLOTS: i32 = 12
+pub const ROPE_R: f32 = 1.1
+pub const TUNNEL_R: f32 = 5.2
+
+pub const ROPE: u32 = 0
+pub const BAMBOO: u32 = 1
+pub const BEAM: u32 = 2
+pub const VINE: u32 = 3
+pub const TUNNEL: u32 = 4
+pub const TRUNK: u32 = 5
+
+pub const NOTHING: u32 = 0
+pub const THORN: u32 = 1
+pub const HURDLE: u32 = 2
+pub const HANGING: u32 = 3
+pub const BEETLE: u32 = 4
+pub const WALL: u32 = 5
+
+/// One rope. `base` is how far the run had gone when this rope began; it drives difficulty.
+@repr(C) @derive(Copy) pub struct Path { pub seed: u32, pub base: f32 }
+
+@derive(Copy) pub struct Obstacle { pub kind: u32, pub s: f32, pub th: f32, pub arc: f32 }
+@derive(Copy) pub struct CoinRow { pub n: u32, pub s: f32, pub th: f32, pub drift: f32, pub arch: bool }
+@derive(Copy) pub struct Junction { pub exists: bool, pub blocked: bool, pub phi: f32 }
+
+pub fn section_of(s: f32) -> i32 { std.f32.floor(s / SECTION).to_i32() }
+pub fn local(s: f32) -> f32 { s - std.f32.floor(s / SECTION) * SECTION }
+
+pub fn kind_at(p: Path, s: f32) -> u32 {
+    let k = section_of(s)
+    if k < 0 { return ROPE }
+    if p.base < 1.0 {
+        if k == 0 { return ROPE }
+        if k == 1 { return TUNNEL }
+    }
+    hash(p.seed, k.to_u32(), 11) % 6
+}
+
+/// Bend of the rope at `s`, in radians per unit, toward `n` and toward `b`.
+pub fn bend(p: Path, s: f32) -> (f32, f32) {
+    let a = rnd(p.seed, 1, 21) * TAU
+    let b = rnd(p.seed, 2, 21) * TAU
+    let ramp = smooth(4.0, 30.0, std.f32.abs(s)) * 0.0095
+    let x = std.f32.sin(s * 0.041 + a) + 0.7 * std.f32.sin(s * 0.019 + b)
+    let y = std.f32.cos(s * 0.036 + b) + 0.7 * std.f32.sin(s * 0.023 + a * 2.0)
+    (x * ramp, y * ramp)
+}
+
+/// 0 = outside the pipe, 1 = inside the tunnel, in between = the leap.
+pub fn inside(p: Path, s: f32) -> f32 {
+    if kind_at(p, s) != TUNNEL { return 0.0 }
+    let l = local(s)
+    smooth(17.0, 25.0, l) - smooth(83.0, 91.0, l)
+}
+
+/// Radius the spider walks on. Pipes swell out of the plain rope and shrink back to it, so every
+/// crossing joins two equal ropes.
+pub fn walk_radius(p: Path, s: f32, th: f32) -> f32 {
+    let k = kind_at(p, s)
+    if k == ROPE || k == TUNNEL { return ROPE_R }
+    let l = local(s)
+    let w = smooth(10.0, 18.0, l) - smooth(90.0, 98.0, l)
+    if w <= 0.0 { return ROPE_R }
+    let r: f32 = 3.1
+    if k == BAMBOO {
+        let d = l - std.f32.round(l / 9.0) * 9.0
+        r = 1.55 + 0.14 * std.f32.max(0.0, 1.0 - std.f32.abs(d))
+    } else if k == BEAM {
+        let (sn, cs) = std.f32.sin_cos(th - s * 0.02)
+        let a = cs * cs
+        let b = sn * sn
+        let q = a * a * a * a + b * b * b * b
+        r = 1.5 / std.f32.sqrt(std.f32.sqrt(std.f32.sqrt(q)))
+    } else if k == VINE {
+        r = 1.65 + 0.26 * std.f32.cos(5.0 * th - s * 0.1)
+    }
+    mix(ROPE_R, r, w)
+}
+
+/// Drawn radius: the walked one plus strand relief, tapered away where a tunnel swallows the rope.
+pub fn draw_radius(p: Path, s: f32, th: f32) -> f32 {
+    let k = kind_at(p, s)
+    let r = walk_radius(p, s, th)
+    if k == TUNNEL {
+        let l = local(s)
+        r *= 1.0 - smooth(23.0, 29.0, l) + smooth(79.0, 85.0, l)
+    }
+    if k == ROPE || k == TUNNEL { r *= 1.0 + 0.07 * std.f32.cos(3.0 * th - s * 0.6) }
+    r
+}
+
+pub fn tunnel_radius(s: f32) -> f32 {
+    let l = local(s)
+    let m = 1.0 - smooth(8.0, 24.0, l) + smooth(84.0, 100.0, l)
+    TUNNEL_R + 7.0 * m * m
+}
+
+/// Distance from the pipe's centre line to the ground under the spider.
+pub fn ground(p: Path, s: f32, th: f32) -> f32 {
+    let q = inside(p, s)
+    if q <= 0.0 { return walk_radius(p, s, th) }
+    mix(walk_radius(p, s, th), tunnel_radius(s), q)
+}
+
+pub fn junction(p: Path, k: i32) -> Junction {
+    if k < 1 { return Junction { exists: false, blocked: false, phi: 0.0 } }
+    let u = k.to_u32()
+    let first = p.base < 1.0 && k == 1
+    Junction {
+        exists: first || rnd(p.seed, u, 31) < 0.88
+        blocked: !first && rnd(p.seed, u, 32) < 0.6
+        phi: if first { PI * 0.5 } else { rnd(p.seed, u, 33) * TAU }
+    }
+}
+
+/// The rope that leaves junction `k` along `side` (+1 or -1) of the crossing direction.
+pub fn branch(p: Path, k: i32, side: f32) -> Path {
+    let salt: u32 = if side > 0.0 { 41 } else { 42 }
+    Path { seed: hash(p.seed, k.to_u32(), salt), base: p.base + k.to_f32() * SECTION }
+}
+
+pub fn obstacle(p: Path, slot: i32, time: f32) -> Obstacle {
+    let none = Obstacle { kind: NOTHING, s: 0.0, th: 0.0, arc: 0.0 }
+    if slot < 2 { return none }
+    let j = slot % SLOTS
+    if j % 2 == 1 || j == 0 { return none }
+    let s = slot.to_f32() * SLOT + 4.5
+    let k = kind_at(p, s)
+    if k == TUNNEL && (j < 4 || j > 8) { return none }
+    let u = slot.to_u32()
+    let dist = p.base + s
+    if rnd(p.seed, u, 51) > 0.62 + std.f32.min(dist / 2500.0, 0.34) { return none }
+    let r = rnd(p.seed, u, 52)
+    let kind: u32 = if dist < 110.0 {
+        if r < 0.4 { THORN } else if r < 0.75 { HURDLE } else { HANGING }
+    } else {
+        if r < 0.22 { THORN } else if r < 0.43 { HURDLE } else if r < 0.63 { HANGING }
+        else if r < 0.81 { BEETLE } else { WALL }
+    }
+    let th = rnd(p.seed, u, 53) * TAU
+    if kind == BEETLE { th += 0.9 * std.f32.sin(time * 1.6 + th * 3.0) }
+    let g = ground(p, s, th)
+    let arc: f32 = if kind == WALL {
+        if g < 2.2 { 2.1 } else if g < 4.0 { 1.2 } else { 0.85 }
+    } else if kind == BEETLE { 0.75 / g } else { 0.6 / g }
+    Obstacle { kind: kind, s: s, th: th, arc: arc }
+}
+
+pub fn coins(p: Path, slot: i32) -> CoinRow {
+    let none = CoinRow { n: 0, s: 0.0, th: 0.0, drift: 0.0, arch: false }
+    if slot < 1 { return none }
+    let j = slot % SLOTS
+    let s = slot.to_f32() * SLOT + 4.5
+    if j == 0 || j == 11 || (kind_at(p, s) == TUNNEL && (j < 3 || j > 8)) { return none }
+    let u = slot.to_u32()
+    let g = ground(p, s, 0.0)
+    let th = rnd(p.seed, u, 61) * TAU
+    let o = obstacle(p, slot, 0.0)
+    if o.kind == HURDLE { return CoinRow { n: 7, s: s - 4.2, th: th, drift: 0.0, arch: true } }
+    if o.kind != NOTHING || rnd(p.seed, u, 62) < 0.25 { return none }
+    let drift: f32 = if rnd(p.seed, u, 63) < 0.5 { 0.0 } else { (rnd(p.seed, u, 64) - 0.5) * 0.9 / g }
+    CoinRow { n: 6, s: s - 3.5, th: th, drift: drift, arch: false }
+}
+/// Distance along, angle around, and height above ground of coin `i`.
+pub fn coin(c: CoinRow, i: u32) -> (f32, f32, f32) {
+    let f = i.to_f32()
+    let h: f32 = if c.arch { 0.55 + 1.15 * std.f32.sin(PI * f / 6.0) } else { 0.6 }
+    (c.s + f * 1.4, c.th + c.drift * f, h)
+}

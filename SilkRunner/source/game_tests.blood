@@ -1,0 +1,92 @@
+namespace silk
+
+priv fn fresh(seed: u32) -> Game {
+    let o = v3(0.0, 0.0, 0.0)
+    let g = Game {
+        phase: 0, events: 0, score: 0.0, coins: 0, lives: 0, hint: 0, queued: 0, speed: 0.0, shake: 0.0
+        hurt: 0.0, kind: 0, dist: 0.0, inside: 0.0, streak: 0, nverts: 0, nsolid: 0, nindex: 0, sky: [0.0; 9]
+        path: Path { seed: 0, base: 0.0 }, s: 0.0, th: 0.0, slide: 0.0, h: 0.0, vy: 0.0, duck: 0.0, squash: 0.0
+        turning: 0.0, turn_dir: 0.0, turn_from: 0.0, turn_to: 0.0, time: 0.0, gait: 0.0, streak_t: 0.0, rng: 0
+        old: Path { seed: 0, base: 0.0 }, old_s: 0.0, old_phi: 0.0, old_side: 0.0, has_old: 0
+        wt: o, wn: o, wb: o, taken_slot: [0; 16], taken_mask: [0; 16]
+        sparks: [Spark { x: 0.0, y: 0.0, z: 0.0, vx: 0.0, vy: 0.0, vz: 0.0, life: 0.0, hot: 0.0 }; 48], next_spark: 0
+    }
+    reset(mut g, seed, RUNNING)
+    g
+}
+
+test "autopilot survives generated worlds" {
+    let hits: u32 = 0
+    let turns: u32 = 0
+    let coins: u32 = 0
+    let far: f32 = 0.0
+    for seed: u32 in 1..41 {
+        let g = fresh(seed * 7919)
+        for _f in 0..7200 {
+            g.lives = 3
+            let a = autopilot(g)
+            step(mut g, a, 1.0 / 60.0)
+            if g.events & EV_HIT != 0 { hits += 1 }
+            if g.events & EV_TURN != 0 { turns += 1 }
+        }
+        coins += g.coins
+        far += g.dist
+    }
+    dbg((hits, turns, coins, far))
+    assert turns > 200
+    assert coins > 2000
+    // 40 runs of two minutes: under one slip per run
+    assert hits < 40
+}
+
+test "doing nothing ends the run" {
+    let g = fresh(5)
+    for _f in 0..7200 { step(mut g, Input.idle(), 1.0 / 60.0) }
+    assert g.phase == OVER
+}
+
+test "the rope can be circled completely" {
+    let g = fresh(5)
+    let around: f32 = 0.0
+    for _f in 0..150 {
+        let before = g.th
+        step(mut g, Input { steer: 1.0, ..Input.idle() }, 1.0 / 60.0)
+        around += wrap(g.th - before)
+    }
+    assert around > TAU
+}
+
+test "turning keeps the spider upright in the world" {
+    let g = fresh(5)
+    g.s = SECTION - 10.0
+    g.th = 0.2
+    step(mut g, Input { turn: 1, ..Input.idle() }, 0.016)
+    let seed = g.path.seed
+    for _f in 0..90 { step(mut g, Input.idle(), 0.016) }
+    assert g.path.seed != seed
+    // up before the turn was +y
+    let up = add(mul(g.wn, std.f32.cos(g.th)), mul(g.wb, std.f32.sin(g.th)))
+    assert up.y > 0.9
+    assert g.wt.x > 0.9
+}
+
+test "every frame of a long run makes a sound mesh" {
+    let g = fresh(77)
+    let m = Mesh { v: [], i: [], n: 0 }
+    let most: u32 = 0
+    let most_i: u32 = 0
+    for f in 0..4000 {
+        g.lives = 3
+        let a = autopilot(g)
+        step(mut g, a, 1.0 / 60.0)
+        if f % 5 != 0 { continue }
+        build(mut g, mut m)
+        most = std.num.max(most, g.nverts)
+        most_i = std.num.max(most_i, g.nindex)
+        for x in m.i { assert x < g.nverts }
+        for x in m.v { assert x > -10000.0 && x < 10000.0 }
+    }
+    dbg((most, most_i))
+    assert most < 60000
+    assert most_i < 330000
+}

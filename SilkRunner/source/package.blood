@@ -1,0 +1,9 @@
+/// Silk Runner: a 3D endless runner. All rules, world generation and geometry are Blood;
+/// the web page only uploads the finished mesh and passes input in.
+Package {
+    name: "silk"
+    src: "."
+    entry: "silk.root"
+    caps: []
+    ffi: Ffi { symbols: ["silk_*"] }
+}

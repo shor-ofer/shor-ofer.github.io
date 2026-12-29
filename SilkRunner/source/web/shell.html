@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Silk Runner</title>
+<meta name="claude:search" content="Silk Runner, a 3D endless runner in the style of Temple Run where you play a spider on silk ropes. Circle all the way round the rope, jump, duck, turn onto crossing ropes, leap into web tunnels and collect coins. The game logic and 3D geometry are written in Blood and run as WebAssembly.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap">
+<style>
+:root{--cream:#fff4d9;--ink:#10231f;--gold:#ffc233;--red:#e5283a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#2f5d50;color:var(--cream);color-scheme:dark;font:16px/1.45 "Lilita One",system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#hud,#card{position:fixed;inset:0;pointer-events:none;padding:calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));text-shadow:0 2px 0 #0b1a17a0}
+#top{display:flex;justify-content:space-between;align-items:flex-start}
+#score{font-size:44px;line-height:1}
+#gold{font-size:24px;color:var(--gold);display:flex;align-items:center;gap:8px;justify-content:flex-end}
+#gold i{width:18px;height:22px;border-radius:50%;background:var(--gold);box-shadow:inset -4px 0 0 #d18a12}
+#lives{display:flex;gap:6px;margin-top:8px;justify-content:flex-end}
+#lives i{width:13px;height:13px;border-radius:50%;background:var(--cream)}#lives i.gone{background:none;box-shadow:inset 0 0 0 2px #fff4d970}
+#combo{font-size:20px;color:var(--gold);height:28px}
+#ask{position:absolute;top:21%;left:0;right:0;text-align:center;font-size:28px;visibility:hidden}
+button{font:inherit;color:var(--cream);background:none;border:0;padding:0;cursor:pointer;pointer-events:auto;touch-action:none}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.turn{position:absolute;top:40%;width:84px;height:84px;border-radius:50%;background:#10231fb8;display:none;place-items:center}
+.turn svg{width:46px;height:46px;fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+#left{left:calc(14px + env(safe-area-inset-left))}#right{right:calc(14px + env(safe-area-inset-right))}
+.may #ask,.must #ask{visibility:visible}.may .turn,.must .turn{display:grid}
+.must .turn{background:var(--red)}.must #ask{color:#ffd9d2}
+.turn.set{background:var(--gold)!important;color:var(--ink)}
+#dash{position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));width:76px;height:76px;border-radius:50%;background:#10231f90;font-size:18px}
+#dash.on{background:var(--gold);color:var(--ink)}
+#mute{position:absolute;left:calc(12px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));min-width:44px;min-height:44px;padding:0 14px;border-radius:22px;background:#10231f90}
+#card:not(.off)~#mute{left:auto;right:calc(16px + env(safe-area-inset-right))}
+#card{background:linear-gradient(#0c1f1b99,transparent 34%,transparent 46%,#0c1f1be0 82%);display:flex;flex-direction:column;justify-content:space-between}
+#card.off,#hud.off{display:none}
+h1{font-size:clamp(52px,15vw,104px);line-height:.92;margin:4vh 0 0;font-weight:400}
+#line{font-size:20px;margin:12px 0 0;max-width:22em}
+#foot{display:flex;flex-direction:column;gap:18px;align-items:flex-start}
+#go{background:var(--gold);color:var(--ink);font-size:28px;padding:14px 40px;border-radius:16px;box-shadow:0 5px 0 #a86a0c;text-shadow:none}
+#go:active{transform:translateY(3px);box-shadow:0 2px 0 #a86a0c}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0;font-size:17px}dt{color:var(--gold)}dd{margin:0}
+#flash{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(transparent 35%,#e5283a)}
+</style></head><body>
+<canvas id="c"></canvas><div id="flash"></div>
+<div id="hud" class="off">
+ <div id="top"><div><div id="score">0</div><div id="combo"></div></div><div><div id="gold"><i></i><span id="coins">0</span></div><div id="lives"><i></i><i></i><i></i></div></div></div>
+ <div id="ask">Turn?</div>
+ <button id="left" class="turn" aria-label="Turn left"><svg viewBox="0 0 48 48"><path d="M36 42V24a8 8 0 0 0-8-8H8M18 6 8 16l10 10"/></svg></button>
+ <button id="right" class="turn" aria-label="Turn right"><svg viewBox="0 0 48 48"><path d="M12 42V24a8 8 0 0 1 8-8h20M30 6l10 10-10 10"/></svg></button>
+ <button id="dash">Dash</button>
+</div>
+<div id="card">
+ <div><h1 id="head">Silk Runner</h1><p id="line">Run the ropes. Every side of them.</p></div>
+ <div id="foot"><button id="go">Run</button><dl id="how"></dl></div>
+</div>
+<button id="mute" style="position:fixed;display:none">Sound on</button>
+<script>
+"use strict";(async()=>{
+const $=i=>document.getElementById(i),WASM="@@WASM@@";
+const touch=matchMedia("(pointer:coarse)").matches,calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+$("how").innerHTML=(touch?[["Drag","circle the rope"],["Swipe up","jump"],["Swipe down","duck"],["Flick or arrows","turn at a crossing"]]
+ :[["← →  or  A D","circle the rope"],["↑  or  Space","jump"],["↓  or  S","duck"],["Q  E","turn at a crossing"],["Shift","dash"]]).map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join("");
+
+// ── the Blood module: it owns the rules, the world and every triangle ──
+const bin=Uint8Array.from(atob(WASM),c=>c.charCodeAt(0));
+const X=(await WebAssembly.instantiate(bin,{})).instance.exports;
+X.__wasm_call_ctors?.();
+const VMAX=60000*12,IMAX=330000,alloc=n=>X.blood_alloc(n,16)>>>0;
+const G=alloc(X.silk_game_size()),V=alloc(VMAX*4),I=alloc(IMAX*4);
+let U32,F32;const views=()=>{if(!U32||U32.buffer!==X.memory.buffer){U32=new Uint32Array(X.memory.buffer);F32=new Float32Array(X.memory.buffer)}};
+const u=k=>U32[(G>>2)+k],f=k=>F32[(G>>2)+k];
+const EV={coin:1,hit:2,jump:4,duck:8,turn:16,land:32,over:64,leap:128};
+const start=phase=>{X.silk_start(G,(Math.random()*4294967295)>>>0,phase);views()};
+
+// ── drawing ──
+const cv=$("c"),gl=cv.getContext("webgl2",{antialias:true,alpha:false,powerPreference:"high-performance"});
+if(!gl){$("line").textContent="This game needs WebGL 2, which this browser doesn't offer.";$("go").style.display="none";throw Error("no webgl2")}
+const SKY=`
+uniform mat3 uW;uniform vec3 uSun;
+vec3 air(vec3 d){float s=max(dot(d,uSun),0.);
+ vec3 c=mix(vec3(.035,.13,.115),vec3(.20,.44,.36),smoothstep(-.9,.25,d.y));
+ c=mix(c,vec3(.62,.72,.50),smoothstep(.0,1.1,d.y)*.75);
+ return c+vec3(1.,.70,.32)*(pow(s,3.)*.42+pow(s,40.)*.5);}
+float h1(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+vec3 bokeh(vec3 d){vec3 o=vec3(0);for(int k=0;k<3;k++){float q=3.2+float(k)*2.3;vec3 p=d*q+float(k)*7.3,i=floor(p),l=fract(p)-.5;
+ float a=h1(i),r=.16+.2*h1(i+3.);vec3 j=(vec3(h1(i+1.),h1(i+5.),h1(i+9.))-.5)*(.9-2.*r);float e=length(l-j);
+ o+=step(.55,a)*(smoothstep(r,r*.82,e)*(.6+.4*smoothstep(r*.4,r,e)))*mix(vec3(.35,.62,.30),vec3(1.,.78,.36),h1(i+7.))*(.17-.035*float(k));}
+ return o*(.35+.9*max(dot(d,uSun)*.5+.5,0.));}`;
+const prog=(v,fr)=>{const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,fr]]){const o=gl.createShader(t);gl.shaderSource(o,"#version 300 es\nprecision highp float;"+s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));gl.attachShader(p,o)}gl.linkProgram(p);return new Proxy({p},{get:(t,k)=>k in t?t[k]:t[k]=gl.getUniformLocation(p,k)})};
+const bg=prog(`uniform mat4 uInv;out vec3 d;void main(){vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.;gl_Position=vec4(q,1,1);vec4 a=uInv*vec4(q,1,1);d=a.xyz/a.w;}`,
+`in vec3 d;out vec4 o;${SKY}void main(){vec3 w=uW*normalize(d);vec3 c=air(w)+bokeh(w);o=vec4(pow(c,vec3(.82)),1);}`);
+const mesh=prog(`layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec3 c;layout(location=3)in vec3 u;
+uniform mat4 uVP;out vec3 P,N,C;out vec2 T;flat out float M;void main(){P=p;N=n;C=c;T=u.xy;M=u.z;gl_Position=uVP*vec4(p,1);}`,
+`in vec3 P,N,C;in vec2 T;flat in float M;out vec4 o;uniform vec3 uEye,uL;uniform float uTime;${SKY}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ float a=h1(vec3(i,1)),b=h1(vec3(i+vec2(1,0),1)),c=h1(vec3(i+vec2(0,1),1)),d=h1(vec3(i+1.,1));return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
+float line(float x,float w){float a=abs(fract(x-.5)-.5),e=fwidth(x);return mix(1.-smoothstep(w,w+e*1.3,a),min(1.,w*2.4),smoothstep(.25,.9,e));}
+void main(){int m=int(M+.5);vec3 c=C,v=normalize(uEye-P),n=normalize(N);float a=1.,spec=.15,gloss=20.,rim=.25,glow=0.;
+ if(m==10){float r=length(T);float k=pow(max(0.,1.-r),2.2);o=vec4(C*k,1);return;}
+ if(dot(n,v)<0.)n=-n;
+ float th=T.x,s=T.y;
+ if(m==0){float w=sin(th*21.+s*4.2)*.5+.5;c*=.72+.34*w;c*=.8+.25*smoothstep(-1.,.4,cos(3.*th-s*.6));spec=.35;gloss=28.;rim=.5;
+  float dw=smoothstep(.93,1.,n2(vec2(th*3.,s*2.6)));c+=dw*vec3(.5,.7,.7);}
+ else if(m==1){float g=abs(fract(s/9.+.5)-.5)*9.;c*=.82+.25*n2(vec2(th*14.,s*.5));c=mix(c,vec3(.86,.80,.52),1.-smoothstep(.12,.4,g));c*=1.-.45*(smoothstep(.55,.4,g)-smoothstep(.4,.25,g));spec=.5;gloss=45.;}
+ else if(m==2){float g=n2(vec2(th*9.,s*.45))*.6+n2(vec2(th*26.,s*1.3))*.4;c*=.45+1.0*g;c=mix(c,vec3(.36,.52,.20),smoothstep(.58,.75,n2(vec2(th*2.,s*.35)))*.75);spec=.05;}
+ else if(m==3){float r=cos(5.*th-s*.1);c=mix(c*.55,c*1.25,smoothstep(-1.,1.,r));c=mix(c,vec3(.80,.93,.62),smoothstep(.93,.99,r)*.8);c*=.88+.2*n2(vec2(th*8.,s*3.));spec=.4;gloss=30.;}
+ else if(m==4){float k=th*22./6.2831853;float x=max(line(k,.045),line(s*.62+.17*cos(k*6.2831853),.035));a=x;c=mix(vec3(.75,.85,.80),c,x)*1.1;spec=.5;rim=.3;if(a<.04)discard;}
+ else if(m==5||m==6){float z=n2(P.xy*46.+P.z*31.);c*=.75+.7*z;rim=1.0;spec=.12;
+  if(m==6){float y=cos(th*6.2831853);float b=abs(sin(th*6.2831853));
+   float ch=smoothstep(.10,.05,abs(fract(s*5.+b*1.1)-.5)*.5)*step(.15,y)*step(b,.72)*smoothstep(.12,.2,s)*smoothstep(.95,.85,s);
+   c=mix(c,vec3(1.,.47,.10)*(.85+.4*z),ch);}}
+ else if(m==7){spec=1.2;gloss=22.;rim=.4;glow=.25;}
+ else if(m==8){spec=.7;gloss=36.;rim=.5;glow=.12;}
+ else{spec=1.4;gloss=70.;rim=.4;}
+ float l=dot(n,uL),k=max(l,0.)*.95+max(l*.5+.5,0.)*.28;vec3 amb=mix(vec3(.16,.26,.24),vec3(.52,.58,.46),n.y*.5+.5);
+ vec3 h=normalize(uL+v);float f=pow(1.-max(dot(n,v),0.),3.);
+ vec3 r=c*(amb+vec3(1.12,.94,.70)*k)+vec3(1.,.9,.7)*spec*pow(max(dot(n,h),0.),gloss)+f*rim*vec3(.75,.80,.55)*(.45+.55*max(dot(-v,uL),0.))+c*glow;
+ // a soft shadow under the spider
+ if(m<5&&P.y<.25)r*=1.-.45*smoothstep(1.25,.1,length(P.xz*vec2(1.,.8)+vec2(0.,-.1)));
+ // whatever passes between the camera and the spider melts away
+ if(m<4||m==8)a*=1.-smoothstep(.2,1.1,P.y)*smoothstep(.3,1.6,P.z);if(a<.02)discard;
+ float d=length(P-uEye),fog=1.-exp(-pow(d/62.,2.4));
+ vec3 w=uW*(-v);r=mix(r,air(w),clamp(fog,0.,1.));
+ o=vec4(pow(r,vec3(.82)),a*(1.-smoothstep(88.,98.,d)));}`);
+const vao=gl.createVertexArray(),vb=gl.createBuffer(),ib=gl.createBuffer();
+gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,VMAX*4,gl.DYNAMIC_DRAW);
+for(let k=0;k<4;k++){gl.enableVertexAttribArray(k);gl.vertexAttribPointer(k,3,gl.FLOAT,false,48,k*12)}
+gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,IMAX*4,gl.DYNAMIC_DRAW);
+const empty=gl.createVertexArray();
+const mul=(a,b)=>{const o=[];for(let i=0;i<4;i++)for(let j=0;j<4;j++)o[i*4+j]=a[j]*b[i*4]+a[4+j]*b[i*4+1]+a[8+j]*b[i*4+2]+a[12+j]*b[i*4+3];return o};
+let W,H,scale=Math.min(devicePixelRatio||1,1.75);
+const fit=()=>{W=cv.width=Math.max(1,innerWidth*scale|0);H=cv.height=Math.max(1,innerHeight*scale|0)};addEventListener("resize",fit);fit();
+const SUN=[.36,.42,-.833];let wide=0;
+function draw(t){
+ X.silk_mesh(G,V,VMAX,I,IMAX);views();
+ const nv=u(14),ns=u(15),ni=u(16),w=[...Array(9)].map((_,k)=>f(17+k)); // right, up, forward
+ const asp=W/H,sp=Math.max(0,f(7)-12)/12;wide+=(sp-wide)*.05;
+ const fov=(asp<.8?1.32:1.02)+wide*.13,F=1/Math.tan(fov/2),n=.2,far=220;
+ const Pm=[F/asp,0,0,0,0,F,0,0,0,0,(far+n)/(n-far),-1,0,0,2*far*n/(n-far),0];
+ const k=calm?0:f(8)*.22,ey=[Math.sin(t*61)*k,3.15+Math.sin(t*47)*k,asp<.8?6.2:5.5];
+ const pi=-.235,c=Math.cos(pi),s=Math.sin(pi); // looks slightly down
+ const R=[1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1].map((x,i)=>i==6?-s:i==9?s:x);
+ const view=mul(R,[1,0,0,0,0,1,0,0,0,0,1,0,-ey[0],-ey[1],-ey[2],1]),VP=mul(Pm,view);
+ const inv=[asp/F,0,0,0, 0,c/F,s/F,0, 0,0,0,0, 0,s,-c,1]; // clip to view ray in spider space
+ const uW=[w[0],w[1],w[2],w[3],w[4],w[5],-w[6],-w[7],-w[8]];
+ const L=[0,3].map(k=>w[k]*SUN[0]+w[k+1]*SUN[1]+w[k+2]*SUN[2]);L.push(-(w[6]*SUN[0]+w[7]*SUN[1]+w[8]*SUN[2]));
+ gl.viewport(0,0,W,H);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+ gl.bindVertexArray(empty);gl.useProgram(bg.p);gl.uniformMatrix4fv(bg.uInv,false,inv);gl.uniformMatrix3fv(bg.uW,false,uW);gl.uniform3fv(bg.uSun,SUN);gl.drawArrays(gl.TRIANGLES,0,3);
+ gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);
+ gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferSubData(gl.ARRAY_BUFFER,0,F32,V>>2,nv*12);gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER,0,U32,I>>2,ni);
+ gl.useProgram(mesh.p);gl.uniformMatrix4fv(mesh.uVP,false,VP);gl.uniformMatrix3fv(mesh.uW,false,uW);gl.uniform3fv(mesh.uSun,SUN);gl.uniform3fv(mesh.uL,L);gl.uniform3fv(mesh.uEye,ey);gl.uniform1f(mesh.uTime,t);
+ gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.drawElements(gl.TRIANGLES,ns,gl.UNSIGNED_INT,0);
+ gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);
+ gl.drawElements(gl.TRIANGLES,ni-ns,gl.UNSIGNED_INT,ns*4);gl.depthMask(true);
+}
+
+// ── sound: plucked silk, composed as you run ──
+let ac,out,echo,mute=false,nextNote=0,beat=0,walk=4;
+const SC=[0,2,4,7,9],hz=n=>146.8*2**((SC[((n%5)+5)%5]+12*Math.floor(n/5))/12);
+function wake(){if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A;out=ac.createGain();out.gain.value=mute?0:.5;const cp=ac.createDynamicsCompressor();out.connect(cp).connect(ac.destination);
+ echo=ac.createDelay(1);echo.delayTime.value=.29;const fb=ac.createGain();fb.gain.value=.32;echo.connect(fb).connect(echo);fb.connect(out);nextNote=ac.currentTime+.1}
+ if(ac.state!="running")ac.resume().catch(()=>{})}
+function pluck(hz,t,v,len=.7,type="triangle",to){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),l=ac.createBiquadFilter();o.type=type;o.frequency.setValueAtTime(hz,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+len);l.type="lowpass";l.frequency.setValueAtTime(hz*7,t);l.frequency.exponentialRampToValueAtTime(hz*1.4,t+len);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(l).connect(g);g.connect(out);g.connect(echo);o.start(t);o.stop(t+len+.05)}
+function noise(t,v,len,fq){if(!ac)return;const n=ac.sampleRate*len|0,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**2;const s=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;q.type="bandpass";q.frequency.value=fq;g.gain.value=v;s.connect(q).connect(g).connect(out);s.start(t)}
+function music(){if(!ac||ac.state!="running")return;const sp=60/(92+f(7)*2.6)/2;if(nextNote<ac.currentTime)nextNote=ac.currentTime+.05;
+ while(nextNote<ac.currentTime+.15){const root=[0,0,-2,-1][(beat>>5)&3],deep=u(10)==4&&f(12)>.5?-5:0;
+  if(beat%8==0)pluck(hz(root-5),nextNote,.30,1.5,"sine");if(beat%8==5)pluck(hz(root-3),nextNote,.16,.8,"sine");
+  if(beat%2==0||Math.random()<.45){walk+=[-2,-1,-1,1,1,2][Math.random()*6|0];walk=Math.max(1,Math.min(11,walk));pluck(hz(root+walk+deep),nextNote,beat%4?.07:.11,.6)}
+  if(beat%4==2)noise(nextNote,.05,.05,5200);beat++;nextNote+=sp}}
+function sounds(e){if(!ac)return;const t=ac.currentTime;
+ if(e&EV.coin)pluck(hz(9+Math.min(u(13),14)),t,.2,.35,"sine");
+ if(e&EV.jump)pluck(190,t,.22,.25,"triangle",520);if(e&EV.land)noise(t,.25,.09,260);if(e&EV.duck)pluck(300,t,.16,.2,"triangle",120);
+ if(e&EV.turn){pluck(hz(2),t,.2,.4);pluck(hz(6),t+.09,.2,.5)}if(e&EV.leap)pluck(110,t,.25,.8,"triangle",660);
+ if(e&EV.hit){noise(t,1.1,.3,420);pluck(120,t,.4,.4,"sawtooth",45)}
+ if(e&EV.over)[7,5,3,0].forEach((n,i)=>pluck(hz(n),t+.25+i*.17,.25,1))}
+
+// ── input ──
+const keys=new Set;let nudge=0,jumpT=0,duckT=0,turn=0,dash=false;
+const MAP={ArrowLeft:"l",KeyA:"l",ArrowRight:"r",KeyD:"r",ArrowDown:"d",KeyS:"d",ShiftLeft:"x",ShiftRight:"x"};
+addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const c=e.code;
+ if(!running){if((c=="Enter"||c=="Space")&&!e.repeat&&document.activeElement!=$("go")&&document.activeElement!=$("mute")){e.preventDefault();play()}return}
+ if(MAP[c]){keys.add(MAP[c]);e.preventDefault()}
+ if(c=="ArrowUp"||c=="Space"||c=="KeyW"){if(!e.repeat)jumpT=.13;e.preventDefault()}
+ if(!e.repeat&&c=="KeyQ")turn=-1;if(!e.repeat&&c=="KeyE")turn=1;if(!e.repeat&&(c=="KeyP"||c=="Escape"))pause()});
+addEventListener("keyup",e=>MAP[e.code]&&keys.delete(MAP[e.code]));addEventListener("blur",()=>{keys.clear();dash=false});
+let pid=null,px,py,ax,ay,at,used;
+cv.addEventListener("pointerdown",e=>{if(pid!==null)return;pid=e.pointerId;try{cv.setPointerCapture(pid)}catch{}px=ax=e.clientX;py=ay=e.clientY;at=e.timeStamp;used=false});
+cv.addEventListener("pointermove",e=>{if(e.pointerId!==pid||!running)return;const x=e.clientX,y=e.clientY;
+ const dx=x-ax,dy=y-ay,dt=Math.max(1,e.timeStamp-at);
+ if(!used&&Math.abs(dy)>30&&Math.abs(dy)>1.25*Math.abs(dx)){if(dy<0)jumpT=.13;else duckT=.05;used=true}
+ else if(!used&&u(5)&&Math.abs(dx)>55&&dt<170&&Math.abs(dx)>1.6*Math.abs(dy)){turn=Math.sign(dx);used=true}
+ if(!used||Math.abs(x-px)>Math.abs(y-py))nudge+=(x-px)*.0135*(1+f(12)*1.3);
+ px=x;py=y;if(e.timeStamp-at>200){ax=x;ay=y;at=e.timeStamp;used=false}});
+const lift=e=>{if(e.pointerId===pid)pid=null};cv.addEventListener("pointerup",lift);cv.addEventListener("pointercancel",lift);
+for(const[i,d]of[["left",-1],["right",1]])$(i).addEventListener("pointerdown",e=>{e.preventDefault();turn=d});
+$("dash").addEventListener("pointerdown",e=>{e.preventDefault();dash=true;try{$("dash").setPointerCapture(e.pointerId)}catch{}});for(const k of["pointerup","pointercancel"])$("dash").addEventListener(k,()=>dash=false);
+addEventListener("contextmenu",e=>e.preventDefault());
+
+// ── the run ──
+let running=false,paused=false,best=0,endT=0;try{best=+localStorage.getItem("silk-best")||0}catch{}
+if(best)$("line").textContent=`Your best: ${best}`;
+function play(){wake();if(performance.now()<endT)return;if(!paused)start(1);paused=false;running=true;jumpT=duckT=nudge=turn=0;keys.clear();$("card").className="off";$("hud").className="";$("mute").style.display="block";$("go").blur();shown={}}
+function card(h,l,b){running=false;$("head").textContent=h;$("line").textContent=l;$("go").textContent=b;$("card").className="";$("hud").className="off"}
+function pause(){if(!running)return;paused=true;card("Paused","The spider holds on.","Carry on")}
+$("go").onclick=play;document.addEventListener("visibilitychange",()=>{if(document.hidden){pause();ac?.suspend()}else ac?.resume()});
+$("mute").onclick=()=>{mute=!mute;wake();if(out)out.gain.value=mute?0:.5;$("mute").textContent=mute?"Sound off":"Sound on";$("mute").blur()};
+let shown={};const put=(id,v)=>{if(shown[id]!==v){shown[id]=v;$(id).textContent=v}};
+function hud(){put("score",Math.floor(f(2)));put("coins",u(3));const s=u(13);put("combo",s>4?`${s} in a row`:"");
+ const L=u(4);if(shown.L!==L){shown.L=L;[...$("lives").children].forEach((e,i)=>e.className=i<L?"":"gone")}
+ const h=u(5),q=u(6)|0,key=h+"/"+q;if(shown.h!==key){shown.h=key;$("hud").className=h==2?"must":h==1?"may":"";$("ask").textContent=q?"Turning":h==2?"Blocked ahead. Turn!":"Turn?";$("left").classList.toggle("set",q==-1);$("right").classList.toggle("set",q==1)}
+ if(shown.d!==(dash||keys.has("x"))){shown.d=dash||keys.has("x");$("dash").classList.toggle("on",shown.d)}}
+let last=performance.now(),slow=0,n=0;
+function frame(now){requestAnimationFrame(frame);const raw=(now-last)/1000;last=now;if(document.hidden)return;let left=Math.min(raw,.1),ev=0;
+ if(!paused){
+  do{const dt=Math.min(left,.02);X.silk_step(G,dt,(keys.has("r")?1:0)-(keys.has("l")?1:0),nudge,(jumpT>0?1:0)|(keys.has("d")||duckT>0?2:0)|(dash||keys.has("x")?4:0),turn);views();nudge=0;turn=0;ev|=u(1);if(u(1)&EV.jump)jumpT=0;if(u(1)&EV.duck)duckT=0;left-=dt}while(left>.001);jumpT-=raw;duckT-=raw}
+ draw(now/1000);
+ $("flash").style.opacity=running?Math.max(0,f(8)*.55):0;
+ if(running){sounds(ev);music();hud();
+  if(ev&EV.over){const sc=Math.floor(f(2)),rec=sc>best;if(rec){best=sc;try{localStorage.setItem("silk-best",best)}catch{}}endT=performance.now()+700;
+   card(String(sc),(rec?"New best. ":`Best ${best}. `)+`You ran ${Math.floor(f(11))} and picked up ${u(3)} ${u(3)==1?"coin":"coins"}.`,"Run again")}}
+ // on a slow phone, trade pixels for smoothness
+ n++;slow+=raw>.024&&raw<.2?1:0;if(n==90){if(slow>50&&scale>.8){scale*=.8;fit()}n=slow=0}
+}
+start(0);window.__silk={X,G,u,f,play,draw};requestAnimationFrame(frame);
+})();</script></body></html>
