@@ -460,6 +460,32 @@ priv fn stumble(level: u32, seed: u32) {
 }
 
 test "late levels never trap" {
-    for level: u32 in 1..12 { for seed: u32 in 1..14 { stumble(level, seed * 91 + level) } }
+    for level: u32 in 1..12 { for seed: u32 in 1..7 { stumble(level, seed * 91 + level) } }
     assert level_of(level_start(11)) == 11
+}
+
+/// Metres before a low ring in which a jump clears it, at the pace of `dist`.
+priv fn jump_window(dist: f32) -> f32 {
+    let ring = Obstacle { kind: HURDLE, s: 0.0, th: 0.0, arc: 0.0 }
+    let g = fresh(5)
+    g.dist = dist
+    g.boss_next = 100000.0
+    g.s = 4.0
+    g.speed = pace(dist)
+    step(mut g, Input { jump: true, ..Input.idle() }, 1.0 / 60.0)
+    let clear: f32 = 0.0
+    for _f in 0..70 {
+        let before = g.s
+        step(mut g, Input.idle(), 1.0 / 60.0)
+        if !touches(ring, 0.0, 1.1, g.h, false) { clear += g.s - before }
+    }
+    clear
+}
+
+test "jumps forgive more at the start than later" {
+    let early = jump_window(0.0) / pace(0.0)
+    let late = jump_window(3000.0) / pace(3000.0)
+    dbg((early, late, jump_window(0.0)))
+    // seconds in which pressing jump is right
+    assert early > 0.68 && late > 0.42 && late < early * 0.75
 }

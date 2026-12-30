@@ -62,8 +62,7 @@ pub const WASP_GONE: f32 = 10.5
 pub const LOOP_BONUS: f32 = 250.0
 
 pub const TURN_TIME: f32 = 0.5
-pub const JUMP_V: f32 = 9.6
-pub const GRAVITY: f32 = 31.0
+pub const JUMP_HIGH: f32 = 1.7
 pub const DUCK_TIME: f32 = 0.55
 pub const TURN_RANGE: f32 = 18.0
 pub const BALL_AT: f32 = 8.0
@@ -327,6 +326,9 @@ priv fn hit(mut g: Game) {
         g.events = g.events | EV_OVER
     }
 }
+
+/// Upward speed that gives a jump its height and its time in the air.
+pub fn take_off(g: Game) -> f32 { 4.0 * JUMP_HIGH / air_time(g.dist) }
 
 /// Did `o` go by within a hair's breadth?
 pub fn close_call(o: Obstacle, th: f32, radius: f32, h: f32) -> bool {
@@ -783,12 +785,12 @@ pub fn step(mut g: Game, input: Input, real: f32) {
         g.h = std.f32.max(0.0, g.h - dt * 6.0)
     }
     if input.jump && g.h <= 0.02 && !leaping {
-        g.vy = if g.skin == JUMPER { JUMP_V * 1.17 } else { JUMP_V }
+        g.vy = if g.skin == JUMPER { take_off(g) * 1.17 } else { take_off(g) }
         g.duck = 0.0
         g.events = g.events | EV_JUMP
     } else if input.jump && g.wings > 0.0 && g.air_jumps == 0 && g.h > 0.25 {
         g.air_jumps = 1
-        g.vy = JUMP_V
+        g.vy = take_off(g)
         g.duck = 0.0
         g.events = g.events | EV_JUMP
         burst(mut g, 8, v3(0.0, g.h, 0.2), 3.0, 2.0)
@@ -800,7 +802,8 @@ pub fn step(mut g: Game, input: Input, real: f32) {
         if g.h > 0.0 { g.vy = std.f32.min(g.vy, -14.0) }
     }
     if g.h > 0.0 || g.vy > 0.0 {
-        g.vy -= GRAVITY * dt
+        let air = air_time(g.dist)
+        g.vy -= 8.0 * JUMP_HIGH / (air * air) * dt
         g.h += g.vy * dt
         if g.h <= 0.0 {
             g.h = 0.0
@@ -868,7 +871,7 @@ pub fn step(mut g: Game, input: Input, real: f32) {
         }
         if was < 62.0 && now >= 62.0 && g.swing == HANGING_ON { g.events = g.events | EV_LETGO }
         if was < GAP_OUT && now >= GAP_OUT {
-            if g.swing == RELEASED { g.vy = 5.0 }
+            if g.swing == RELEASED { g.vy = take_off(g) * 0.55 }
             g.swing = 0
             g.events = g.events | EV_LAND
         }

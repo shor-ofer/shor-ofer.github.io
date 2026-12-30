@@ -32,9 +32,10 @@ button{font:inherit;color:var(--cream);background:none;border:0;padding:0;cursor
 button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #power{display:flex;flex-direction:column;gap:8px;align-items:flex-start}#power div{position:relative;font-size:17px;line-height:1;padding:7px 12px 11px;border-radius:12px;background:#10231fb0;text-shadow:none}#power i{position:absolute;left:10px;right:10px;bottom:5px;height:3px;border-radius:2px;background:currentColor;transform-origin:left}
 #slow{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(transparent 45%,#8d8bff90)}
-#toast.small{font-size:30px;color:var(--cream)}
-#toast{position:absolute;top:27%;left:0;right:0;text-align:center;font-size:46px;color:var(--gold);opacity:0}
-#toast.go{animation:pop 1.6s ease-out}@keyframes pop{0%{opacity:0;transform:scale(.5)}15%{opacity:1;transform:scale(1.12)}25%,70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-30px)}}
+#toast.small{font-size:25px;color:var(--cream)}
+#toast{position:absolute;top:calc(126px + env(safe-area-inset-top));left:0;right:0;text-align:center;font-size:46px;color:var(--gold);opacity:0}
+#toast.go{animation:pop 1.6s ease-out}@keyframes pop{0%{opacity:0;transform:scale(.7)}6%{opacity:1;transform:scale(1.06)}10%,92%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-16px)}}
+#toast{padding:0 14px;line-height:1.15}#toast.small span{display:inline-block;max-width:21em;background:#0c1f1bd0;border-radius:16px;padding:9px 16px;text-shadow:none;text-wrap:balance}
 .turn{position:absolute;top:40%;width:84px;height:84px;border-radius:50%;background:#10231fb8;display:none;place-items:center}
 .turn svg{width:46px;height:46px;fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
 #left{left:calc(14px + env(safe-area-inset-left))}#right{right:calc(14px + env(safe-area-inset-right))}
@@ -349,14 +350,19 @@ addEventListener("contextmenu",e=>e.preventDefault());
 let running=false,paused=false,best=0,endT=0,banked=0,renew=false;
 const bank=()=>{const n=u(3)-banked;if(n>0){purse.coins+=n;banked+=n;keep()}$("total").textContent=purse.coins};$("total").textContent=purse.coins;try{best=+localStorage.getItem("silk-best")||0}catch{}
 if(best)$("line").textContent=`Your best: ${best}`;
-function play(){wake();place=paused?place:0;if(performance.now()<endT)return;if(!paused){if(renew){renew=false;jobsRenew()}banked=0;if(daily){dayStart();start(1,daySeed(day.date));dist0=0}else{start(1);X.silk_from(G,from);dist0=f(11);if(from>1)setTimeout(()=>{if(running)toast("Level "+level()+": "+nameOf(level()),1)},300)}jobsStart();rest=null;slowmo=0}paused=false;running=true;jumpT=duckT=shootT=nudge=turn=0;keys.clear();$("card").className="off";$("hud").className="";$("mute").style.display="block";$("go").blur();shown={}}
-function card(h,l,b){levels();running=false;if(buzz)hum(0);$("slow").style.opacity=0;$("head").textContent=h;$("line").textContent=l;$("go").textContent=b;$("spiders").hidden=$("daily").hidden=paused;$("copy").hidden=!daily||paused;$("copy").textContent="Copy result";$("card").className="";$("hud").className="off"}
+function play(){wake();place=paused?place:0;if(performance.now()<endT)return;if(!paused){if(renew){renew=false;jobsRenew()}banked=0;if(daily){dayStart();start(1,daySeed(day.date));dist0=0}else{start(1);X.silk_from(G,from);dist0=f(11);const fresh=from<2&&top<3;toast(!fresh?"Level "+from+": "+nameOf(from):touch?"Drag to circle the rope. Swipe up to jump":"Arrows circle the rope. Space jumps",1,0,fresh?5.5:3.5);if(fresh)toast(touch?"Tap to shoot silk. Swipe down to duck":"F shoots silk. Down arrow ducks",1,0,5)}jobsStart();rest=null;slowmo=0}paused=false;running=true;jumpT=duckT=shootT=nudge=turn=0;keys.clear();$("card").className="off";$("hud").className="";$("mute").style.display="block";$("go").blur();shown={}}
+function card(h,l,b){levels();hush(1);running=false;if(buzz)hum(0);$("slow").style.opacity=0;$("head").textContent=h;$("line").textContent=l;$("go").textContent=b;$("spiders").hidden=$("daily").hidden=paused;$("copy").hidden=!daily||paused;$("copy").textContent="Copy result";$("card").className="";$("hud").className="off"}
 function pause(){if(!running)return;bank();saveJobs();swap();paused=true;card("Paused","The spider holds on.","Carry on")}
 $("go").onclick=()=>{if(!paused)daily=false;play()};document.addEventListener("visibilitychange",()=>{if(document.hidden){pause();ac?.suspend()}else ac?.resume()});
 $("mute").onclick=()=>{mute=!mute;wake();if(out)out.gain.setTargetAtTime(mute?0:.5,ac.currentTime,.03);$("mute").textContent=mute?"Sound off":"Sound on";$("mute").blur()};
 const POWER=[,["Coin magnet","#ff8a80",11],["Silk shield","#7ff2d2",1],["Slow time","#b9baff",6],["Double jump","#ffd884",14]];
 let place=0,chips=[];
-function toast(x,small){const e=$("toast");e.textContent=x;e.className="";e.offsetWidth;e.className="go"+(small?" small":"")}
+// Messages wait their turn and stay long enough to read. `now`: it is about this very moment, so it goes first.
+let talk=[],talking=0;
+const readTime=x=>Math.max(2.4,1.5+x.length*.085);
+function toast(x,small,now,secs){const m={x,small,now,secs:secs||(small?readTime(x):1.8)};if(now||!talking)say(m);else{if(talk.length>2)talk.shift();talk.push(m)}}
+function say(m){clearTimeout(talking);const e=$("toast");e.innerHTML="";const b=document.createElement("span");b.textContent=m.x;e.append(b);e.className="";e.offsetWidth;e.style.animationDuration=m.secs+"s";e.className="go"+(m.small?" small":"");talking=setTimeout(()=>{talking=0;e.className="";if(running&&talk.length)say(talk.shift())},m.secs*1000)}
+function hush(all){if(all)talk=[];clearTimeout(talking);talking=0;$("toast").className="";if(!all&&talk.length)say(talk.shift())}
 for(let k=1;k<5;k++){const e=document.createElement("div"),b=document.createElement("i");e.textContent=POWER[k][0];e.style.color=POWER[k][1];e.hidden=true;e.append(b);$("power").append(e);chips[k]=[e,b]}
 let pips=0;
 function powers(){const most=u(27)==3?5:3,have=Math.floor(f(26)+.001),key=most*10+have;if(pips!==key){pips=key;$("pips").innerHTML=Array.from({length:most},(_,i)=>`<i class="${i<have?"on":""}"></i>`).join("")}for(let k=1;k<5;k++){const v=f(18+k),[e,b]=chips[k];if(e.hidden!==(v<=0))e.hidden=v<=0;if(v>0)b.style.transform=`scaleX(${Math.min(1,v/POWER[k][2]).toFixed(3)})`}$("slow").style.opacity=f(21)>.3?1:0}
@@ -391,7 +397,7 @@ function jobsStart(){lastCoins=0;hitAt=lastDist=dist0;for(const m of work.on)if(
 function jobsTick(e){if(e&(EV.hit|EV.brk))hitAt=f(11);const d={coins:u(3)-lastCoins,clean:f(11)-hitAt,danger:u(31)==2?f(11)-lastDist:0};lastCoins=u(3);lastDist=f(11);
  for(const m of work.on){const j=JOBS[m[0]],g=goal(m);if(m[2]>=g)continue;const v=j[4](e,d);
   m[2]=j[3]=="run"?Math.max(m[2],v):m[2]+(typeof v=="number"&&/^(Collect|Run)/.test(j[0])?v:v?1:0);
-  if(m[2]>=g){m[2]=g;purse.coins+=pay(m);keep();saveJobs();const n=pay(m);setTimeout(()=>{toast(`Mission done! +${n} coins`,1);if(ac)[7,9,12,14].forEach((k,i)=>pluck(hz(k),ac.currentTime+i*.07,.18,.7,"sine"))},1300)}}}
+  if(m[2]>=g){m[2]=g;purse.coins+=pay(m);keep();saveJobs();const n=pay(m);setTimeout(()=>{if(running)toast(`Mission done! +${n} coins`,1);if(ac)[7,9,12,14].forEach((k,i)=>pluck(hz(k),ac.currentTime+i*.07,.18,.7,"sine"))},300)}}}
 // finished ones are shown once more on the score card, then make room
 function jobsRenew(){let used=new Set(work.on.filter(m=>m[2]<goal(m)).map(m=>m[0]));
  work.on=work.on.map(m=>{if(m[2]<goal(m))return m;let k;do k=work.next++;while(used.has(k%JOBS.length));used.add(k%JOBS.length);return[k%JOBS.length,Math.floor(k/JOBS.length),0]});saveJobs()}
@@ -448,8 +454,8 @@ function tick(now){const raw=(now-last)/1000;last=now;if(document.hidden)return;
   do{const dt=Math.min(left,.02);X.silk_step(G,dt,(keys.has("r")?1:0)-(keys.has("l")?1:0)||(tilt?lean:0),nudge,(jumpT>0?1:0)|(keys.has("d")||duckT>0?2:0)|(dash||keys.has("x")?4:0)|(shootT>0?8:0),turn);views();nudge=0;turn=0;ev|=u(1);if(u(1)&EV.jump)jumpT=0;if(u(1)&EV.duck)duckT=0;if(u(1)&(EV.shot|EV.wrap|EV.kill))shootT=0;if(u(1)&(EV.swing|EV.perfect))jumpT=0;left-=dt}while(left>.001);jumpT-=raw;duckT-=raw;shootT-=raw}
  flash=Math.max(0,flash-raw*3.2);draw(now/1000);
  $("flash").style.opacity=running?Math.max(0,f(8)*.55):0;
- if(running){dayTick();if(ev&EV.near&&!calm&&u(24)>2)slowmo=.2;if(ev&EV.looped)toast("Loop! +"+250);if(ev&EV.aim)toast("She attacks! Tap or swing away",1);if(ev&EV.gap)toast(touch?"Broken rope! Swipe up to swing":"Broken rope! Jump to swing",1);if(ev&EV.letgo)toast("Let go!");if(ev&EV.perfect)toast("Perfect! +150");if(ev&EV.boss)toast(touch?"The crow! Tap to shoot":"The crow! Press F to shoot",1);if(ev&EV.bossDead)toast("Crow beaten! +1000");if(ev&EV.bossGone)toast("The crow flew off",1);if(ev&EV.wrap)toast("Hit her!",1);if(ev&EV.kill)toast("Bee killed! +500");if(ev&EV.power)toast(POWER[u(25)][0],1);if(ev&EV.brk)toast("Shield broke",1);if(ev&EV.heal&&!(ev&EV.kill))toast("+1 life",1);
-  if(ev&EV.level){const l=level();toast("Level "+l+"!");setTimeout(()=>{if(running)toast(nameOf(l)+(NEWS[l]?". "+NEWS[l]:""),1)},1700);if(l>top){top=l;try{localStorage.setItem("silk-level",top)}catch{}}}
+ if(running){dayTick();if(ev&EV.swing)hush();if(ev&EV.near&&!calm&&u(24)>2)slowmo=.2;if(ev&EV.looped)toast("Loop! +"+250);if(ev&EV.aim)toast("She attacks! Tap or swing away",1,1,1.6);if(ev&EV.gap)toast(touch?"Broken rope! Swipe up to swing":"Broken rope! Jump to swing",1,1,6);if(ev&EV.letgo)toast(touch?"Let go! Swipe up":"Let go! Jump",0,1,1.4);if(ev&EV.perfect)toast("Perfect! +150",0,1,1.8);if(ev&EV.boss)toast(touch?"The crow! Tap to shoot, dodge her feathers":"The crow! Press F to shoot, dodge her feathers",1,1,4.5);if(ev&EV.bossDead)toast("Crow beaten! +1000",0,1,2.6);if(ev&EV.bossGone)toast("The crow flew off",1);if(ev&EV.wrap)toast("Hit her!",1,1,1.1);if(ev&EV.kill)toast("Bee killed! +500",0,1,2.2);if(ev&EV.power)toast(POWER[u(25)][0],1);if(ev&EV.brk)toast("Shield broke",1);if(ev&EV.heal&&!(ev&EV.kill))toast("+1 life",1);
+  if(ev&EV.level){const l=level();talk=[];toast("Level "+l+"!",0,1,1.8);toast(nameOf(l)+(NEWS[l]?". "+NEWS[l]:""),1,0,5);if(l>top){top=l;try{localStorage.setItem("silk-level",top)}catch{}}}
   if(world()%6==1&&!calm&&(strike-=raw)<0){strike=4+Math.random()*7;flash=1;if(ac)noise(ac.currentTime+.25,.7,1.6,130)}hum(1);jobsTick(ev);sounds(ev);feel(ev);music();hud();
   if(ev&EV.over){const sc=Math.floor(f(2)),rec=sc>best;if(rec){best=sc;try{localStorage.setItem("silk-best",best)}catch{}}endT=performance.now()+700;bank();saveJobs();renew=true;help=false;swap();$("daily").textContent=daily?"Daily again":"Daily run";
    const dr=daily&&dayOver(sc);

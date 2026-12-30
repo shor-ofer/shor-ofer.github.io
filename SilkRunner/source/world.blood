@@ -71,6 +71,9 @@ pub fn ramp(dist: f32, full: f32) -> f32 {
 }
 /// Running speed, in metres a second.
 pub fn pace(dist: f32) -> f32 { 7.4 + 16.0 * ramp(dist, 3800.0) }
+/// Seconds in the air for one jump: long and forgiving at first, short and exact later.
+pub fn air_time(dist: f32) -> f32 { mix(0.95, 0.64, ramp(dist, 3000.0)) }
+
 /// How often a place that could hold an obstacle does.
 pub fn trouble(dist: f32) -> f32 { 0.28 + 0.68 * ramp(dist, 3000.0) }
 /// How often a crossing has its way ahead blocked.
