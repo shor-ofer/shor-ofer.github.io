@@ -242,9 +242,9 @@ function draw(t){
   if(Math.abs(lag)<.0005&&Math.abs(lagV)<.001)lag=lagV=0}
  const turn=lag+side*(asp<.8?.98:1.12)*(Math.floor(at/108)%2?-1:1)*(calm?.5:1),ts=Math.sin(turn),tc=Math.cos(turn);
  const low=u(10)==9&&l>34&&l<74?Math.sin(Math.PI*(l-34)/40)**2:0;
- const k=calm?0:f(8)*.22,away=(asp<.8?6.2:5.5)+side*(asp<.8?5.6:4.6),up=3.15+side*(.5+low*1.7);
+ const k=calm?0:f(8)*.22,away=(asp<.8?6.6:5.9)+side*(asp<.8?5.6:4.6),up=3.75+side*(.5+low*1.7);
  const ey=[Math.sin(t*61)*k+away*ts,up+Math.sin(t*47)*k,away*tc];
- const pi=-.235+side*.165,c=Math.cos(pi),s=Math.sin(pi); // looks slightly down
+ const pi=-.262+side*.19,c=Math.cos(pi),s=Math.sin(pi); // looks slightly down
  const VP=mul(Pm,mul([1,0,0,0,0,c,-s,0,0,s,c,0,0,0,0,1],mul([tc,0,ts,0,0,1,0,0,-ts,0,tc,0,0,0,0,1],[1,0,0,0,0,1,0,0,0,0,1,0,-ey[0],-ey[1],-ey[2],1])));
  const inv=mul([tc,0,-ts,0,0,1,0,0,ts,0,tc,0,0,0,0,1],[asp/F,0,0,0, 0,c/F,s/F,0, 0,0,0,0, 0,s,-c,1]); // clip to view ray in spider space
  const uW=[w[0],w[1],w[2],w[3],w[4],w[5],-w[6],-w[7],-w[8]];
@@ -366,10 +366,10 @@ const JOBS=[ // text, goal, coins, "run" = within one run, what to count
  ["Pick up # power-ups",4,70,"all",e=>e&EV.power],
  ["Reach a x# multiplier",5,80,"run",()=>u(24)],
  ["Collect # coins in one run",150,90,"run",()=>u(3)],
- ["Wrap the wasp # times",2,90,"all",e=>e&(EV.wrap|EV.kill)],
+ ["Shoot the bee # times",4,90,"all",e=>e&(EV.wrap|EV.kill)],
  ["Score # in one run",6000,100,"run",()=>f(2)],
  ["Reach the first snow, # metres",990,150,"run",()=>f(11)],
- ["Kill # wasps",1,150,"all",e=>e&EV.kill],
+ ["Kill # bees",1,150,"all",e=>e&EV.kill],
  ["Break # obstacles in one run",8,120,"sum",e=>e&EV.smash],
  ["Beat the crow # times",1,200,"all",e=>e&EV.bossDead],
  ["Run # metres on dangerous ropes",400,120,"all",(e,d)=>d.danger]];
@@ -420,7 +420,8 @@ $("prev").onclick=()=>{look=(look+4)%5;shop()};$("next").onclick=()=>{look=(look
 $("buy").onclick=()=>{const q=SPIDERS[look];if(!purse.own.includes(look)){if(purse.coins<q.cost)return;purse.coins-=q.cost;purse.own.push(look);if(ac)[4,7,9,12].forEach((n,i)=>pluck(hz(n),ac.currentTime+i*.06,.2,.7,"sine"))}
  purse.wear=look;keep();$("total").textContent=purse.coins;shop()};
 let shown={};const put=(id,v)=>{if(shown[id]!==v){shown[id]=v;$(id).textContent=v}};
-function hud(){put("score",Math.floor(f(2)));put("coins",u(3));const s=u(13);const bh=f(29),bk=bh>0?Math.round(bh/f(30)*100):0;if(shown.b!==bk){shown.b=bk;$("foe").style.display=bk?"block":"none";$("foe").lastChild.style.setProperty("--w",bk+"%")}
+function hud(){put("score",Math.floor(f(2)));put("coins",u(3));const s=u(13);const bee=X.silk_wasp(G),bh=f(29),bk=bh>0?Math.round(bh/f(30)*100):bee?Math.round(bee/3*100):0,bt=bh>0?"The crow":touch?"The bee: tap to shoot!":"The bee: press F to shoot!";
+ if(shown.b!==bk+bt){shown.b=bk+bt;$("foe").style.display=bk?"block":"none";$("foe").firstChild.textContent=bt;$("foe").lastChild.style.setProperty("--w",bk+"%")}
  const dz=u(31)==2;put("combo",dz?`Danger x${u(24)*2}`:u(24)>1?`x${u(24)} close calls`:s>4?`${s} in a row`:"");powers();
  const L=u(4);if(shown.L!==L){shown.L=L;[...$("lives").children].forEach((e,i)=>e.className=i<L?"":"gone")}
  const h=u(5),q=u(6)|0,key=h+"/"+q+"/"+u(32)+u(33);if(shown.h!==key){shown.h=key;const P=["","Coins","Danger x2"];$("left").lastChild.textContent=P[u(32)%3];$("right").lastChild.textContent=P[u(33)%3];$("hud").className=h==2?"must":h==1?"may":"";$("ask").textContent=q?"Turning":h==2?"Blocked ahead. Turn!":"Turn?";$("left").classList.toggle("set",q==-1);$("right").classList.toggle("set",q==1)}
@@ -432,7 +433,7 @@ function tick(now){const raw=(now-last)/1000;last=now;if(document.hidden)return;
   do{const dt=Math.min(left,.02);X.silk_step(G,dt,(keys.has("r")?1:0)-(keys.has("l")?1:0)||(tilt?lean:0),nudge,(jumpT>0?1:0)|(keys.has("d")||duckT>0?2:0)|(dash||keys.has("x")?4:0)|(shootT>0?8:0),turn);views();nudge=0;turn=0;ev|=u(1);if(u(1)&EV.jump)jumpT=0;if(u(1)&EV.duck)duckT=0;if(u(1)&(EV.shot|EV.wrap|EV.kill))shootT=0;if(u(1)&(EV.swing|EV.perfect))jumpT=0;left-=dt}while(left>.001);jumpT-=raw;duckT-=raw;shootT-=raw}
  flash=Math.max(0,flash-raw*3.2);draw(now/1000);
  $("flash").style.opacity=running?Math.max(0,f(8)*.55):0;
- if(running){dayTick();if(ev&EV.near&&!calm&&u(24)>2)slowmo=.2;if(ev&EV.looped)toast("Loop! +"+250);if(ev&EV.aim)toast("Wasp! Dodge or shoot",1);if(ev&EV.gap)toast(touch?"Broken rope! Swipe up to swing":"Broken rope! Jump to swing",1);if(ev&EV.letgo)toast("Let go!");if(ev&EV.perfect)toast("Perfect! +150");if(ev&EV.boss)toast(touch?"The crow! Tap to shoot":"The crow! Press F to shoot",1);if(ev&EV.bossDead)toast("Crow beaten! +1000");if(ev&EV.bossGone)toast("The crow flew off",1);if(ev&EV.wrap)toast("Wrapped! One more shot kills it",1);if(ev&EV.kill)toast("Wasp killed! +500");if(ev&EV.power)toast(POWER[u(25)][0],1);if(ev&EV.brk)toast("Shield broke",1);if(ev&EV.heal&&!(ev&EV.kill))toast("+1 life",1);
+ if(running){dayTick();if(ev&EV.near&&!calm&&u(24)>2)slowmo=.2;if(ev&EV.looped)toast("Loop! +"+250);if(ev&EV.aim)toast("She attacks! Tap or swing away",1);if(ev&EV.gap)toast(touch?"Broken rope! Swipe up to swing":"Broken rope! Jump to swing",1);if(ev&EV.letgo)toast("Let go!");if(ev&EV.perfect)toast("Perfect! +150");if(ev&EV.boss)toast(touch?"The crow! Tap to shoot":"The crow! Press F to shoot",1);if(ev&EV.bossDead)toast("Crow beaten! +1000");if(ev&EV.bossGone)toast("The crow flew off",1);if(ev&EV.wrap)toast("Hit her!",1);if(ev&EV.kill)toast("Bee killed! +500");if(ev&EV.power)toast(POWER[u(25)][0],1);if(ev&EV.brk)toast("Shield broke",1);if(ev&EV.heal&&!(ev&EV.kill))toast("+1 life",1);
   if(place!==world()){place=world();if(place)toast(WORLDS[place%4][0],1)}
   if(world()%4==1&&!calm&&(strike-=raw)<0){strike=4+Math.random()*7;flash=1;if(ac)noise(ac.currentTime+.25,.7,1.6,130)}hum(1);jobsTick(ev);sounds(ev);feel(ev);music();hud();
   if(ev&EV.over){const sc=Math.floor(f(2)),rec=sc>best;if(rec){best=sc;try{localStorage.setItem("silk-best",best)}catch{}}endT=performance.now()+700;bank();saveJobs();renew=true;help=false;swap();$("daily").textContent=daily?"Daily again":"Daily run";

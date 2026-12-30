@@ -62,6 +62,20 @@ pub const WINGS: u32 = 4
 @derive(Copy) pub struct CoinRow { pub n: u32, pub s: f32, pub th: f32, pub drift: f32, pub arch: bool }
 @derive(Copy) pub struct Junction { pub exists: bool, pub blocked: bool, pub phi: f32 }
 
+// ── how hard it is, by distance run ──
+
+/// 0 at the start, 1 at `full` metres; quicker at first, then flattening out.
+pub fn ramp(dist: f32, full: f32) -> f32 {
+    let x = clampf(dist / full, 0.0, 1.0)
+    x * (1.5 - 0.5 * x)
+}
+/// Running speed, in metres a second.
+pub fn pace(dist: f32) -> f32 { 7.4 + 16.0 * ramp(dist, 3800.0) }
+/// How often a place that could hold an obstacle does.
+pub fn trouble(dist: f32) -> f32 { 0.28 + 0.68 * ramp(dist, 3000.0) }
+/// How often a crossing has its way ahead blocked.
+pub fn blocking(dist: f32) -> f32 { 0.25 + 0.45 * ramp(dist, 2500.0) }
+
 pub fn section_of(s: f32) -> i32 { std.f32.floor(s / SECTION).to_i32() }
 pub fn local(s: f32) -> f32 { s - std.f32.floor(s / SECTION) * SECTION }
 
@@ -72,10 +86,15 @@ pub fn kind_at(p: Path, s: f32) -> u32 {
         if k == 0 { return ROPE }
         if k == 1 { return LOOP }
         if k == 2 { return GAP }
-        if k == 3 { return ICE }
-        if k == 4 { return CABLE }
+        if k == 3 { return HONEY }
+        if k == 4 { return ICE }
     }
-    hash(p.seed, k.to_u32(), 11) % KINDS
+    let kind = hash(p.seed, k.to_u32(), 11) % KINDS
+    // the nasty ones wait until you have found your feet
+    if p.base + s - local(s) < 800.0 && (kind == CABLE || kind == SNAKE || kind == SLIDE || kind == LAVA) {
+        return hash(p.seed, k.to_u32(), 12) % 5
+    }
+    kind
 }
 
 pub fn mood_at(p: Path, s: f32) -> u32 { if s < 3.0 * SECTION { p.mood } else { CALM } }
@@ -247,7 +266,7 @@ pub fn junction(p: Path, k: i32) -> Junction {
     if p.base < 1.0 && k < 4 { return Junction { exists: false, blocked: false, phi: 0.0 } }
     Junction {
         exists: first || rnd(p.seed, u, 31) < 0.88
-        blocked: !first && rnd(p.seed, u, 32) < 0.6
+        blocked: !first && rnd(p.seed, u, 32) < blocking(p.base + k.to_f32() * SECTION)
         phi: if first { PI * 0.5 } else { rnd(p.seed, u, 33) * TAU }
     }
 }
@@ -269,17 +288,22 @@ pub fn obstacle(p: Path, slot: i32, time: f32) -> Obstacle {
     let u = slot.to_u32()
     let dist = p.base + s
     let mood = mood_at(p, s)
-    let odds = 0.62 + std.f32.min(dist / 2500.0, 0.34) + (if mood == DANGER { 0.3 } else if mood == RICH { -0.3 } else { 0.0 })
+    let odds = trouble(dist) + (if mood == DANGER { 0.3 } else if mood == RICH { -0.3 } else { 0.0 })
     if rnd(p.seed, u, 51) > odds { return none }
     let r = rnd(p.seed, u, 52)
-    let kind: u32 = if dist < 110.0 {
+    // one new kind at a time
+    let kind: u32 = if dist < 160.0 {
+        if r < 0.65 { THORN } else { HURDLE }
+    } else if dist < 420.0 {
         if r < 0.4 { THORN } else if r < 0.75 { HURDLE } else { HANGING }
+    } else if dist < 750.0 {
+        if r < 0.3 { THORN } else if r < 0.55 { HURDLE } else if r < 0.78 { HANGING } else { BEETLE }
     } else {
         if r < 0.22 { THORN } else if r < 0.43 { HURDLE } else if r < 0.63 { HANGING }
         else if r < 0.81 { BEETLE } else { WALL }
     }
     let th = rnd(p.seed, u, 53) * TAU
-    if k == ROPE && dist > 200.0 && rnd(p.seed, u, 54) < 0.3 { return Obstacle { kind: TORN, s: s, th: 0.0, arc: 0.0 } }
+    if k == ROPE && dist > 700.0 && rnd(p.seed, u, 54) < 0.3 { return Obstacle { kind: TORN, s: s, th: 0.0, arc: 0.0 } }
     if k == SLIDE { return Obstacle { kind: HOLE, s: s, th: th, arc: 0.36 } }
     if k == CABLE && rnd(p.seed, u, 54) < 0.75 {
         // a ring of current that slides back and forth along the wire
@@ -304,7 +328,7 @@ pub fn pickup(p: Path, slot: i32) -> Pickup {
         // the first ones teach: a magnet before the loop, wings on the wire
         if k == 0 && j == 9 { return Pickup { kind: MAGNET, s: s, th: 0.0 } }
         if k == 3 && j == 3 { return Pickup { kind: SHIELD, s: s, th: 0.0 } }
-        if k == 4 && j == 3 { return Pickup { kind: WINGS, s: s, th: 0.0 } }
+        if k == 4 && j == 3 { return Pickup { kind: SLOW, s: s, th: 0.0 } }
         return none
     }
     let u = k.to_u32()

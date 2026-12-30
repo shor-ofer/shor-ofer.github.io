@@ -27,6 +27,7 @@ pub const EV_SMASH: u32 = 1048576
 pub const EV_WRAP: u32 = 2097152
 pub const EV_KILL: u32 = 4194304
 pub const WASP_FALL: f32 = 1.3      // how long a dead wasp takes to drop out of sight
+pub const WASP_LIFE: u32 = 3
 pub const KILL_COINS: u32 = 15
 pub const CLEARED: u32 = 30         // the bit for an obstacle that silk has broken
 
@@ -168,7 +169,7 @@ pub struct Game {
     pub boom_t: f32    // something flying to pieces
     pub boom_s: f32
     pub boom_th: f32
-    pub wasp_hits: u32 // silk it has taken; the second one kills
+    pub wasp_hits: u32 // silk it has taken; WASP_LIFE of them kill
     pub wasp_away: f32 // seconds before it dares, or another one comes
     pub wasp_dead: f32 // falling
     pub wasp_t: f32    // seconds to its next strike; negative while striking
@@ -194,7 +195,7 @@ pub fn reset(mut g: Game, seed: u32, phase: u32) {
     g.lives = 3
     g.hint = 0
     g.queued = 0
-    g.speed = 12.0
+    g.speed = pace(0.0)
     g.shake = 0.0
     g.hurt = 0.0
     g.dist = 0.0
@@ -211,7 +212,7 @@ pub fn reset(mut g: Game, seed: u32, phase: u32) {
     g.boss_t = 0.0
     g.boss_left = 0.0
     g.boss_dead = 0.0
-    g.boss_next = 750.0
+    g.boss_next = 950.0
     g.boss_n = 0
     g.next_dart = 0
     g.ghost_on = 0
@@ -448,7 +449,7 @@ priv fn chase(mut g: Game, dash: bool, dt: f32) {
         g.wasp_t = std.f32.max(was - dt, AIM_TIME + 0.4)
     } else { g.wasp_t -= dt }
     if was > AIM_TIME && g.wasp_t <= AIM_TIME { g.events = g.events | EV_AIM }
-    if g.wasp_t < -STRIKE_TIME { g.wasp_t = (if g.lives <= 1 { 4.0 } else { 5.5 }) + 3.0 * random(mut g) }
+    if g.wasp_t < -STRIKE_TIME { g.wasp_t = (if g.lives <= 1 { 3.6 } else { 4.6 }) + 4.0 * (1.0 - ramp(g.dist, 2000.0)) + 3.0 * random(mut g) }
     if g.wasp_t <= 0.0 {
         g.wasp_v = 0.0
         let old = g.wasp_d
@@ -490,23 +491,28 @@ priv fn blow(mut g: Game, s: f32, th: f32) {
     g.boom_th = th
 }
 
-/// Silk: a shot flies ahead and breaks the first thing it meets. While the wasp takes aim, it goes
-/// to the wasp instead.
+/// Is the wasp close enough to see, and to shoot?
+pub fn wasp_near(g: Game) -> bool {
+    g.phase == RUNNING && g.lives < 3 && g.wasp_dead <= 0.0 && g.wasp_away <= 0.0 && g.boss_hp <= 0.0 && g.wasp_d < 6.5
+}
+
+/// Silk: a shot flies ahead and breaks the first thing it meets, unless the wasp is there.
 priv fn spin_silk(mut g: Game, shoot: bool, dt: f32) {
     let most: f32 = if g.skin == WEAVER { 5.0 } else { 3.0 }
     g.silk = std.f32.min(most, g.silk + (if g.boss_hp > 0.0 { 2.2 } else { 1.0 }) * dt / (if g.skin == WEAVER { 2.2 } else { 4.0 }))
     g.boom_t = std.f32.max(0.0, g.boom_t - dt)
     if shoot && g.silk >= 1.0 && g.shot_t <= 0.0 && g.phase == RUNNING {
         g.silk -= 1.0
-        if g.lives < 3 && g.wasp_t < AIM_TIME && g.wasp_d < 7.0 && g.wasp_dead <= 0.0 {
+        if wasp_near(g) {
+            // whenever it is there to be seen, silk goes to the wasp; mid-aim it hurts twice as much
             blow(mut g, g.s - g.wasp_d, g.wasp_th)
-            g.wasp_hits += 1
-            g.wasp_t = 3.0
-            if g.wasp_hits < 2 {
-                // tangled up, it drops back to free itself
-                g.wasp_away = 9.0
-                g.heal_t += 6.0
-                g.score += 200.0 * gain(g)
+            g.wasp_hits += if g.wasp_t < AIM_TIME { 2 } else { 1 }
+            g.wasp_t = std.f32.max(g.wasp_t, 2.6)
+            if g.wasp_hits < WASP_LIFE {
+                // knocked back, but it returns at once
+                g.wasp_away = 1.1
+                g.heal_t += 3.0
+                g.score += 100.0 * gain(g)
                 g.events = g.events | EV_WRAP
             } else {
                 // that was the end of it: a life back, some coins, and peace for a long while
@@ -704,7 +710,7 @@ pub fn step(mut g: Game, input: Input, real: f32) {
         return
     }
 
-    let cruise = 12.0 + std.f32.min(g.dist / 150.0, 11.0)
+    let cruise = pace(g.dist)
     if input.dash { cruise *= 1.3 }
     let l = local(g.s)
     let gap = kind_at(g.path, g.s) == GAP
@@ -848,7 +854,8 @@ pub fn step(mut g: Game, input: Input, real: f32) {
         if was < GAP_IN && now >= GAP_IN && g.swing == 0 {
             // no thread: down you go, until your own dragline catches you
             g.swing = HAULED
-            hit(mut g)
+            // the very first one is a lesson, not a punishment
+            if g.path.base >= 1.0 || section_of(g.s) != 2 { hit(mut g) }
         }
         if was < 62.0 && now >= 62.0 && g.swing == HANGING_ON { g.events = g.events | EV_LETGO }
         if was < GAP_OUT && now >= GAP_OUT {

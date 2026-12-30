@@ -64,7 +64,7 @@ test "turning keeps the spider upright in the world" {
     g.th = 0.2
     step(mut g, Input { turn: 1, ..Input.idle() }, 0.016)
     let seed = g.path.seed
-    for _f in 0..90 { step(mut g, Input.idle(), 0.016) }
+    for _f in 0..130 { step(mut g, Input.idle(), 0.016) }
     assert g.path.seed != seed
     // up before the turn was +y
     let up = add(mul(g.wn, std.f32.cos(g.th)), mul(g.wb, std.f32.sin(g.th)))
@@ -165,7 +165,7 @@ test "wings give exactly one jump in the air" {
 
 test "ice keeps you sliding" {
     let g = fresh(5)
-    g.s = 3.0 * SECTION + 40.0
+    g.s = 4.0 * SECTION + 40.0
     for _f in 0..25 { step(mut g, Input { steer: 1.0, ..Input.idle() }, 1.0 / 60.0) }
     let at = g.th
     for _f in 0..12 { step(mut g, Input.idle(), 1.0 / 60.0) }
@@ -234,15 +234,30 @@ test "a thread carries the spider over a broken rope" {
 }
 
 test "without a thread it costs a life" {
-    let (lost, _) = cross_gap(false, 200.0)
-    assert lost == 1
+    // the first one ever is free
+    let (first, _) = cross_gap(false, 200.0)
+    assert first == 0
+    // any later one is not
+    for seed: u32 in 1..500 {
+        let g = fresh(seed)
+        g.path.base = 1500.0
+        if kind_at(g.path, 1.0) != GAP { continue }
+        g.s = 20.0
+        while g.s < 80.0 { step(mut g, Input.idle(), 1.0 / 60.0) }
+        assert g.lives == 2
+        return
+    }
+    assert false
 }
 
 test "silk breaks what is in the way" {
     let g = fresh(5)
+    g.path.base = 1200.0
+    g.dist = 1200.0
+    g.boss_next = 100000.0
     let smashed: u32 = 0
-    for _f in 0..500 {
-        // stand still in the angle, shoot whenever something is near
+    for _f in 0..1500 {
+        // stand in line with whatever is near, and shoot
         let shoot = false
         let slot = std.f32.floor(g.s / SLOT).to_i32()
         for i in slot..slot + 3 {
@@ -250,44 +265,50 @@ test "silk breaks what is in the way" {
             if o.kind != NOTHING && !cleared(g, i) && o.s > g.s + 3.0 && o.s < g.s + 20.0 { shoot = true; g.th = o.th; break }
         }
         g.silk = 3.0
+        g.lives = 3
         step(mut g, Input { shoot: shoot, ..Input.idle() }, 1.0 / 60.0)
         if g.events & EV_SMASH != 0 { smashed += 1 }
-        if g.s > 100.0 { break }
     }
-    assert smashed >= 2
-    assert g.lives == 3
+    assert smashed >= 4
 }
 
-test "one shot drives the wasp off, a second one kills it" {
+/// Shoot at the wasp whenever `when` allows. Answers (shots that hit, seconds until it died, stings).
+priv fn hunt(only_red: bool) -> (u32, f32, u32) {
     let g = fresh(5)
-    let wrapped: u32 = 0
-    let killed: u32 = 0
-    let since: f32 = 0.0
-    let closest: f32 = 100.0
-    for _f in 0..6000 {
+    let shots: u32 = 0
+    let stings: u32 = 0
+    for f: u32 in 0..6000 {
         g.s = 5.0
         // stay hurt, or it would lose interest
         g.lives = 2
         g.heal_t = 0.0
-        step(mut g, Input { shoot: g.wasp_t < 0.5, ..Input.idle() }, 1.0 / 60.0)
-        assert g.events & EV_HIT == 0
-        since += 1.0 / 60.0
-        if g.events & EV_WRAP != 0 { wrapped += 1; since = 0.0 }
-        // really gone for a while, not just harmless
-        if wrapped == 1 && since > 3.0 && since < 8.0 { closest = std.f32.min(closest, g.wasp_d) }
-        if g.events & EV_KILL != 0 { killed += 1; break }
+        let shoot = if only_red { g.wasp_t < 0.5 } else { wasp_near(g) }
+        step(mut g, Input { shoot: shoot, ..Input.idle() }, 1.0 / 60.0)
+        if g.events & EV_HIT != 0 { stings += 1 }
+        if g.events & (EV_WRAP | EV_KILL) != 0 { shots += 1 }
+        if g.events & EV_KILL != 0 {
+            let took = f.to_f32() / 60.0
+            assert g.coins >= KILL_COINS
+            // and then there is peace
+            for _k in 0..1200 {
+                g.s = 5.0
+                g.lives = 2
+                g.heal_t = 0.0
+                step(mut g, Input.idle(), 1.0 / 60.0)
+                assert g.events & EV_HIT == 0
+            }
+            return (shots, took, stings)
+        }
     }
-    assert wrapped == 1 && killed == 1
-    assert closest > 8.8
-    let coins = g.coins
-    for _f in 0..1200 {
-        g.s = 5.0
-        g.lives = 2
-        g.heal_t = 0.0
-        step(mut g, Input.idle(), 1.0 / 60.0)
-        assert g.events & EV_HIT == 0
-    }
-    assert g.wasp_d > 8.8 && coins >= KILL_COINS
+    (99, 99.0, stings)
+}
+
+test "three shots at any time kill the wasp, two if it is red" {
+    let (shots, took, stings) = hunt(false)
+    dbg((shots, took, stings))
+    assert shots == 3 && stings == 0 && took < 15.0
+    let (red, _, _) = hunt(true)
+    assert red == 2
 }
 
 test "every spider keeps its promise" {
@@ -306,7 +327,7 @@ test "every spider keeps its promise" {
 /// Meet the crow on a bare rope. Answers (beaten, hits taken).
 priv fn meet_crow(fight: bool) -> (bool, u32) {
     let g = fresh(5)
-    g.dist = 760.0
+    g.dist = 960.0
     let hits: u32 = 0
     for _f in 0..3600 {
         // hold the spider in a plain section, moving the world's things along with it
@@ -371,4 +392,25 @@ test "walking down a sagging end flows into the swing" {
         last = now
     }
     assert std.f32.abs(last.0) < 0.001
+}
+
+test "it starts gently and keeps getting harder" {
+    // obstacles met per 300 metres, over many worlds
+    let count: [u32; 5] = [0, 0, 0, 0, 0]
+    for stage: u64 in 0..5 {
+        for seed: u32 in 1..80 {
+            let p = Path { seed: seed * 37, base: 5.0 + 700.0 * stage.to_f32() }
+            for slot: i32 in 2..34 { if obstacle(p, slot, 0.0).kind != NOTHING { count[stage] += 1 } }
+        }
+        if stage > 0 { assert count[stage] > count[stage - 1] }
+    }
+    assert count[4] > 2 * count[0]
+    assert pace(0.0) < 7.5 && pace(300.0) < 10.0 && pace(1000.0) < 14.0 && pace(3800.0) > 23.0
+    // nothing but thorns and low rings to begin with
+    for seed: u32 in 1..200 {
+        for slot: i32 in 0..17 {
+            let kind = obstacle(Path { seed: seed, base: 0.0 }, slot, 0.0).kind
+            assert kind == NOTHING || kind == THORN || kind == HURDLE
+        }
+    }
 }

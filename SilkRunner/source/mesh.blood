@@ -577,9 +577,9 @@ priv fn wasp(mut m: Mesh, g: Game, st: Strip) -> V3 {
             cone(mut m, knee, mad(mad(knee, n, -0.28), t, -0.14), 0.025, 0.01, dark, M_GLOSS, 4)
         }
     }
-    if g.wasp_away > 0.0 && g.wasp_hits > 0 || g.wasp_dead > 0.0 {
-        // bound in silk
-        for i in 0..5 {
+    if g.wasp_hits > 0 || g.wasp_dead > 0.0 {
+        // more silk around it with every hit
+        for i in 0..(if g.wasp_dead > 0.0 { 5 } else { g.wasp_hits * 2 }) {
             let z = -0.75 + 0.3 * i.to_f32()
             hoop(mut m, Fr { p: mad(p, t, z), t: norm(mad(t, b, 0.35 * std.f32.sin(i.to_f32() * 2.0))), n: n, b: b }, 0.33 - 0.03 * std.f32.abs(z), 0.06, v3(1.0, 1.0, 0.95), M_SILK)
         }
