@@ -715,25 +715,23 @@ priv fn broken(mut m: Mesh, g: Game, st: Strip, k: i32) {
     egg(mut m, Fr { p: hook, ..f }, v3(0.35, 0.35, 0.35), white, M_SILK, 8, 6)
     let last = hook
     if g.swing == RELEASED {
-        // let go: the thread whips and dangles from the wheel
+        // let go: the thread sways and dangles from the wheel
         let since = l - 62.0
         for i in 1..=14 {
             let x = i.to_f32() / 14.0
-            let whip = 2.6 * x * std.f32.sin(since * 0.75 - x * 5.0) * std.f32.exp(-since * 0.05)
-            let p = mad(mad(hook, up, -9.0 * x), f.t, whip + 1.6 * x * x)
+            // swings after the spider once, and settles
+            let sway = 3.2 * x * x * std.f32.sin(since * 0.22) * std.f32.exp(-since * 0.04)
+            let p = mad(mad(hook, up, -9.0 * x), f.t, sway)
             cone(mut m, last, p, 0.065, 0.055, silk, M_SILK, 5)
             last = p
         }
         return
     }
-    // a living thread: slack until the rope ends, then trailing behind the swing, with a shiver
-    // running up it from the moment it takes the weight
+    // slack until the rope ends, then one calm curve that trails behind the swing
     let hand = v3(0.0, g.h + 0.75, 0.1)
     let u = clampf((l - GAP_IN) / (GAP_OUT - GAP_IN), 0.0, 1.0)
     let loose = 1.0 - smooth(18.0, GAP_IN + 2.0, l) + 0.8 * smooth(GAP_OUT - 9.0, GAP_OUT, l)
-    let drag = 2.3 * std.f32.sin(PI * u)
-    let jolt = 0.75 * std.f32.exp(-std.f32.max(0.0, l - GAP_IN) * 0.11) * smooth(GAP_IN - 2.0, GAP_IN + 1.0, l)
-    let across = norm(cross(f.t, up))
+    let drag = 1.7 * std.f32.sin(PI * u)
     for i in 1..=20 {
         let x = i.to_f32() / 20.0
         let belly = std.f32.sin(PI * x)
@@ -741,8 +739,6 @@ priv fn broken(mut m: Mesh, g: Game, st: Strip, k: i32) {
         // more bend near the wheel than near the weight it carries
         p = mad(p, f.t, -drag * belly * (1.25 - 0.5 * x))
         p = mad(p, up, -2.6 * loose * belly)
-        let wave = std.f32.sin(x * 9.0 - g.time * 13.0) * belly
-        p = mad(mad(p, across, (jolt + 0.10) * wave), f.t, 0.6 * jolt * std.f32.sin(x * 12.0 + g.time * 15.0) * belly)
         cone(mut m, last, p, 0.07, 0.07, silk, M_SILK, 5)
         if i % 4 == 2 { egg(mut m, Fr { p: p, ..f }, v3(0.13, 0.17, 0.13), v3(0.75, 0.90, 0.95), M_GLOSS, 7, 5) }
         last = p
