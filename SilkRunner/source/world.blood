@@ -95,10 +95,23 @@ pub fn glassy(p: Path, s: f32) -> bool { rnd(p.seed, section_of(s).to_u32(), 99)
 pub fn dip(p: Path, s: f32) -> (f32, f32) {
     if kind_at(p, s) != GAP { return (0.0, 0.0) }
     let l = local(s)
-    if l <= GAP_IN || l >= GAP_OUT { return (0.0, 0.0) }
+    if l <= GAP_IN || l >= GAP_OUT { return droop(l) }
+    // the swing takes over from the sagging end at the same height and slope
     let span = GAP_OUT - GAP_IN
     let (sn, cs) = std.f32.sin_cos(PI * (l - GAP_IN) / span)
-    (-4.8 * sn * sn, -9.6 * PI / span * sn * cs)
+    let deep = 2.0 * SAG / SAG_LENGTH * span / PI
+    (-SAG - deep * sn, -deep * PI / span * cs)
+}
+
+pub const SAG: f32 = 1.7
+pub const SAG_LENGTH: f32 = 11.0
+
+/// The broken ends hang under their own weight: height and slope at `l`, a little past the ends too.
+pub fn droop(l: f32) -> (f32, f32) {
+    let x = std.f32.max(0.0, l - (GAP_IN - SAG_LENGTH)) / SAG_LENGTH
+    if l < WHEEL { return (-SAG * x * x, -2.0 * SAG * x / SAG_LENGTH) }
+    let y = std.f32.max(0.0, GAP_OUT + SAG_LENGTH - l) / SAG_LENGTH
+    (-SAG * y * y, 2.0 * SAG * y / SAG_LENGTH)
 }
 
 /// The face of the rope that ends up on the inside of the loop.

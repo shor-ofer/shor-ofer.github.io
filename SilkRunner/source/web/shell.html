@@ -268,17 +268,22 @@ function draw(t){
 // ── sound: plucked silk, composed as you run ──
 let buzz,ac,out,echo,mute=false,nextNote=0,beat=0,walk=4;
 const SC=[0,2,4,7,9],hz=n=>146.8*2**((SC[((n%5)+5)%5]+12*Math.floor(n/5))/12);
-function wake(){if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A;out=ac.createGain();out.gain.value=mute?0:.5;const cp=ac.createDynamicsCompressor();out.connect(cp).connect(ac.destination);
+function wake(){if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;try{ac=new A({latencyHint:"balanced"})}catch{ac=new A};out=ac.createGain();out.gain.value=mute?0:.5;const cp=ac.createDynamicsCompressor();out.connect(cp).connect(ac.destination);
  echo=ac.createDelay(1);echo.delayTime.value=.29;const fb=ac.createGain();fb.gain.value=.32;echo.connect(fb).connect(echo);fb.connect(out);nextNote=ac.currentTime+.1;
  const o=ac.createOscillator(),o2=ac.createOscillator(),l=ac.createBiquadFilter(),g=ac.createGain();o.type=o2.type="sawtooth";o.frequency.value=172;o2.frequency.value=181;l.type="lowpass";l.frequency.value=900;g.gain.value=0;o.connect(l);o2.connect(l);l.connect(g).connect(out);o.start();o2.start();buzz={o,o2,g}}
  if(ac.state!="running")ac.resume().catch(()=>{})}
-function pluck(hz,t,v,len=.7,type="triangle",to){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),l=ac.createBiquadFilter();o.type=type;o.frequency.setValueAtTime(hz,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+len);l.type="lowpass";l.frequency.setValueAtTime(hz*7,t);l.frequency.exponentialRampToValueAtTime(hz*1.4,t+len);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(l).connect(g);g.connect(out);g.connect(echo);o.start(t);o.stop(t+len+.05)}
-function noise(t,v,len,fq){if(!ac)return;const n=ac.sampleRate*len|0,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**2;const s=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;q.type="bandpass";q.frequency.value=fq;g.gain.value=v;s.connect(q).connect(g).connect(out);s.start(t)}
-function music(){if(!ac||ac.state!="running")return;const sp=60/(92+f(7)*2.6)/2;if(nextNote<ac.currentTime)nextNote=ac.currentTime+.05;
- while(nextNote<ac.currentTime+.15){const root=[0,0,-2,-1][(beat>>5)&3],deep=u(10)==4&&f(12)>.5?-5:0;
+// Every voice fades in and out, and starts a moment ahead: a sound that begins late or at full level is heard as a tick.
+let voices=0,hiss;const soon=t=>Math.max(t,ac.currentTime+.012);
+function voice(src,g,t,v,len,rise){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+rise);g.gain.setTargetAtTime(0,t+rise,len/5);src.start(t);src.stop(t+len*1.6+rise);voices++;src.onended=()=>{voices--;g.disconnect()}}
+function pluck(hz,t,v,len=.7,type="triangle",to){if(!ac||voices>26)return;t=soon(t);const o=ac.createOscillator(),g=ac.createGain(),l=ac.createBiquadFilter();o.type=type;o.frequency.setValueAtTime(hz,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+len);
+ l.type="lowpass";l.frequency.setValueAtTime(Math.min(5200,hz*5),t);l.frequency.exponentialRampToValueAtTime(Math.min(3000,hz*1.4),t+len);o.connect(l).connect(g);g.connect(out);g.connect(echo);voice(o,g,t,v,len,type=="sine"?.022:.014)}
+function noise(t,v,len,fq){if(!ac||voices>26)return;t=soon(t);if(!hiss){const n=ac.sampleRate*2;hiss=ac.createBuffer(1,n,ac.sampleRate);const d=hiss.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}
+ const b=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain();b.buffer=hiss;b.loop=true;b.loopStart=Math.random();b.loopEnd=2;q.type="bandpass";q.frequency.value=Math.min(fq,1900);const l=ac.createBiquadFilter(),l2=ac.createBiquadFilter();l.type=l2.type="lowpass";l.frequency.value=l2.frequency.value=2600;b.connect(q).connect(l).connect(l2).connect(g).connect(out);voice(b,g,t,v*.8,len*.7,.018)}
+function music(){if(!ac||ac.state!="running")return;const sp=60/(92+f(7)*2.6)/2;if(nextNote<ac.currentTime+.02)nextNote=ac.currentTime+.05;
+ while(nextNote<ac.currentTime+.3){const root=[0,0,-2,-1][(beat>>5)&3],deep=u(10)==4&&f(12)>.5?-5:0;
   if(beat%8==0)pluck(hz(root-5),nextNote,.30,1.5,"sine");if(beat%8==5)pluck(hz(root-3),nextNote,.16,.8,"sine");
   if(beat%2==0||Math.random()<.45){walk+=[-2,-1,-1,1,1,2][Math.random()*6|0];walk=Math.max(1,Math.min(11,walk));pluck(hz(root+walk+deep),nextNote,beat%4?.07:.11,.6)}
-  if(beat%4==2)noise(nextNote,.05,.05,5200);beat++;nextNote+=sp}}
+  beat++;nextNote+=sp}}
 function caw(t,v){pluck(620,t,v*.5,.22,"sawtooth",330);noise(t,v,.2,1500)}
 function hum(on){if(!buzz)return;const c=on?Math.min(1.2,f(23)):0,t=ac.currentTime;buzz.g.gain.setTargetAtTime(c>.06?c*c*.11:0,t,.08);buzz.o.frequency.setTargetAtTime(150+c*45+Math.sin(t*9)*6,t,.05);buzz.o2.frequency.setTargetAtTime(158+c*48+Math.sin(t*7)*7,t,.05)}
 function feel(e){if(calm||!navigator.vibrate)return;const p=e&EV.over?[120,60,200]:e&(EV.hit|EV.brk)?90:e&EV.aim?[25,70,25,70,25]:e&(EV.kill|EV.bossDead)?[60,40,60,40,120]:e&EV.boss?[200,80,200]:e&EV.bossHit?45:e&(EV.perfect|EV.wrap|EV.looped)?[20,40,40]:e&EV.smash?35:e&(EV.swing|EV.letgo|EV.power)?25:0;if(p)try{navigator.vibrate(p)}catch{}}
@@ -301,8 +306,8 @@ function sounds(e){if(!ac)return;const t=ac.currentTime;
  if(e&EV.power)[4,7,9,12].forEach((n,i)=>pluck(hz(n),t+i*.055,.2,.6,"sine"));
  if(e&EV.brk){noise(t,.7,.35,2600);pluck(hz(9),t,.2,.5,"triangle",hz(2))}
  if(e&EV.heal){pluck(hz(5),t,.2,.5);pluck(hz(9),t+.1,.2,.8)}
- if(e&EV.coin)pluck(hz(9+Math.min(u(13),14)),t,.2,.35,"sine");
- if(e&EV.jump)pluck(190,t,.22,.25,"triangle",520);if(e&EV.land)noise(t,.25,.09,260);if(e&EV.duck)pluck(300,t,.16,.2,"triangle",120);
+ if(e&EV.coin)pluck(hz(5+Math.min(u(13),10)),t,.15,.4,"sine");
+ if(e&EV.jump)pluck(190,t,.22,.25,"triangle",520);if(e&EV.land)pluck(125,t,.2,.16,"sine",62);if(e&EV.duck)pluck(300,t,.16,.2,"triangle",120);
  if(e&EV.turn){pluck(hz(2),t,.2,.4);pluck(hz(6),t+.09,.2,.5)}if(e&EV.leap)pluck(110,t,.25,.8,"triangle",660);
  if(e&EV.loop){pluck(70,t,.3,1.6,"sawtooth",420);noise(t,.3,1.2,900);[0,2,4,5,7,9].forEach((n,i)=>pluck(hz(n+2),t+i*.11,.13,.5))}
  if(e&EV.looped)[7,9,11,14].forEach((n,i)=>pluck(hz(n),t+i*.07,.2,.9,"sine"));
@@ -340,7 +345,7 @@ function play(){wake();place=paused?place:0;if(performance.now()<endT)return;if(
 function card(h,l,b){running=false;if(buzz)hum(0);$("slow").style.opacity=0;$("head").textContent=h;$("line").textContent=l;$("go").textContent=b;$("spiders").hidden=$("daily").hidden=paused;$("copy").hidden=!daily||paused;$("copy").textContent="Copy result";$("card").className="";$("hud").className="off"}
 function pause(){if(!running)return;bank();saveJobs();swap();paused=true;card("Paused","The spider holds on.","Carry on")}
 $("go").onclick=()=>{if(!paused)daily=false;play()};document.addEventListener("visibilitychange",()=>{if(document.hidden){pause();ac?.suspend()}else ac?.resume()});
-$("mute").onclick=()=>{mute=!mute;wake();if(out)out.gain.value=mute?0:.5;$("mute").textContent=mute?"Sound off":"Sound on";$("mute").blur()};
+$("mute").onclick=()=>{mute=!mute;wake();if(out)out.gain.setTargetAtTime(mute?0:.5,ac.currentTime,.03);$("mute").textContent=mute?"Sound off":"Sound on";$("mute").blur()};
 const POWER=[,["Coin magnet","#ff8a80",11],["Silk shield","#7ff2d2",1],["Slow time","#b9baff",6],["Double jump","#ffd884",14]];
 let place=0,chips=[];
 function toast(x,small){const e=$("toast");e.textContent=x;e.className="";e.offsetWidth;e.className="go"+(small?" small":"")}

@@ -156,6 +156,25 @@ priv fn lay(p: Path, at: Fr, s: f32, behind: i32, ahead: i32) -> Strip {
     Strip { path: p, base: mid.to_i32() - behind, f: out }
 }
 
+/// Let the ends of broken ropes hang, away from the side the spider is on.
+priv fn sag(mut st: Strip, th: f32) {
+    let (sn, cs) = std.f32.sin_cos(th)
+    for i in 0..st.f.len() {
+        let s = st.base.to_f32() + i.to_f32()
+        if kind_at(st.path, s) != GAP { continue }
+        let l = local(s)
+        // rope hangs; the empty middle, where the wheel is, stays put
+        if l > GAP_IN + 3.0 && l < GAP_OUT - 3.0 { continue }
+        let (y, slope) = droop(l)
+        if y == 0.0 { continue }
+        let f = st.f[i]
+        let up = add(mul(f.n, cs), mul(f.b, sn))
+        let t = norm(mad(f.t, up, slope))
+        let n = norm(mad(f.n, t, -dot(f.n, t)))
+        st.f[i] = Fr { p: mad(f.p, up, y), t: t, n: n, b: cross(t, n) }
+    }
+}
+
 priv fn Strip.covers(st: Strip, s: f32) -> bool {
     let x = s - st.base.to_f32()
     x >= 0.0 && x < st.f.len().to_f32() - 1.001
@@ -515,7 +534,7 @@ priv fn wasp(mut m: Mesh, g: Game, st: Strip) -> V3 {
     let th = g.wasp_th + 0.05 * std.f32.sin(g.time * 5.3)
     let (sr, cr) = std.f32.sin_cos(th)
     let rad = add(mul(at.n, cr), mul(at.b, sr))
-    let p = mad(at.p, rad, ground(g.path, s, th) + high * (1.0 - 2.0 * q) + dip(g.path, s).0)
+    let p = mad(at.p, rad, ground(g.path, s, th) + high * (1.0 - 2.0 * q) + (if local(s) > GAP_IN + 3.0 && local(s) < GAP_OUT - 3.0 { dip(g.path, s).0 } else { 0.0 }))
     let (su, cu) = std.f32.sin_cos(th + PI * q)
     let over = add(mul(at.n, cu), mul(at.b, su))
     // it looks at the spider and banks into its swings
@@ -687,11 +706,46 @@ priv fn broken(mut m: Mesh, g: Game, st: Strip, k: i32) {
         let rad = add(mul(f.n, cs), mul(f.b, sn))
         cone(mut m, mad(f.p, rad, WHEEL_R), mad(f.p, rad, WHEEL_R + 7.0), 0.05, 0.03, white, M_SILK, 4)
     }
-    if g.swing == HANGING_ON || g.swing == HAULED || g.swing == FUMBLED {
-        let (sn, cs) = std.f32.sin_cos(g.th)
-        let hook = mad(f.p, add(mul(f.n, cs), mul(f.b, sn)), WHEEL_R)
-        cone(mut m, v3(0.0, g.h + 0.75, 0.1), hook, 0.075, 0.075, v3(1.0, 1.0, 0.96), M_SILK, 5)
-        egg(mut m, Fr { p: hook, ..f }, v3(0.35, 0.35, 0.35), white, M_SILK, 8, 6)
+    if g.swing == 0 || k != section_of(g.s) { return }
+    let l = local(g.s)
+    let (sn, cs) = std.f32.sin_cos(g.th)
+    let up = add(mul(f.n, cs), mul(f.b, sn))
+    let hook = mad(f.p, up, WHEEL_R)
+    let silk = v3(1.0, 1.0, 0.96)
+    egg(mut m, Fr { p: hook, ..f }, v3(0.35, 0.35, 0.35), white, M_SILK, 8, 6)
+    let last = hook
+    if g.swing == RELEASED {
+        // let go: the thread whips and dangles from the wheel
+        let since = l - 62.0
+        for i in 1..=14 {
+            let x = i.to_f32() / 14.0
+            let whip = 2.6 * x * std.f32.sin(since * 0.75 - x * 5.0) * std.f32.exp(-since * 0.05)
+            let p = mad(mad(hook, up, -9.0 * x), f.t, whip + 1.6 * x * x)
+            cone(mut m, last, p, 0.065, 0.055, silk, M_SILK, 5)
+            last = p
+        }
+        return
+    }
+    // a living thread: slack until the rope ends, then trailing behind the swing, with a shiver
+    // running up it from the moment it takes the weight
+    let hand = v3(0.0, g.h + 0.75, 0.1)
+    let u = clampf((l - GAP_IN) / (GAP_OUT - GAP_IN), 0.0, 1.0)
+    let loose = 1.0 - smooth(18.0, GAP_IN + 2.0, l) + 0.8 * smooth(GAP_OUT - 9.0, GAP_OUT, l)
+    let drag = 2.3 * std.f32.sin(PI * u)
+    let jolt = 0.75 * std.f32.exp(-std.f32.max(0.0, l - GAP_IN) * 0.11) * smooth(GAP_IN - 2.0, GAP_IN + 1.0, l)
+    let across = norm(cross(f.t, up))
+    for i in 1..=20 {
+        let x = i.to_f32() / 20.0
+        let belly = std.f32.sin(PI * x)
+        let p = add(mul(hook, 1.0 - x), mul(hand, x))
+        // more bend near the wheel than near the weight it carries
+        p = mad(p, f.t, -drag * belly * (1.25 - 0.5 * x))
+        p = mad(p, up, -2.6 * loose * belly)
+        let wave = std.f32.sin(x * 9.0 - g.time * 13.0) * belly
+        p = mad(mad(p, across, (jolt + 0.10) * wave), f.t, 0.6 * jolt * std.f32.sin(x * 12.0 + g.time * 15.0) * belly)
+        cone(mut m, last, p, 0.07, 0.07, silk, M_SILK, 5)
+        if i % 4 == 2 { egg(mut m, Fr { p: p, ..f }, v3(0.13, 0.17, 0.13), v3(0.75, 0.90, 0.95), M_GLOSS, 7, 5) }
+        last = p
     }
 }
 
@@ -925,6 +979,7 @@ pub fn build(mut g: Game, mut m: Mesh) {
         spun = Fr { p: tip(spun.p, sa, ca), t: tip(spun.t, sa, ca), n: tip(spun.n, sa, ca), b: tip(spun.b, sa, ca) }
     }
     let st = lay(g.path, spun, g.s, behind, 100)
+    sag(mut st, g.th)
     rope(mut m, st, 24)
     tunnels(mut m, st)
     things(mut m, g, st, true, 100.0 + behind.to_f32())

@@ -359,3 +359,16 @@ test "a torn rope must be jumped, a hole can also be walked around" {
     let hole = Obstacle { kind: HOLE, s: 0.0, th: 0.0, arc: 0.36 }
     assert touches(hole, 0.1, 5.4, 0.0, true) && !touches(hole, 1.0, 5.4, 0.0, false)
 }
+
+test "walking down a sagging end flows into the swing" {
+    let p = Path { seed: 5, base: 0.0 }
+    let last = dip(p, 2.0 * SECTION + 15.0)
+    for i in 1..700 {
+        let now = dip(p, 2.0 * SECTION + 15.0 + i.to_f32() * 0.1)
+        // no steps, and no kinks
+        assert std.f32.abs(now.0 - last.0) < 0.045
+        assert std.f32.abs(now.1 - last.1) < 0.02
+        last = now
+    }
+    assert std.f32.abs(last.0) < 0.001
+}
