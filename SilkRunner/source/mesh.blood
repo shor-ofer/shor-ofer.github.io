@@ -180,7 +180,8 @@ priv fn Strip.covers(st: Strip, s: f32) -> bool {
     x >= 0.0 && x < st.f.len().to_f32() - 1.001
 }
 pub fn Strip.at(st: Strip, s: f32) -> Fr {
-    let x = s - st.base.to_f32()
+    // a thing may reach a little past the last ring; never read beyond it
+    let x = clampf(s - st.base.to_f32(), 0.0, st.f.len().to_f32() - 1.001)
     let i = std.f32.floor(x)
     let a = st.f[i.to_u64()]
     let b = st.f[i.to_u64() + 1]
@@ -501,7 +502,7 @@ priv fn things(mut m: Mesh, g: Game, st: Strip, current: bool, reach: f32) {
     let from = if current { g.s - 5.0 } else { lo }
     for i in slot..slot + (reach / SLOT).to_i32() + 3 {
         let o = obstacle(st.path, i, g.time)
-        if o.kind != NOTHING && !(current && cleared(g, i)) && o.s > from && st.covers(o.s + 1.0) && st.covers(o.s - 1.0) { draw_obstacle(mut m, st, o, g.time) }
+        if o.kind != NOTHING && !(current && cleared(g, i)) && o.s > from && st.covers(o.s + 3.5) && st.covers(o.s - 3.5) { draw_obstacle(mut m, st, o, g.time) }
         let row = coins(st.path, i)
         let mask: u32 = if current { taken(g, i) } else { 0 }
         for c: u32 in 0..row.n {
@@ -742,6 +743,28 @@ priv fn broken(mut m: Mesh, g: Game, st: Strip, k: i32) {
         cone(mut m, last, p, 0.07, 0.07, silk, M_SILK, 5)
         if i % 4 == 2 { egg(mut m, Fr { p: p, ..f }, v3(0.13, 0.17, 0.13), v3(0.75, 0.90, 0.95), M_GLOSS, 7, 5) }
         last = p
+    }
+}
+
+/// How far ahead the end of this level is.
+priv fn gate_at(g: Game) -> f32 { g.s + level_start(level_of(g.dist) + 1) - g.dist }
+
+/// The golden gate at the end of a level.
+priv fn gate(mut m: Mesh, g: Game, st: Strip) {
+    let s = gate_at(g)
+    if g.phase == TITLE || !st.covers(s) { return }
+    let f = st.at(s)
+    let wide = std.f32.max(4.3, ground(st.path, s, 0.0) + 2.6)
+    // inside a tunnel it has to fit within the web
+    let r = if inside(st.path, s) > 0.0 { 4.3 } else { wide }
+    let gold = v3(1.0, 0.72, 0.14)
+    hoop(mut m, f, r, 0.24, gold, M_GOLD)
+    hoop(mut m, f, r - 0.7, 0.10, gold, M_GOLD)
+    for i: u32 in 0..16 {
+        let (sn, cs) = std.f32.sin_cos(TAU * i.to_f32() / 16.0 + g.time * 0.5)
+        let rad = add(mul(f.n, cs), mul(f.b, sn))
+        cone(mut m, mad(f.p, rad, r), mad(f.p, rad, r + (if i % 2 == 0 { 1.5 } else { 0.8 })), 0.20, 0.01, gold, M_GOLD, 6)
+        if i % 2 == 0 { cone(mut m, mad(f.p, rad, r), mad(f.p, rad, r - 0.7), 0.05, 0.05, gold, M_GOLD, 5) }
     }
 }
 
@@ -1000,6 +1023,7 @@ pub fn build(mut g: Game, mut m: Mesh) {
     }
     if g.hurt <= 0.0 || g.phase == OVER || (g.hurt * 12.0).to_u32() % 2 == 0 { spider(mut m, g, q) }
     let foe = wasp(mut m, g, st)
+    gate(mut m, g, st)
     silk_work(mut m, g, st)
     crow(mut m, g, st)
     feathers(mut m, g, st)
@@ -1050,6 +1074,13 @@ pub fn build(mut g: Game, mut m: Mesh) {
         let k = clampf(1.0 - g.wasp_t / AIM_TIME, 0.0, 1.0)
         let beat = 0.55 + 0.45 * std.f32.sin(k * k * 32.0)
         glow(mut m, foe, 0.9 + 0.5 * k, mul(v3(1.0, 0.10, 0.06), beat * (0.5 + 0.5 * k)))
+    }
+    if g.phase != TITLE && st.covers(gate_at(g)) {
+        let f = st.at(gate_at(g))
+        for i in 0..12 {
+            let (sn, cs) = std.f32.sin_cos(TAU * i.to_f32() / 12.0 - g.time)
+            glow(mut m, add(f.p, mul(add(mul(f.n, cs), mul(f.b, sn)), 4.3)), 1.0, v3(0.55, 0.36, 0.06))
+        }
     }
     for i in 0..3 {
         let d = g.darts[i]
@@ -1102,7 +1133,7 @@ pub fn build(mut g: Game, mut m: Mesh) {
         }
     }
     let first = std.f32.floor(g.s).to_i32()
-    let place = (g.dist / WORLD_LENGTH).to_u32() % 4
+    let place = (level_of(g.dist) - 1) % WORLDS
     let down = v3(-world_right(g).y, -world_up(g).y, g.wt.y)
     if place == 1 || place == 3 {
         // rain or snow, falling toward the world's own ground whichever way up we are
@@ -1129,8 +1160,8 @@ pub fn build(mut g: Game, mut m: Mesh) {
         let a = rnd(g.path.seed, u, 82) * TAU + g.time * 0.15
         let d = 2.6 + 9.0 * rnd(g.path.seed, u, 83)
         let p = mad(mad(f.p, f.n, std.f32.cos(a) * d), f.b, std.f32.sin(a) * d)
-        let size = (0.05 + 0.09 * rnd(g.path.seed, u, 84)) * (if place == 2 { 2.4 } else { 1.0 })
-        let mote = if place == 2 { v3(0.10, 0.55, 0.50) } else { v3(0.52, 0.48, 0.34) }
+        let size = (0.05 + 0.09 * rnd(g.path.seed, u, 84)) * (if place == 2 { 2.4 } else if place == 4 { 1.7 } else if place == 5 { 1.5 } else { 1.0 })
+        let mote = if place == 2 { v3(0.10, 0.55, 0.50) } else if place == 4 { v3(0.90, 0.30, 0.05) } else if place == 5 { v3(0.60, 0.62, 0.85) } else { v3(0.52, 0.48, 0.34) }
         let rush = (g.speed - 17.0) * 0.16
         if rush > 0.25 { streak(mut m, mad(p, f.t, -rush), mad(p, f.t, rush), size * 0.8, mote) }
         else { glow(mut m, p, size, mote) }

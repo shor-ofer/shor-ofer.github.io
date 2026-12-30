@@ -17,12 +17,14 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:b
 #hud,#card{position:fixed;inset:0;pointer-events:none;padding:calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));text-shadow:0 2px 0 #0b1a17a0}
 #hud{background:linear-gradient(#0c1f1bb0,transparent 17%)}
 #top{display:flex;justify-content:space-between;align-items:flex-start}
-#score{font-size:44px;line-height:1}
+#score{font-size:clamp(34px,10vw,44px);line-height:1}
 #gold{font-size:24px;color:var(--gold);display:flex;align-items:center;gap:8px;justify-content:flex-end}
 #gold i{width:18px;height:22px;border-radius:50%;background:var(--gold);box-shadow:inset -4px 0 0 #d18a12}
 #lives{display:flex;gap:6px;margin-top:8px;justify-content:flex-end}
 #lives i{width:13px;height:13px;border-radius:50%;background:var(--cream)}#lives i.gone{background:none;box-shadow:inset 0 0 0 2px #fff4d970}
 #combo{font-size:20px;color:var(--gold);height:28px}
+#way{position:absolute;top:calc(18px + env(safe-area-inset-top));left:54%;transform:translateX(-50%);width:min(25vw,190px);text-align:center;font-size:19px;line-height:1.1}#way u{display:block;height:8px;border-radius:4px;background:#10231fb0;margin-top:6px;overflow:hidden}#way u::after{content:"";display:block;height:100%;background:var(--gold);width:var(--w)}
+#levels{display:flex;align-items:center;gap:6px;font-size:20px;background:#10231f90;border-radius:28px;padding:4px}#levels[hidden]{display:none}#levels button{width:48px;height:48px;border-radius:50%;background:#10231fc0}#levels button:disabled{opacity:.35}#levels svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}#levels span{min-width:9.5em;text-align:center;line-height:1.15}#levels small{display:block;font-size:15px;color:var(--gold)}
 #foe{position:absolute;top:calc(84px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(56vw,300px);text-align:center;font-size:18px;color:#ffb3a8;display:none}#foe u{display:block;height:10px;border-radius:5px;background:#10231fb0;margin-top:3px;overflow:hidden}#foe u::after{content:"";display:block;height:100%;background:var(--red);width:var(--w);transition:width .2s}
 .turn small{position:absolute;top:88px;left:-10px;right:-10px;text-align:center;font-size:17px;line-height:1.1}
 #ask{position:absolute;top:21%;left:0;right:0;text-align:center;font-size:28px;visibility:hidden}
@@ -72,6 +74,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0;font-size:1
 <canvas id="c"></canvas><div id="flash"></div><div id="slow"></div>
 <div id="hud" class="off">
  <div id="top"><div><div id="score">0</div><div id="combo"></div></div><div><div id="gold"><i></i><span id="coins">0</span></div><div id="lives"><i></i><i></i><i></i></div></div></div>
+ <div id="way"><span></span><u></u></div>
  <div id="power"></div><div id="toast"></div><div id="foe"><span>The crow</span><u></u></div>
  <div id="ask">Turn?</div>
  <button id="left" class="turn" aria-label="Turn left"><svg viewBox="0 0 48 48"><path d="M36 42V24a8 8 0 0 0-8-8H8M18 6 8 16l10 10"/></svg><small></small></button>
@@ -81,7 +84,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0;font-size:1
 </div>
 <div id="card">
  <div><h1 id="head">Silk Runner</h1><p id="line">Run the ropes. Every side of them.</p></div>
- <div id="foot"><div id="acts"><button id="go">Run</button><button id="daily">Daily run</button><button id="spiders">Spiders</button><button id="install" hidden>Install app</button></div><div id="jobs"></div><dl id="how"></dl><div id="links"><button id="swap"></button><button id="tilt" hidden>Tilt steering: off</button><button id="copy" hidden>Copy result</button></div></div>
+ <div id="foot"><div id="levels" hidden><button id="lower" aria-label="Lower level"><svg viewBox="0 0 48 48"><path d="M30 8 14 24l16 16"/></svg></button><span></span><button id="higher" aria-label="Higher level"><svg viewBox="0 0 48 48"><path d="M18 8l16 16-16 16"/></svg></button></div><div id="acts"><button id="go">Run</button><button id="daily">Daily run</button><button id="spiders">Spiders</button><button id="install" hidden>Install app</button></div><div id="jobs"></div><dl id="how"></dl><div id="links"><button id="swap"></button><button id="tilt" hidden>Tilt steering: off</button><button id="copy" hidden>Copy result</button></div></div>
  <div id="shop" hidden>
   <div id="pick"><button id="prev" aria-label="Previous spider"><svg viewBox="0 0 48 48"><path d="M30 8 14 24l16 16"/></svg></button>
    <div><div id="sname"></div><div id="sdoes"></div></div>
@@ -106,7 +109,7 @@ const VMAX=60000*12,IMAX=330000,alloc=n=>X.blood_alloc(n,16)>>>0;
 const G=alloc(X.silk_game_size()),V=alloc(VMAX*4),I=alloc(IMAX*4);
 let U32,F32,settleCam=false;const views=()=>{if(!U32||U32.buffer!==X.memory.buffer){U32=new Uint32Array(X.memory.buffer);F32=new Float32Array(X.memory.buffer)}};
 const u=k=>U32[(G>>2)+k],f=k=>F32[(G>>2)+k];
-const EV={coin:1,hit:2,jump:4,duck:8,turn:16,land:32,over:64,leap:128,loop:256,looped:512,near:1024,power:2048,brk:4096,heal:8192,aim:16384,gap:32768,swing:65536,letgo:131072,perfect:262144,shot:524288,smash:1048576,wrap:2097152,kill:4194304,boss:8388608,bossHit:16777216,bossDead:33554432,bossGone:67108864,caw:134217728};
+const EV={coin:1,hit:2,jump:4,duck:8,turn:16,land:32,over:64,leap:128,loop:256,looped:512,near:1024,power:2048,brk:4096,heal:8192,aim:16384,gap:32768,swing:65536,letgo:131072,perfect:262144,shot:524288,smash:1048576,wrap:2097152,kill:4194304,boss:8388608,bossHit:16777216,bossDead:33554432,bossGone:67108864,caw:134217728,level:268435456};
 const SPIDERS=[
  {name:"Garden spider",does:"Good at everything.",cost:0,mark:[1,.47,.10]},
  {name:"Jumping spider",does:"Jumps higher.",cost:300,mark:[.22,.95,.85]},
@@ -222,9 +225,13 @@ const SUN=[.36,.42,-.833];let lag=0,lagV=0,yaw0=0,drawn=0,wide=0,flash=0,strike=
 const WORLDS=[["Dawn forest",[.035,.13,.115],[.20,.44,.36],[.62,.72,.50],[1,.70,.32],[.35,.62,.30],[1,.78,.36],[.16,.26,.24],[.52,.58,.46],[1.12,.94,.70]],
  ["Rainy night",[.012,.022,.055],[.06,.11,.21],[.13,.18,.31],[.42,.52,.75],[.22,.38,.80],[1,.66,.34],[.11,.15,.25],[.33,.40,.58],[.68,.78,1.02]],
  ["Glowing cave",[.03,.012,.06],[.05,.13,.17],[.05,.03,.12],[.08,.62,.52],[.10,1,.75],[.72,.28,1],[.13,.22,.27],[.30,.42,.50],[.55,.98,.90]],
- ["First snow",[.34,.48,.62],[.56,.70,.81],[.42,.60,.80],[.70,.55,.42],[.85,.93,1],[1,.95,.9],[.36,.44,.54],[.66,.73,.82],[1.0,.92,.84]]];
-const world=()=>Math.floor(f(11)/330);
-function palette(){const d=f(11),a=WORLDS[world()%4],b=WORLDS[(world()+1)%4],q=Math.min(1,Math.max(0,(d%330-285)/45)),m=q*q*(3-2*q);return a.slice(1).map((c,i)=>c.map((x,j)=>x+(b[i+1][j]-x)*m))}
+ ["First snow",[.34,.48,.62],[.56,.70,.81],[.42,.60,.80],[.70,.55,.42],[.85,.93,1],[1,.95,.9], [.36,.44,.54],[.66,.73,.82],[1.0,.92,.84]],
+ ["Volcano",[.10,.015,.01],[.30,.07,.03],[.16,.05,.06],[1,.42,.10],[1,.35,.08],[1,.70,.25],[.28,.12,.10],[.52,.36,.32],[1.15,.80,.58]],
+ ["Among the stars",[.008,.008,.03],[.03,.03,.09],[.05,.03,.12],[.70,.62,1],[.75,.80,1],[1,.80,.95],[.14,.14,.26],[.38,.38,.56],[.90,.88,1.10]]];
+// what is new when a level begins
+const NEWS=[,"","Hanging thorns: duck!","Beetles, and a crow at the end","Thorn walls and torn ropes","Lava, snakes and live wires","It only gets faster"];
+const level=()=>X.silk_level(G),world=()=>level()-1,nameOf=l=>WORLDS[(l-1)%6][0];
+function palette(){const w=world(),a=WORLDS[w%6],b=WORLDS[(w+1)%6],q=Math.min(1,Math.max(0,(X.silk_progress(G)-.88)/.12)),m=q*q*(3-2*q);return a.slice(1).map((c,i)=>c.map((x,j)=>x+(b[i+1][j]-x)*m))}
 function draw(t){
  if(lost||gl.isContextLost())return;
  X.silk_mesh(G,V,VMAX,I,IMAX);views();
@@ -286,13 +293,14 @@ function music(){if(!ac||ac.state!="running")return;const sp=60/(92+f(7)*2.6)/2;
   beat++;nextNote+=sp}}
 function caw(t,v){pluck(620,t,v*.5,.22,"sawtooth",330);noise(t,v,.2,1500)}
 function hum(on){if(!buzz)return;const c=on?Math.min(1.2,f(23)):0,t=ac.currentTime;buzz.g.gain.setTargetAtTime(c>.06?c*c*.11:0,t,.08);buzz.o.frequency.setTargetAtTime(150+c*45+Math.sin(t*9)*6,t,.05);buzz.o2.frequency.setTargetAtTime(158+c*48+Math.sin(t*7)*7,t,.05)}
-function feel(e){if(calm||!navigator.vibrate)return;const p=e&EV.over?[120,60,200]:e&(EV.hit|EV.brk)?90:e&EV.aim?[25,70,25,70,25]:e&(EV.kill|EV.bossDead)?[60,40,60,40,120]:e&EV.boss?[200,80,200]:e&EV.bossHit?45:e&(EV.perfect|EV.wrap|EV.looped)?[20,40,40]:e&EV.smash?35:e&(EV.swing|EV.letgo|EV.power)?25:0;if(p)try{navigator.vibrate(p)}catch{}}
+function feel(e){if(calm||!navigator.vibrate)return;const p=e&EV.over?[120,60,200]:e&(EV.hit|EV.brk)?90:e&EV.aim?[25,70,25,70,25]:e&(EV.kill|EV.bossDead|EV.level)?[60,40,60,40,120]:e&EV.boss?[200,80,200]:e&EV.bossHit?45:e&(EV.perfect|EV.wrap|EV.looped)?[20,40,40]:e&EV.smash?35:e&(EV.swing|EV.letgo|EV.power)?25:0;if(p)try{navigator.vibrate(p)}catch{}}
 function sounds(e){if(!ac)return;const t=ac.currentTime;
  if(e&EV.aim){pluck(210,t,.2,.85,"sawtooth",640);pluck(hz(12),t,.14,.18,"square");pluck(hz(12),t+.25,.14,.18,"square");pluck(hz(12),t+.45,.14,.18,"square")}
  if(e&EV.shot){noise(t,.35,.16,3400);pluck(hz(12),t,.14,.2,"triangle",hz(4))}
  if(e&EV.smash){noise(t,.8,.28,1500);pluck(hz(2),t,.25,.3,"square",hz(-3))}
  if(e&EV.wrap){noise(t,.5,.4,2200);[12,9,7,4].forEach((n,i)=>pluck(hz(n),t+i*.06,.2,.4))}
  if(e&EV.kill){noise(t,.8,.5,900);pluck(330,t,.3,1.2,"sawtooth",50);[5,9,12,14,17].forEach((n,i)=>pluck(hz(n),t+.25+i*.08,.2,.9,"sine"))}
+ if(e&EV.level){[0,4,7,12].forEach((n,i)=>pluck(hz(n),t+i*.1,.24,1.3));[5,9,12,14].forEach((n,i)=>pluck(hz(n),t+.45+i*.02,.16,1.8,"sine"))}
  if(e&EV.boss){for(const d of[0,.42,.8])caw(t+d,.5);pluck(55,t,.4,2.2,"sawtooth",82)}
  if(e&EV.caw)caw(t,.28);
  if(e&EV.bossHit){noise(t,.9,.2,1100);caw(t+.05,.35);pluck(hz(7),t,.2,.4,"square",hz(1))}
@@ -341,8 +349,8 @@ addEventListener("contextmenu",e=>e.preventDefault());
 let running=false,paused=false,best=0,endT=0,banked=0,renew=false;
 const bank=()=>{const n=u(3)-banked;if(n>0){purse.coins+=n;banked+=n;keep()}$("total").textContent=purse.coins};$("total").textContent=purse.coins;try{best=+localStorage.getItem("silk-best")||0}catch{}
 if(best)$("line").textContent=`Your best: ${best}`;
-function play(){wake();place=paused?place:0;if(performance.now()<endT)return;if(!paused){if(renew){renew=false;jobsRenew()}banked=0;if(daily){dayStart();start(1,daySeed(day.date))}else start(1);jobsStart();rest=null;slowmo=0}paused=false;running=true;jumpT=duckT=shootT=nudge=turn=0;keys.clear();$("card").className="off";$("hud").className="";$("mute").style.display="block";$("go").blur();shown={}}
-function card(h,l,b){running=false;if(buzz)hum(0);$("slow").style.opacity=0;$("head").textContent=h;$("line").textContent=l;$("go").textContent=b;$("spiders").hidden=$("daily").hidden=paused;$("copy").hidden=!daily||paused;$("copy").textContent="Copy result";$("card").className="";$("hud").className="off"}
+function play(){wake();place=paused?place:0;if(performance.now()<endT)return;if(!paused){if(renew){renew=false;jobsRenew()}banked=0;if(daily){dayStart();start(1,daySeed(day.date));dist0=0}else{start(1);X.silk_from(G,from);dist0=f(11);if(from>1)setTimeout(()=>{if(running)toast("Level "+level()+": "+nameOf(level()),1)},300)}jobsStart();rest=null;slowmo=0}paused=false;running=true;jumpT=duckT=shootT=nudge=turn=0;keys.clear();$("card").className="off";$("hud").className="";$("mute").style.display="block";$("go").blur();shown={}}
+function card(h,l,b){levels();running=false;if(buzz)hum(0);$("slow").style.opacity=0;$("head").textContent=h;$("line").textContent=l;$("go").textContent=b;$("spiders").hidden=$("daily").hidden=paused;$("copy").hidden=!daily||paused;$("copy").textContent="Copy result";$("card").className="";$("hud").className="off"}
 function pause(){if(!running)return;bank();saveJobs();swap();paused=true;card("Paused","The spider holds on.","Carry on")}
 $("go").onclick=()=>{if(!paused)daily=false;play()};document.addEventListener("visibilitychange",()=>{if(document.hidden){pause();ac?.suspend()}else ac?.resume()});
 $("mute").onclick=()=>{mute=!mute;wake();if(out)out.gain.setTargetAtTime(mute?0:.5,ac.currentTime,.03);$("mute").textContent=mute?"Sound off":"Sound on";$("mute").blur()};
@@ -355,7 +363,7 @@ function powers(){const most=u(27)==3?5:3,have=Math.floor(f(26)+.001),key=most*1
 // ── the shop: the spider on the rope is the one being looked at ──
 // ── missions: three at a time, easy ones first; the next set of the same goals asks for more ──
 const JOBS=[ // text, goal, coins, "run" = within one run, what to count
- ["Run # metres in one run",300,40,"run",()=>f(11)],
+ ["Run # metres in one run",300,40,"run",()=>ran()],
  ["Collect # coins",120,40,"all",(e,d)=>d.coins],
  ["Break # obstacles with silk",3,50,"all",e=>e&EV.smash],
  ["Finish # loops",2,50,"all",e=>e&EV.looped],
@@ -368,7 +376,7 @@ const JOBS=[ // text, goal, coins, "run" = within one run, what to count
  ["Collect # coins in one run",150,90,"run",()=>u(3)],
  ["Shoot the bee # times",4,90,"all",e=>e&(EV.wrap|EV.kill)],
  ["Score # in one run",6000,100,"run",()=>f(2)],
- ["Reach the first snow, # metres",990,150,"run",()=>f(11)],
+ ["Reach level #",4,150,"run",()=>level()],
  ["Kill # bees",1,150,"all",e=>e&EV.kill],
  ["Break # obstacles in one run",8,120,"sum",e=>e&EV.smash],
  ["Beat the crow # times",1,200,"all",e=>e&EV.bossDead],
@@ -379,7 +387,7 @@ try{const q=JSON.parse(localStorage.getItem("silk-missions"));if(q&&q.on?.length
 const goal=m=>m[0]==FIXED?JOBS[FIXED][1]:Math.ceil(JOBS[m[0]][1]*(1+m[1]*.6)),pay=m=>Math.round(JOBS[m[0]][2]*(1+m[1]*.5)/10)*10;
 const saveJobs=()=>{try{localStorage.setItem("silk-missions",JSON.stringify(work))}catch{}};
 let lastCoins=0,hitAt=0,lastDist=0;
-function jobsStart(){lastCoins=hitAt=lastDist=0;for(const m of work.on)if(JOBS[m[0]][3]!="all")m[2]=0}
+function jobsStart(){lastCoins=0;hitAt=lastDist=dist0;for(const m of work.on)if(JOBS[m[0]][3]!="all")m[2]=0}
 function jobsTick(e){if(e&(EV.hit|EV.brk))hitAt=f(11);const d={coins:u(3)-lastCoins,clean:f(11)-hitAt,danger:u(31)==2?f(11)-lastDist:0};lastCoins=u(3);lastDist=f(11);
  for(const m of work.on){const j=JOBS[m[0]],g=goal(m);if(m[2]>=g)continue;const v=j[4](e,d);
   m[2]=j[3]=="run"?Math.max(m[2],v):m[2]+(typeof v=="number"&&/^(Collect|Run)/.test(j[0])?v:v?1:0);
@@ -408,37 +416,44 @@ let tilt=false,lean=0,rest=null;const tiltable=touch&&"DeviceOrientationEvent"in
 addEventListener("deviceorientation",e=>{if(!tilt||e.gamma==null)return;const o=(screen.orientation?.angle??0)%360,g=o==90?e.beta:o==270?-e.beta:e.gamma;if(rest===null)rest=g;let x=(g-rest)/20;if(Math.abs(x)<.12)x=0;lean=Math.max(-1,Math.min(1,x));heard=true});
 let heard=false;$("tilt").onclick=async()=>{if(!tilt){try{if(DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!="granted")return}catch{return}heard=false;setTimeout(()=>{if(tilt&&!heard){tilt=false;$("tilt").textContent="Tilt steering isn't available here"}},900)}tilt=!tilt;rest=null;lean=0;$("tilt").textContent="Tilt steering: "+(tilt?"on":"off")};
 let slowmo=0;
+// ── levels: start at any you have reached ──
+let top=1,from=1,dist0=0;try{top=Math.max(1,Math.min(99,localStorage.getItem("silk-level")|0))}catch{}from=top;
+const ran=()=>f(11)-dist0;
+function levels(){$("levels").hidden=top<2||paused;from=Math.max(1,Math.min(top,from));const e=$("levels").children[1];e.textContent="Start at level "+from;const n=document.createElement("small");n.textContent=nameOf(from);e.append(n);$("lower").disabled=from<2;$("higher").disabled=from>=top}
+$("lower").onclick=()=>{from--;levels();peek()};$("higher").onclick=()=>{from++;levels();peek()};
+// the title screen shows the world you are about to enter
+function peek(){if(!running&&!paused){start(0);X.silk_from(G,from)}}
 let help=!best;const swap=()=>{$("jobs").hidden=help;$("how").hidden=!help;$("swap").textContent=help?"Missions":"Controls";jobsShow()};
 $("swap").onclick=()=>{help=!help;swap()};
 let look=0;
 function shop(){const q=SPIDERS[look],own=purse.own.includes(look);X.silk_wear(G,look);$("sname").textContent=q.name;$("sdoes").textContent=q.does;
  const b=$("buy");b.disabled=look==purse.wear||(!own&&purse.coins<q.cost);b.textContent=look==purse.wear?"Chosen":own?"Choose":purse.coins<q.cost?`${q.cost-purse.coins} coins to go`:`Buy for ${q.cost}`}
 const openShop=on=>{if(on&&paused){paused=false;start(0)}if(on&&u(0)==2)start(0);if(on&&renew){renew=false;jobsRenew()}if(!on)swap();$("shop").hidden=!on;$("foot").style.display=on?"none":"";$("line").style.visibility=on?"hidden":"";
- if(on)$("copy").hidden=true;if(on){$("head").textContent="Spiders";look=purse.wear;shop()}else{$("head").textContent="Silk Runner";$("line").textContent=best?`Your best: ${best}`:"Run the ropes. Every side of them.";$("go").textContent="Run";X.silk_wear(G,purse.wear)}};
+ if(on)$("copy").hidden=true;if(on){$("head").textContent="Spiders";look=purse.wear;shop()}else{levels();$("head").textContent="Silk Runner";$("line").textContent=best?`Your best: ${best}`:"Run the ropes. Every side of them.";$("go").textContent="Run";X.silk_wear(G,purse.wear)}};
 $("spiders").onclick=()=>{wake();openShop(true)};$("done").onclick=()=>openShop(false);
 $("prev").onclick=()=>{look=(look+4)%5;shop()};$("next").onclick=()=>{look=(look+1)%5;shop()};
 $("buy").onclick=()=>{const q=SPIDERS[look];if(!purse.own.includes(look)){if(purse.coins<q.cost)return;purse.coins-=q.cost;purse.own.push(look);if(ac)[4,7,9,12].forEach((n,i)=>pluck(hz(n),ac.currentTime+i*.06,.2,.7,"sine"))}
  purse.wear=look;keep();$("total").textContent=purse.coins;shop()};
 let shown={};const put=(id,v)=>{if(shown[id]!==v){shown[id]=v;$(id).textContent=v}};
-function hud(){put("score",Math.floor(f(2)));put("coins",u(3));const s=u(13);const bee=X.silk_wasp(G),bh=f(29),bk=bh>0?Math.round(bh/f(30)*100):bee?Math.round(bee/3*100):0,bt=bh>0?"The crow":touch?"The bee: tap to shoot!":"The bee: press F to shoot!";
+function hud(){{const l=level(),w=Math.floor(X.silk_progress(G)*100);if(shown.w!==l*1000+w){shown.w=l*1000+w;$("way").firstChild.textContent="Level "+l;$("way").lastChild.style.setProperty("--w",w+"%")}}put("score",Math.floor(f(2)));put("coins",u(3));const s=u(13);const bee=X.silk_wasp(G),bh=f(29),bk=bh>0?Math.round(bh/f(30)*100):bee?Math.round(bee/3*100):0,bt=bh>0?"The crow":touch?"The bee: tap to shoot!":"The bee: press F to shoot!";
  if(shown.b!==bk+bt){shown.b=bk+bt;$("foe").style.display=bk?"block":"none";$("foe").firstChild.textContent=bt;$("foe").lastChild.style.setProperty("--w",bk+"%")}
  const dz=u(31)==2;put("combo",dz?`Danger x${u(24)*2}`:u(24)>1?`x${u(24)} close calls`:s>4?`${s} in a row`:"");powers();
  const L=u(4);if(shown.L!==L){shown.L=L;[...$("lives").children].forEach((e,i)=>e.className=i<L?"":"gone")}
  const h=u(5),q=u(6)|0,key=h+"/"+q+"/"+u(32)+u(33);if(shown.h!==key){shown.h=key;const P=["","Coins","Danger x2"];$("left").lastChild.textContent=P[u(32)%3];$("right").lastChild.textContent=P[u(33)%3];$("hud").className=h==2?"must":h==1?"may":"";$("ask").textContent=q?"Turning":h==2?"Blocked ahead. Turn!":"Turn?";$("left").classList.toggle("set",q==-1);$("right").classList.toggle("set",q==1)}
  if(shown.d!==(dash||keys.has("x"))){shown.d=dash||keys.has("x");$("dash").classList.toggle("on",shown.d)}}
 let last=performance.now(),spent=0,n=0;
-function frame(now){requestAnimationFrame(frame);try{tick(now)}catch(e){console.error(e);paused=false;start(0);card("Oops","Something went wrong: "+String(e.message||e).slice(0,90),"Run again")}}
+function frame(now){requestAnimationFrame(frame);try{tick(now)}catch(e){console.error(e);try{if(running){bank();saveJobs()}}catch{}paused=false;start(0);card("Oops","Something went wrong: "+String(e.message||e).slice(0,90),"Run again")}}
 function tick(now){const raw=(now-last)/1000;last=now;if(document.hidden)return;let left=Math.min(raw,.1),ev=0;if(slowmo>0&&running){slowmo-=raw;left*=.4}
  if(!paused){
   do{const dt=Math.min(left,.02);X.silk_step(G,dt,(keys.has("r")?1:0)-(keys.has("l")?1:0)||(tilt?lean:0),nudge,(jumpT>0?1:0)|(keys.has("d")||duckT>0?2:0)|(dash||keys.has("x")?4:0)|(shootT>0?8:0),turn);views();nudge=0;turn=0;ev|=u(1);if(u(1)&EV.jump)jumpT=0;if(u(1)&EV.duck)duckT=0;if(u(1)&(EV.shot|EV.wrap|EV.kill))shootT=0;if(u(1)&(EV.swing|EV.perfect))jumpT=0;left-=dt}while(left>.001);jumpT-=raw;duckT-=raw;shootT-=raw}
  flash=Math.max(0,flash-raw*3.2);draw(now/1000);
  $("flash").style.opacity=running?Math.max(0,f(8)*.55):0;
  if(running){dayTick();if(ev&EV.near&&!calm&&u(24)>2)slowmo=.2;if(ev&EV.looped)toast("Loop! +"+250);if(ev&EV.aim)toast("She attacks! Tap or swing away",1);if(ev&EV.gap)toast(touch?"Broken rope! Swipe up to swing":"Broken rope! Jump to swing",1);if(ev&EV.letgo)toast("Let go!");if(ev&EV.perfect)toast("Perfect! +150");if(ev&EV.boss)toast(touch?"The crow! Tap to shoot":"The crow! Press F to shoot",1);if(ev&EV.bossDead)toast("Crow beaten! +1000");if(ev&EV.bossGone)toast("The crow flew off",1);if(ev&EV.wrap)toast("Hit her!",1);if(ev&EV.kill)toast("Bee killed! +500");if(ev&EV.power)toast(POWER[u(25)][0],1);if(ev&EV.brk)toast("Shield broke",1);if(ev&EV.heal&&!(ev&EV.kill))toast("+1 life",1);
-  if(place!==world()){place=world();if(place)toast(WORLDS[place%4][0],1)}
-  if(world()%4==1&&!calm&&(strike-=raw)<0){strike=4+Math.random()*7;flash=1;if(ac)noise(ac.currentTime+.25,.7,1.6,130)}hum(1);jobsTick(ev);sounds(ev);feel(ev);music();hud();
+  if(ev&EV.level){const l=level();toast("Level "+l+"!");setTimeout(()=>{if(running)toast(nameOf(l)+(NEWS[l]?". "+NEWS[l]:""),1)},1700);if(l>top){top=l;try{localStorage.setItem("silk-level",top)}catch{}}}
+  if(world()%6==1&&!calm&&(strike-=raw)<0){strike=4+Math.random()*7;flash=1;if(ac)noise(ac.currentTime+.25,.7,1.6,130)}hum(1);jobsTick(ev);sounds(ev);feel(ev);music();hud();
   if(ev&EV.over){const sc=Math.floor(f(2)),rec=sc>best;if(rec){best=sc;try{localStorage.setItem("silk-best",best)}catch{}}endT=performance.now()+700;bank();saveJobs();renew=true;help=false;swap();$("daily").textContent=daily?"Daily again":"Daily run";
    const dr=daily&&dayOver(sc);
-   card(String(sc),(daily?(dr?"Your best daily run today. ":`Daily run, try ${day.tries}. Today's best ${day.best}. `):rec?"New best. ":`Best ${best}. `)+`You ran ${Math.floor(f(11))} and picked up ${u(3)} ${u(3)==1?"coin":"coins"}.`,"Run again")}}
+   card(String(sc),(daily?(dr?"Your best daily run today. ":`Daily run, try ${day.tries}. Today's best ${day.best}. `):rec?"New best. ":`Best ${best}. `)+`You reached level ${level()}, ran ${Math.floor(ran())} metres and picked up ${u(3)} ${u(3)==1?"coin":"coins"}.`,"Run again")}}
  // under about 54 frames a second, trade pixels for smoothness
  if(raw>0&&raw<.2){n++;spent+=raw}if(n==40){if(spent/n>.0185&&scale>.75){scale=Math.max(.75,scale*.84);fit();draw(now/1000)}n=spent=0}
 }
@@ -447,5 +462,5 @@ let offer=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();off
 addEventListener("appinstalled",()=>$("install").hidden=true);
 $("install").onclick=async()=>{const o=offer;offer=null;$("install").hidden=true;try{await o?.prompt()}catch{}};
 if("serviceWorker"in navigator){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch{}}
-jobsRenew();swap();start(0);window.__silk={X,G,u,f,play,draw};requestAnimationFrame(frame);
+jobsRenew();swap();levels();start(0);X.silk_from(G,from);window.__silk={X,G,u,f,play,draw};requestAnimationFrame(frame);
 })();</script></body></html>

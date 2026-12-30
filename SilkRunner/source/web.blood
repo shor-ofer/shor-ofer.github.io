@@ -5,6 +5,16 @@ namespace silk
 
 @export("silk_start") pub fn silk_start(mut g: Game, seed: u32, phase: u32) { reset(mut g, seed, phase) }
 
+/// Start at a level reached before; call right after `silk_start`.
+@export("silk_from") pub fn silk_from(mut g: Game, level: u32) { begin_at(mut g, level) }
+@export("silk_level") pub fn silk_level(g: Game) -> u32 { level_of(g.dist) }
+/// How much of the level is behind us, 0 to 1.
+@export("silk_progress")
+pub fn silk_progress(g: Game) -> f32 {
+    let level = level_of(g.dist)
+    (g.dist - level_start(level)) / (level_start(level + 1) - level_start(level))
+}
+
 /// Hits the wasp can still take while it is close enough to shoot; 0 when it isn't.
 @export("silk_wasp") pub fn silk_wasp(g: Game) -> u32 { if wasp_near(g) { WASP_LIFE - g.wasp_hits } else { 0 } }
 

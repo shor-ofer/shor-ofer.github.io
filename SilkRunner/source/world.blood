@@ -76,6 +76,28 @@ pub fn trouble(dist: f32) -> f32 { 0.28 + 0.68 * ramp(dist, 3000.0) }
 /// How often a crossing has its way ahead blocked.
 pub fn blocking(dist: f32) -> f32 { 0.25 + 0.45 * ramp(dist, 2500.0) }
 
+// ── levels ──
+
+pub const WORLDS: u32 = 6
+
+/// Distance at which `level` begins (the first is 1). Each is a little longer than the one before,
+/// because you run faster.
+pub fn level_start(level: u32) -> f32 {
+    let n = level.to_f32() - 1.0
+    300.0 * n + 40.0 * n * (n - 1.0)
+}
+pub fn level_of(dist: f32) -> u32 {
+    let level: u32 = 1
+    while level < 999 && level_start(level + 1) <= dist { level += 1 }
+    level
+}
+/// The crow guards the end of every third level.
+pub fn next_boss(dist: f32) -> f32 {
+    let level: u32 = 4
+    while level_start(level) - 130.0 <= dist { level += 3 }
+    level_start(level) - 130.0
+}
+
 pub fn section_of(s: f32) -> i32 { std.f32.floor(s / SECTION).to_i32() }
 pub fn local(s: f32) -> f32 { s - std.f32.floor(s / SECTION) * SECTION }
 
@@ -91,7 +113,7 @@ pub fn kind_at(p: Path, s: f32) -> u32 {
     }
     let kind = hash(p.seed, k.to_u32(), 11) % KINDS
     // the nasty ones wait until you have found your feet
-    if p.base + s - local(s) < 800.0 && (kind == CABLE || kind == SNAKE || kind == SLIDE || kind == LAVA) {
+    if p.base + s - local(s) < level_start(4) && (kind == CABLE || kind == SNAKE || kind == SLIDE || kind == LAVA) {
         return hash(p.seed, k.to_u32(), 12) % 5
     }
     kind
@@ -292,18 +314,18 @@ pub fn obstacle(p: Path, slot: i32, time: f32) -> Obstacle {
     if rnd(p.seed, u, 51) > odds { return none }
     let r = rnd(p.seed, u, 52)
     // one new kind at a time
-    let kind: u32 = if dist < 160.0 {
+    let kind: u32 = if dist < level_start(2) {
         if r < 0.65 { THORN } else { HURDLE }
-    } else if dist < 420.0 {
+    } else if dist < level_start(3) {
         if r < 0.4 { THORN } else if r < 0.75 { HURDLE } else { HANGING }
-    } else if dist < 750.0 {
+    } else if dist < level_start(4) {
         if r < 0.3 { THORN } else if r < 0.55 { HURDLE } else if r < 0.78 { HANGING } else { BEETLE }
     } else {
         if r < 0.22 { THORN } else if r < 0.43 { HURDLE } else if r < 0.63 { HANGING }
         else if r < 0.81 { BEETLE } else { WALL }
     }
     let th = rnd(p.seed, u, 53) * TAU
-    if k == ROPE && dist > 700.0 && rnd(p.seed, u, 54) < 0.3 { return Obstacle { kind: TORN, s: s, th: 0.0, arc: 0.0 } }
+    if k == ROPE && dist > level_start(4) && rnd(p.seed, u, 54) < 0.3 { return Obstacle { kind: TORN, s: s, th: 0.0, arc: 0.0 } }
     if k == SLIDE { return Obstacle { kind: HOLE, s: s, th: th, arc: 0.36 } }
     if k == CABLE && rnd(p.seed, u, 54) < 0.75 {
         // a ring of current that slides back and forth along the wire

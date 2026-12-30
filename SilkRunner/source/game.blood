@@ -36,6 +36,7 @@ pub const EV_BOSS_HIT: u32 = 16777216
 pub const EV_BOSS_DEAD: u32 = 33554432
 pub const EV_BOSS_GONE: u32 = 67108864
 pub const EV_CAW: u32 = 134217728
+pub const EV_LEVEL: u32 = 268435456
 pub const BOSS_FALL: f32 = 1.6
 pub const BOSS_COINS: u32 = 40
 
@@ -53,7 +54,6 @@ pub const RELEASED: u32 = 3
 pub const FUMBLED: u32 = 4
 pub const HEAL_TIME: f32 = 22.0
 pub const PICKED: u32 = 31        // the bit of a slot's mask that stands for its power-up
-pub const WORLD_LENGTH: f32 = 330.0
 pub const EV_AIM: u32 = 16384
 pub const AIM_TIME: f32 = 0.85    // the warning before the wasp strikes
 pub const STRIKE_TIME: f32 = 0.4
@@ -212,7 +212,7 @@ pub fn reset(mut g: Game, seed: u32, phase: u32) {
     g.boss_t = 0.0
     g.boss_left = 0.0
     g.boss_dead = 0.0
-    g.boss_next = 950.0
+    g.boss_next = next_boss(0.0)
     g.boss_n = 0
     g.next_dart = 0
     g.ghost_on = 0
@@ -257,6 +257,15 @@ pub fn reset(mut g: Game, seed: u32, phase: u32) {
     g.wasp_away = 0.0
     g.wasp_dead = 0.0
     g.wasp_d = if phase == RUNNING { 2.4 } else { WASP_GONE }
+}
+
+/// Begin at a level reached before. The ropes and the pace are those of that level.
+pub fn begin_at(mut g: Game, level: u32) {
+    if level < 2 { return }
+    g.dist = level_start(level)
+    g.path.base = g.dist
+    g.speed = pace(g.dist) * 0.75
+    g.boss_next = next_boss(g.dist)
 }
 
 pub fn taken(g: Game, slot: i32) -> u32 {
@@ -569,7 +578,7 @@ priv fn wound(mut g: Game) {
     g.boss_hp = 0.0
     g.boss_dead = BOSS_FALL
     g.boss_n += 1
-    g.boss_next = g.dist + 1000.0
+    g.boss_next = next_boss(g.dist + 140.0)
     g.coins += BOSS_COINS
     g.score += 1000.0 * gain(g)
     if g.lives < 3 { g.lives += 1 }
@@ -604,7 +613,7 @@ priv fn boss(mut g: Game, dt: f32) {
     g.boss_left -= dt
     if g.boss_left <= 0.0 {
         g.boss_hp = 0.0
-        g.boss_next = g.dist + 500.0
+        g.boss_next = next_boss(g.dist + 140.0)
         g.events = g.events | EV_BOSS_GONE
         return
     }
@@ -902,7 +911,17 @@ priv fn advance(mut g: Game, d: f32) {
     g.wt = t
     g.wb = cross(t, g.wn)
     g.s += d
+    let level = level_of(g.dist)
     g.dist += d
+    if g.phase == RUNNING && level_of(g.dist) > level {
+        // through the gate: a life, a full spool, and a prize that grows
+        g.events = g.events | EV_LEVEL
+        if g.lives < 3 { g.lives += 1 }
+        g.silk = std.f32.max(g.silk, 3.0)
+        g.coins += 10 * level
+        g.score += 200.0 * level.to_f32()
+        burst(mut g, 40, v3(0.0, 1.0, -1.0), 10.0, 0.0)
+    }
     if g.phase == RUNNING { g.score += d * gain(g) }
     g.inside = inside(g.path, g.s)
     g.kind = kind_at(g.path, g.s)
