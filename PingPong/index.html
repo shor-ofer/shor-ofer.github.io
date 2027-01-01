@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>פינג פונג</title>
+<meta name="claude:search" content="A ping pong (table tennis, Pong-style) arcade game in Hebrew. Play against the computer at three levels, or two players on one screen, first to 11 and win by two. Seen from above: a blue table on a brick-red floor with wooden bats and a white ball. Works with touch, mouse or keyboard.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;800&display=swap">
+<style>
+:root{--floor:#b8452f;--deep:#7d2717;--ink:#fff6ea;--blue:#1559a8;--sun:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:dark;background:var(--floor);color:var(--ink);font:16px/1.5 Rubik,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;border-radius:10px;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:10px;padding:8px 16px;background:var(--deep)}
+.side{flex:1;display:flex;align-items:center;gap:10px}
+.side:last-of-type{justify-content:flex-end}
+.side b{font-size:40px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+.side.serve span{text-decoration:underline;text-decoration-color:var(--sun);text-decoration-thickness:3px;text-underline-offset:5px}
+header button{background:#0003;padding:0 12px;font-size:14px}
+main{flex:1;position:relative;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+</style>
+<header>
+  <div class="side" id="s0"><b id="p0">0</b><span id="n0">אתה</span></div>
+  <button id="pause">השהיה</button>
+  <button id="mute" aria-pressed="false">צליל פועל</button>
+  <div class="side" id="s1"><span id="n1">מחשב</span><b id="p1">0</b></div>
+</header>
+<style>
+#menu{position:absolute;inset:0;display:grid;place-items:center;overflow:auto;padding:16px;background:#3b0f0799}
+#menu[hidden]{display:none}
+.card{width:min(400px,100%);background:var(--ink);color:#2b130c;border-radius:18px;padding:22px;box-shadow:0 10px 0 #0004}
+h1{margin:0 0 4px;font-size:40px;line-height:1.05;font-weight:800}
+.card p{margin:0 0 14px}
+.seg{display:flex;gap:6px;margin-bottom:10px}
+.seg button{flex:1;background:#ecd9c4}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff;font-weight:500}
+#go{width:100%;min-height:54px;background:var(--floor);color:#fff;font-size:20px;font-weight:800;margin:4px 0 12px}
+#menu .card button:focus-visible{outline-color:#2b130c}
+#help{font-size:14px;margin:0}
+</style>
+<main>
+  <canvas id="c" aria-label="שולחן פינג פונג"></canvas>
+  <div id="menu"><div class="card">
+    <h1 id="title">פינג פונג</h1>
+    <p id="sub">הראשון ל-11, בהפרש של שתי נקודות.</p>
+    <div class="seg" id="mode"><button data-v="1">נגד המחשב</button><button data-v="2">שני שחקנים</button></div>
+    <div class="seg" id="level"><button data-v="0">קל</button><button data-v="1">בינוני</button><button data-v="2">קשה</button></div>
+    <button id="go">משחקים</button>
+    <p id="help"></p>
+  </div></div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');
+// World: u runs along the table, v across it. Player 0 is at the high-u end
+// (right on a wide screen, bottom on a tall one).
+const L=1600,W=900,R=17,H=88,PU=[1450,150],calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const LV=[{sp:430,err:105,v0:640},{sp:680,err:72,v0:760},{sp:1020,err:44,v0:880}];
+let S={mode:1,level:1,score:[0,0],serve:0,mute:false,on:false};
+try{const o=JSON.parse(localStorage.getItem('pingpong')||'{}');for(const k of['mode','level','mute'])if(typeof o[k]===typeof S[k])S[k]=o[k]}catch{}
+if(!LV[S.level])S.level=1;
+const save=()=>{try{localStorage.setItem('pingpong',JSON.stringify({mode:S.mode,level:S.level,mute:S.mute}))}catch{}};
+let bat=[W/2,W/2],old=[W/2,W/2],vel=[0,0],goal=[null,null],keys={},run=false,wait=0,aim=0,shake=0,bits=[],trail=[];
+let b={u:L/2,v:W/2,du:0,dv:0,from:L/2,hop:false},swing=[0,0],rally=0;
+
+let ac;
+const beep=(f,d=.07,type='triangle',vol=.25,at=0)=>{if(S.mute||!ac)return;const t=ac.currentTime+at,o=ac.createOscillator(),a=ac.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.6,t+d);a.gain.setValueAtTime(vol,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+d)};
+
+const hud=()=>{for(const i of[0,1]){$('p'+i).textContent=S.score[i];$('s'+i).classList.toggle('serve',S.serve===i)}
+  $('n0').textContent=S.mode===1?'אתה':'שחקן 1';$('n1').textContent=S.mode===1?'מחשב':'שחקן 2';
+  $('mute').textContent=S.mute?'צליל כבוי':'צליל פועל';$('mute').setAttribute('aria-pressed',S.mute);
+  for(const k of['mode','level'])for(const x of $(k).children)x.setAttribute('aria-pressed',+x.dataset.v===S[k]);
+  $('level').style.display=S.mode===1?'':'none';
+  $('help').textContent=S.mode===1?'גוררים אצבע או עכבר, או מקשי החצים. רווח להשהיה.':'כל שחקן גורר בצד שלו. במקלדת: חצים לשחקן 1, W ו-S לשחקן 2. רווח להשהיה.'};
+const menu=(t,s,go)=>{run=false;$('title').textContent=t;$('sub').textContent=s;$('go').textContent=go;$('menu').hidden=false;$('go').focus()};
+const ready=()=>{b={u:S.serve?PU[1]+50:PU[0]-50,v:bat[S.serve],du:0,dv:0,from:0,hop:false};wait=1;rally=0;trail=[];hud()};
+const newAim=()=>{aim=(Math.random()+Math.random()-1)*LV[S.level].err*(1+Math.min(rally,20)*.03)};
+const launch=(i,ang,sp)=>{const d=i?1:-1;b.du=d*Math.cos(ang)*sp;b.dv=Math.sin(ang)*sp;b.from=b.u;b.hop=false;swing[i]=1;newAim();beep(i?520:620)};
+const pop=(u,v,c,n)=>{if(!calm)for(let i=0;i<n;i++){const a=Math.random()*6.28,s=80+Math.random()*340;bits.push({u,v,du:Math.cos(a)*s,dv:Math.sin(a)*s,t:1,c})}};
+const point=i=>{S.score[i]++;pop(b.u<L/2?60:L-60,b.v,'#ffd23f',26);shake=calm?0:1;
+  const[x,y]=S.score,t=x+y;S.serve=(x>=10&&y>=10?t:Math.floor(t/2))%2;
+  if(Math.max(x,y)>=11&&Math.abs(x-y)>1){S.on=false;const w=x>y?0:1;hud();
+    (w===0||S.mode===2?[523,659,784,1047]:[392,330,262]).forEach((f,k)=>beep(f,.22,'square',.1,k*.13));
+    b.du=b.dv=0;b.v=-999;
+    return menu(S.mode===2?'שחקן '+(w+1)+' ניצח':w?'המחשב ניצח':'ניצחת!','תוצאה סופית: '+Math.max(x,y)+' מול '+Math.min(x,y)+'.','משחק חוזר')}
+  beep(i===0||S.mode===2?880:220,.2,'square',.1);ready()};
+
+// Where the ball will cross a bat's line, with side bounces folded in.
+const predict=u=>{let v=b.v+b.dv*(u-b.u)/b.du-R;const w=W-2*R;v=((v%(2*w))+2*w)%(2*w);return R+(v>w?2*w-v:v)};
+const step=dt=>{
+  const dirs=[(keys.ArrowDown||keys.ArrowRight?1:0)-(keys.ArrowUp||keys.ArrowLeft?1:0),(keys.KeyS||keys.KeyD?1:0)-(keys.KeyW||keys.KeyA?1:0)];
+  for(const i of[0,1]){old[i]=bat[i];
+    if(i&&S.mode===1){const c=LV[S.level],t=wait>0?(S.serve?W/2+aim*2:W/2):b.du<0?predict(PU[1])+aim:W/2+(b.v-W/2)*.25,m=c.sp*dt;bat[1]+=Math.max(-m,Math.min(m,t-bat[1]))}
+    else{const d=dirs[i]||(S.mode===1&&i===0?dirs[1]:0);
+      if(d){goal[i]=null;bat[i]+=d*1050*dt}else if(goal[i]!==null)bat[i]+=(goal[i]-bat[i])*Math.min(1,dt*38)}
+    bat[i]=Math.max(H*.6,Math.min(W-H*.6,bat[i]));vel[i]+=((bat[i]-old[i])/dt-vel[i])*.15;swing[i]=Math.max(0,swing[i]-dt*5)}
+  if(wait>0){b.v=bat[S.serve];wait-=dt;if(wait<=0)launch(S.serve,(Math.random()-.5)*.7,LV[S.mode===2?1:S.level].v0);return}
+  const pu=b.u;b.u+=b.du*dt;b.v+=b.dv*dt;
+  if(b.v<R||b.v>W-R){b.v=b.v<R?2*R-b.v:2*(W-R)-b.v;b.dv=-b.dv;beep(260,.05,'sine',.15)}
+  const i=b.du>0?0:1,far=PU[i];
+  if(!b.hop&&prog()>.72){b.hop=true;beep(980,.04,'sine',.2)}
+  const edge=far+(i?R:-R);
+  if((pu-edge)*(b.u-edge)<=0&&pu!==edge&&Math.abs(b.v-bat[i])<H+R*.8){
+    rally++;b.u=edge;const off=Math.max(-1,Math.min(1,(b.v-bat[i])/H)),sp=Math.min(1750,Math.hypot(b.du,b.dv)*1.045);
+    launch(i,Math.max(-1,Math.min(1,off*.82+vel[i]/6000)),sp);pop(b.u,b.v,'#fff6ea',7)}
+  else if(b.u<-40||b.u>L+40)point(i?0:1)};
+const prog=()=>{const e=b.du>0?PU[0]:PU[1];return Math.max(0,Math.min(1,(b.u-b.from)/(e-b.from||1)))};
+const height=()=>{if(!b.du)return .25;const p=prog();return p<.72?Math.sin(Math.PI*(.12+p/.72*.88)):.6*Math.sin(Math.PI*Math.min(1,(p-.72)/.5))};
+
+let cw=0,ch=0,k=1,tall=false,ox=0,oy=0;
+const size=()=>{const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);cw=r.width;ch=r.height;cv.width=cw*d;cv.height=ch*d;tall=ch>cw;
+  const m=40;k=Math.min(cw/((tall?W:L)+m),ch/((tall?L:W)+m))||.1;ox=(cw-(tall?W:L)*k)/2;oy=(ch-(tall?L:W)*k)/2;g.setTransform(d,0,0,d,0,0);draw()};
+const X=(u,v)=>ox+(tall?v:u)*k,Y=(u,v)=>oy+(tall?u:v)*k;
+const box=(u,v,du,dv,c)=>{g.fillStyle=c;g.fillRect(X(u,v),Y(u,v),(tall?dv:du)*k,(tall?du:dv)*k)};
+const disc=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+const drawBat=i=>{const s=i?-1:1,u=PU[i]-s*swing[i]*26,x=X(u,bat[i]),y=Y(u,bat[i]);
+  for(const sh of[1,0]){g.save();g.translate(x+(sh?10*k:0),y+(sh?16*k:0));if(tall)g.rotate(Math.PI/2);g.scale(s*k,k);
+    if(tall)g.scale(1,-1);
+    g.fillStyle=sh?'#0004':'#c98f4e';g.beginPath();g.roundRect(40,-17,92,34,12);g.fill();
+    if(!sh){g.fillStyle='#8f5a28';g.fillRect(74,-17,7,34);g.fillRect(104,-17,7,34);g.fillStyle='#e0ad6c';g.fillRect(52,-17,74,7)}
+    g.fillStyle=sh?'#0004':'#e0ad6c';g.beginPath();g.ellipse(24,0,54,H+2,0,0,7);g.fill();
+    if(!sh){g.save();g.clip();const q=g.createLinearGradient(-20,-H,50,H);q.addColorStop(0,i?'#4a4650':'#ef4a3a');q.addColorStop(1,i?'#1c1a22':'#a81f1c');g.fillStyle=q;g.beginPath();g.ellipse(19,0,49,H-3,0,0,7);g.fill();
+      g.fillStyle='#ffffff22';g.beginPath();g.ellipse(6,-28,22,42,.3,0,7);g.fill();g.restore()}
+    g.restore()}};
+const draw=()=>{
+  g.fillStyle='#b8452f';g.fillRect(0,0,cw,ch);
+  g.save();if(shake>0)g.translate((Math.random()-.5)*14*shake*k,(Math.random()-.5)*14*shake*k);
+  g.strokeStyle='#ffffff26';g.lineWidth=3*k+.5;g.strokeRect(X(0,0)+6,Y(0,0)+6,(tall?W:L)*k-12,(tall?L:W)*k-12);
+  const a=130,l=L-260;
+  g.save();g.translate(14*k,24*k);box(a,0,l,W,'#5e1a0e88');g.restore();
+  const q=g.createLinearGradient(X(a,0),Y(a,0),X(L-a,W),Y(L-a,W));q.addColorStop(0,'#2573c9');q.addColorStop(1,'#114a91');box(a,0,l,W,q);
+  for(const[u,v,du,dv]of[[a,0,l,10],[a,W-10,l,10],[a,0,10,W],[L-a-10,0,10,W]])box(u,v,du,dv,'#f4f8ff');
+  box(a,W/2-2,l,4,'#f4f8ffaa');
+  // net
+  box(L/2+4,-14,22,W+28,'#0a2c5a66');box(L/2-7,-20,14,W+40,'#eef3fa');
+  for(let v=-8;v<W+10;v+=22)box(L/2-7,v,14,4,'#9db2cc');
+  box(L/2-12,-32,24,22,'#20242c');box(L/2-12,W+10,24,22,'#20242c');
+  drawBat(0);drawBat(1);
+  const h=height(),x=X(b.u,b.v),y=Y(b.u,b.v);
+  trail.forEach((t,i)=>disc(X(t[0],t[1]),Y(t[0],t[1])-t[2]*34*k,R*k*(.3+i/trail.length*.6),'rgba(255,255,255,'+(i/trail.length*.28)+')'));
+  disc(x+(6+h*16)*k,y+(8+h*26)*k,R*k*(1+h*.15),'rgba(0,0,0,.3)');
+  const r=R*k*(1+h*.4),by=y-h*34*k;disc(x,by,r,'#ffffff');
+  g.save();g.beginPath();g.arc(x,by,r,0,7);g.clip();disc(x+r*.35,by+r*.45,r,'#e5dccb');disc(x-r*.2,by-r*.25,r*.85,'#fff');g.restore();
+  for(const p of bits){g.globalAlpha=Math.max(0,p.t);disc(X(p.u,p.v),Y(p.u,p.v),7*k*p.t+1,p.c)}g.globalAlpha=1;
+  g.restore()};
+let last=0;
+const frame=t=>{const dt=Math.min(.033,(t-last)/1000||0);last=t;
+  if(run){for(let i=0;i<6&&run;i++)step(Math.max(dt,1e-4)/6);if(!calm&&b.du){trail.push([b.u,b.v,height()]);if(trail.length>11)trail.shift()}}
+  shake=Math.max(0,shake-dt*4);for(const p of bits){p.u+=p.du*dt;p.v+=p.dv*dt;p.t-=dt*1.8}bits=bits.filter(p=>p.t>0);
+  draw();requestAnimationFrame(frame)};
+
+const pause=()=>{if(run)menu('הפסקה','המשחק מחכה לך.','להמשיך')};
+const go=()=>{try{ac??=new(window.AudioContext||webkitAudioContext)();ac.resume()}catch{}
+  if(!S.on){S.score=[0,0];S.serve=Math.random()<.5?0:1;S.on=true;ready()}
+  $('menu').hidden=true;document.activeElement?.blur();keys={};run=true};
+$('go').onclick=go;$('pause').onclick=pause;
+$('mute').onclick=()=>{S.mute=!S.mute;save();hud()};
+for(const n of['mode','level'])$(n).onclick=e=>{const x=e.target.closest('button');if(!x)return;const v=+x.dataset.v;
+  if(S[n]!==v){S[n]=v;if(S.on){S.on=false;S.score=[0,0];$('title').textContent='פינג פונג';$('sub').textContent='הראשון ל-11, בהפרש של שתי נקודות.'}$('go').textContent='משחקים'}save();hud()};
+const held=new Map(),move=e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left-ox)/k,y=(e.clientY-r.top-oy)/k,u=tall?y:x,v=tall?x:y;
+  let i=0;if(S.mode===2){if(e.pointerType==='mouse'||!held.has(e.pointerId))i=u>L/2?0:1;else i=held.get(e.pointerId);if(e.type==='pointerdown')held.set(e.pointerId,i)}goal[i]=v};
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);move(e)});cv.addEventListener('pointermove',move);
+for(const n of['pointerup','pointercancel'])cv.addEventListener(n,e=>held.delete(e.pointerId));
+addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='Escape'){if(run){e.preventDefault();pause()}return}
+  if(run&&/^(Arrow|Key[WASD])/.test(e.code)){e.preventDefault();keys[e.code]=true}if(e.code==='KeyM'&&!e.repeat)$('mute').click()});
+addEventListener('keyup',e=>delete keys[e.code]);
+addEventListener('blur',()=>{keys={};pause()});document.addEventListener('visibilitychange',()=>document.hidden&&pause());
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
+const start=d=>{if(d?.score){S={...S,...d}}hud();if(S.on){ready();menu('הפסקה','המשחק מחכה לך.','להמשיך')}else{b.u=960;b.v=330;b.du=-1;b.from=1430;bat=[540,390]}
+  const ro=new ResizeObserver(size);ro.observe(cv);requestAnimationFrame(frame)};
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>
