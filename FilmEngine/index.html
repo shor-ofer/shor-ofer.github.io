@@ -10,20 +10,19 @@ main{max-width:1080px;margin:auto;padding:0 16px 64px}button{font:700 17px Rubik
 h1{font-size:clamp(30px,5.5vw,46px);line-height:1.1;margin:20px 0 6px}p{margin:0 0 14px;color:#c9cdf2;max-width:68ch}label{display:block;font-weight:700;font-size:20px;margin:0 0 8px}
 textarea{width:100%;display:block;border:2px solid #4a4f8c;border-radius:14px;background:#151839;color:#fff;padding:14px;font:17px/1.55 Rubik,Arial,sans-serif;resize:vertical}#idea{min-height:130px}#json{min-height:380px;direction:ltr;text-align:left;font:14px/1.5 ui-monospace,Consolas,monospace}
 .r{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.r button{min-height:48px;padding:8px 20px;border-radius:99px;border:2px solid #6d73c4;background:none;color:#fff}.r .go1{background:#ffd66b;border-color:#ffd66b;color:#14101f}button:disabled{opacity:.5;cursor:default}
-#msg{min-height:1.6em;color:#ffd66b;white-space:pre-line;overflow-wrap:anywhere}details{margin-top:26px;border-top:1px solid #33386e;padding-top:18px}summary{font-weight:700;font-size:20px;cursor:pointer;margin-bottom:12px;min-height:32px}</style></head>
+#msg:empty{display:none}#msg,#msg2{min-height:1.6em;color:#ffd66b;white-space:pre-line;overflow-wrap:anywhere}details{margin-top:26px;border-top:1px solid #33386e;padding-top:18px}summary{font-weight:700;font-size:20px;cursor:pointer;margin-bottom:12px;min-height:32px}</style></head>
 <body><div id="f"></div><main><div id="ex" role="group" aria-label="סרטי דוגמה"></div>
+<div class="r"><button id="sj" type="button">שמור כתמונה עם הסרט בפנים</button><button id="oj" type="button">פתח תמונת סרט</button><input id="fj" type="file" accept="image/jpeg,.jpg,.jpeg" hidden></div><div id="msg" role="status"></div>
 <h1>מרעיון לסרט</h1><p>כותבים רעיון, והמנוע הופך אותו לתסריט ומציג אותו כסרט חי. אין כאן קובץ וידאו, והדפדפן מצייר כל תמונה בזמן אמת.</p>
 <label for="idea">הרעיון</label><textarea id="idea" placeholder="למשל: איך דבורה הופכת צוף לדבש, ב-6 סצנות, לילדים בכיתה ג"></textarea>
-<div class="r"><button id="make" class="go1" type="button">צור סרט</button><button id="ask" type="button">העתק בקשה ל-AI</button></div><div id="msg" role="status"></div>
+<div class="r"><button id="make" class="go1" type="button">צור סרט</button><button id="ask" type="button">העתק בקשה ל-AI</button></div><div id="msg2" role="status"></div>
 <details id="d"><summary>התסריט (JSON)</summary><p>זה כל הסרט. אפשר לשנות כל דבר, או להדביק תסריט ש-AI כתב, ולהציג שוב.</p><textarea id="json" spellcheck="false" aria-label="התסריט, JSON"></textarea>
 <div class="r"><button id="show" class="go1" type="button">הצג את התסריט</button><button id="cj" type="button">העתק JSON</button><button id="cl" type="button">העתק קישור לסרט</button></div></details></main>
 <script type="module">
-import {loadFilm,check,Player,THEMES} from './engine.js';import {draft,prompt,readJSON} from './idea.js';import {pack} from './share.js';
-const $=i=>document.getElementById(i),SITE='https://shor-ofer.github.io/FilmEngine/',say=t=>$('msg').textContent=t,store={get(k){try{return localStorage.getItem('film.'+k)}catch{return null}},set(k,v){try{localStorage.setItem('film.'+k,v)}catch{}}};
+import {loadFilm,check,Player,THEMES} from './engine.js';import {draft,prompt,readJSON} from './idea.js';import {pack} from './share.js';import {poster,extract,selfContained as whole} from './poster.js';
+const $=i=>document.getElementById(i),SITE='https://shor-ofer.github.io/FilmEngine/',say=t=>{$('msg').textContent=$('msg2').textContent=t},store={get(k){try{return localStorage.getItem('film.'+k)}catch{return null}},set(k,v){try{localStorage.setItem('film.'+k,v)}catch{}}};
 let player,cur=null,speaker,sample=null,run=0;const guide=fetch('guide.txt').then(r=>r.text());
 async function put(film,base,auto){const n=++run;const f=await loadFilm(film,base);if(n!=run)return;player?.destroy();$('f').className='';const p=player=new Player($('f'),f,{speaker});window.player=p;await p.load();if(n!=run)return;if(auto)p.play();return f}
-// the script as one self-contained object, with drawings written into it
-async function whole(f){const{base,...o}=f,c=structuredClone(o);for(const x of[...Object.values(c.resources||{}),...Object.values(c.actors||{})])if(x.svg&&!x.svg.trim().startsWith('<'))x.svg=await(await fetch(new URL(x.svg,base))).text();return c}
 const mark=()=>{for(const b of $('ex').children)b.setAttribute('aria-pressed',b.dataset.id===cur)};
 const fill=o=>{$('json').value=JSON.stringify(o,null,1)};
 async function example(id,auto){cur=id;mark();say('');try{const f=await put('films/'+id+'/film.json',document.baseURI,auto);if(f)fill(await whole(f))}catch(e){say(e.message)}}
@@ -38,6 +37,9 @@ const copy=async(t,ok)=>{try{await navigator.clipboard.writeText(t);say(ok)}catc
 $('ask').onclick=async()=>copy(prompt($('idea').value.trim()||'(write your idea here)',await guide),'הבקשה הועתקה. שלח אותה ל-Claude או ל-AI אחר, והדבק את התשובה בתסריט.');
 $('show').onclick=async()=>{try{await render(readJSON($('json').value));say('')}catch(e){say('יש בעיה בתסריט: '+e.message);$('msg').scrollIntoView({block:'center'})}};
 $('cj').onclick=()=>copy($('json').value,'ה-JSON הועתק.');$('cl').onclick=async()=>{try{copy(cur?SITE+'play.html?film='+cur:SITE+'play.html#s='+await pack(readJSON($('json').value)),'הקישור הועתק. כל הסרט נמצא בתוכו.')}catch(e){say('יש בעיה בתסריט: '+e.message)}};
+let dl=null;$('sj').onclick=async()=>{if(!player?.ready)return;try{say('מכין תמונה…');const b=await poster(player),n=(player.tr(player.film.title)||'film').replace(/[^\p{L}\p{N} _-]/gu,'').trim()+'.jpg';if(window.claude?.use){if(!dl)dl=await claude.use('downloads');if(!dl)throw Error('אי אפשר לשמור קובץ מכאן');await dl.save({filename:n,data:b})}else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}say('התמונה מוכנה, וכל הסרט בתוכה. בוואטסאפ שלח אותה כמסמך, כי שליחה כתמונה מוחקת את הסרט.')}catch(e){say('לא נשמר: '+(e.message||e.code))}};
+const openJ=async f=>{try{const o=await extract(f);await render(o);say('')}catch(e){say(/no film/.test(e.message)?'אין סרט בתוך התמונה הזאת. אולי היא נדחסה בדרך, למשל בוואטסאפ.':'לא נפתח: '+e.message)}};$('oj').onclick=()=>$('fj').click();$('fj').onchange=()=>{const f=$('fj').files[0];if(f)openJ(f);$('fj').value=''};
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{const f=e.dataTransfer?.files?.[0];if(f){e.preventDefault();openJ(f)}});
 // inside Claude: let it write the script, and speak in its voice
 if(window.claude?.use){claude.use('sample').then(s=>{if(s){sample=s;$('make').textContent='צור סרט עם Claude'}}).catch(()=>{});claude.use('tts').then(t=>{if(t){speaker={speak:x=>t.speak(x),stop:()=>{try{t.stop()}catch{}}};if(player)player.o.speaker=speaker}}).catch(()=>{})}
 </script></body></html>

@@ -4,30 +4,39 @@
     "it": "Precipitazioni",
     "en": "Precipitation"
   },
+  "sky": "storm",
   "say": {
-    "he": "כשהטיפות כבדות מספיק, הן יורדות כגשם",
-    "it": "Quando le gocce sono abbastanza pesanti, cadono come pioggia",
-    "en": "When the drops are heavy enough, they fall as rain"
+    "he": "הטיפות מתחברות, נעשות כבדות ויורדות כגשם, ובפסגות כשלג",
+    "it": "Le gocce si uniscono, diventano pesanti e cadono come pioggia, o come neve sulle cime",
+    "en": "The drops join, grow heavy and fall as rain, or as snow on the peaks"
   },
   "show": {
-    "sea": {},
-    "hill": {},
-    "woods": {},
-    "clouds": {},
-    "rain": {}
+    "land": {},
+    "c1": {
+      "dark": 0.9,
+      "scale": 1.15
+    },
+    "c2": {
+      "dark": 0.8
+    },
+    "c3": {
+      "dark": 0.8
+    },
+    "rain": {},
+    "snow": {}
   },
+  "morph": 2.4,
   "camera": {
     "on": [
-      "sea",
-      "hill",
       [
-        0,
-        6,
-        0
+        7.5,
+        5,
+        -1
       ]
     ],
-    "pitch": 5,
-    "zoom": 1.02,
+    "radius": 11.5,
+    "pitch": 10,
+    "yaw": 14,
     "sway": 4
   }
 }

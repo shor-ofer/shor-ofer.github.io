@@ -1,0 +1,39 @@
+{
+  "head": {
+    "he": "חלחול",
+    "it": "Infiltrazione",
+    "en": "Infiltration"
+  },
+  "sky": "day",
+  "say": {
+    "he": "חלק מהמים מחלחל לאדמה, וזורם לאט מתחת לפני השטח",
+    "it": "Una parte dell'acqua penetra nel terreno e si muove lentamente sotto la superficie",
+    "en": "Some of the water soaks into the ground and moves slowly below the surface"
+  },
+  "show": {
+    "land": {},
+    "soak": {},
+    "under": {}
+  },
+  "labels": {
+    "under": {
+      "he": "מי תהום",
+      "it": "Acqua sotterranea",
+      "en": "Groundwater"
+    }
+  },
+  "morph": 2.6,
+  "camera": {
+    "on": [
+      [
+        4,
+        0.3,
+        9
+      ]
+    ],
+    "radius": 9,
+    "pitch": 5,
+    "yaw": 8,
+    "sway": 3
+  }
+}

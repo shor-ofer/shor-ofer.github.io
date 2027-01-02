@@ -1,0 +1,37 @@
+{
+  "head": {
+    "he": "אידוי",
+    "it": "Evaporazione",
+    "en": "Evaporation"
+  },
+  "say": {
+    "he": "השמש מחממת את הים, והמים עולים לאוויר כאדים",
+    "it": "Il Sole scalda il mare e l'acqua sale nell'aria come vapore",
+    "en": "The Sun warms the sea, and water rises into the air as vapour"
+  },
+  "show": {
+    "land": {},
+    "sun": {},
+    "vapour": {}
+  },
+  "labels": {
+    "vapour": {
+      "he": "אדים",
+      "it": "Vapore",
+      "en": "Vapour"
+    }
+  },
+  "camera": {
+    "on": [
+      [
+        -7,
+        3.6,
+        0
+      ]
+    ],
+    "radius": 11.5,
+    "pitch": 15,
+    "yaw": -16,
+    "sway": 4
+  }
+}

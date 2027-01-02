@@ -1,4 +1,5 @@
-.film{position:relative;overflow:hidden;width:100%;height:100%;background:radial-gradient(circle at 50% 42%,var(--a),var(--b) 78%);color:#fff;font-family:Rubik,Arial,sans-serif;container-type:size;outline:none;user-select:none;-webkit-user-select:none}
+@property --a{syntax:'<color>';inherits:true;initial-value:#2b2f6b}@property --b{syntax:'<color>';inherits:true;initial-value:#0b0d24}
+.film{transition:--a 1.6s,--b 1.6s;position:relative;overflow:hidden;width:100%;height:100%;background:radial-gradient(circle at 50% 42%,var(--a),var(--b) 78%);color:#fff;font-family:Rubik,Arial,sans-serif;container-type:size;outline:none;user-select:none;-webkit-user-select:none}
 .film *{box-sizing:border-box}.film [hidden]{display:none!important}
 .film .gl,.film .old,.film .leads{position:absolute;inset:0;width:100%;height:100%}.film .gl{touch-action:none;cursor:grab}.film .old,.film .leads,.film .labels,.film .big,.film .head,.film .cap,.film .chart{pointer-events:none}
 .leads path{stroke:#fff;stroke-width:1.6;fill:none}.film .labels{position:absolute;inset:0;direction:ltr}
@@ -14,3 +15,5 @@
 .film .cover{position:absolute;inset:0;border:0;color:#fff;font-family:inherit;cursor:pointer;display:grid;align-content:center;justify-items:center;gap:2.4cqh;text-align:center;padding:6cqw;background:radial-gradient(circle,color-mix(in srgb,var(--b) 60%,transparent),color-mix(in srgb,var(--b) 86%,transparent))}.film .ttl{font-weight:800;font-size:clamp(34px,11.5cqmin,120px);line-height:1.06;text-wrap:balance}.film .sub{font-size:clamp(18px,4.4cqmin,42px);color:var(--k)}.film .go{display:flex;align-items:center;gap:.5em;font-size:clamp(18px,3.8cqmin,32px);background:var(--k);color:#14101f;border-radius:99px;padding:.55em 1.3em;margin-top:1cqh}
 .film.small .tm{display:none}.film .err{color:#ffd0d0;font-size:16px}
 @media(prefers-reduced-motion:reduce){.film .cap{animation:none}}
+.film.sky{background:linear-gradient(var(--b),var(--a) 88%);--n:#0c2036}.film.sky .cap,.film.sky .label{background:color-mix(in srgb,var(--n) 80%,transparent)}.film.sky .bar{background:linear-gradient(transparent,#0c2036cc)}.film.sky .head{text-shadow:0 2px 14px #0c2036}
+.film .note{position:absolute;top:calc(3cqh + 1.5 * clamp(20px,5.6cqmin,54px));left:5cqw;right:5cqw;margin:auto;width:fit-content;max-width:90cqw;text-align:center;font-size:clamp(14px,2.9cqmin,22px);padding:.4em .9em;border-radius:12px;background:#fff3c9;color:#2a1f00;pointer-events:none}

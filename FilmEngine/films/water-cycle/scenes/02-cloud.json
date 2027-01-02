@@ -5,30 +5,38 @@
     "en": "Condensation"
   },
   "say": {
-    "he": "למעלה קר יותר, והאדים הופכים לטיפות קטנות: ענן",
-    "it": "In alto fa più freddo e il vapore diventa goccioline: una nuvola",
-    "en": "Higher up it is colder, and the vapour turns into tiny drops: a cloud"
+    "he": "האוויר למעלה קר, והאדים הופכים לטיפות זעירות: כך נוצר ענן",
+    "it": "In alto l'aria è fredda e il vapore diventa goccioline: nasce una nuvola",
+    "en": "The air higher up is cold, and the vapour turns into tiny drops: a cloud forms"
   },
   "show": {
-    "sea": {},
-    "hill": {},
-    "woods": {},
+    "land": {},
     "sun": {},
     "vapour": {},
-    "clouds": {}
+    "c1": {
+      "enter": "grow"
+    },
+    "c2": {
+      "enter": "grow",
+      "delay": 0.8
+    },
+    "c3": {
+      "enter": "grow",
+      "delay": 1.5
+    }
   },
+  "morph": 2.6,
   "camera": {
     "on": [
-      "sea",
-      "hill",
       [
-        0,
-        6,
-        0
+        -8.5,
+        7.6,
+        -1
       ]
     ],
-    "pitch": 5,
-    "zoom": 1.02,
+    "radius": 8.5,
+    "pitch": 4,
+    "yaw": -14,
     "sway": 4
   }
 }

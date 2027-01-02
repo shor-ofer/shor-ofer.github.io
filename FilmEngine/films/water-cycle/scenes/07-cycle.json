@@ -1,0 +1,91 @@
+{
+  "head": {
+    "he": "המחזור",
+    "it": "Il ciclo",
+    "en": "The cycle"
+  },
+  "say": {
+    "he": "המים שלנו נעים במעגל אחד, שוב ושוב",
+    "it": "La nostra acqua si muove in un unico cerchio, ancora e ancora",
+    "en": "Our water moves in one circle, again and again"
+  },
+  "sec": 8.5,
+  "show": {
+    "land": {},
+    "sun": {},
+    "c1": {
+      "at": [
+        8,
+        10.2,
+        -2
+      ],
+      "dark": 0.25,
+      "scale": 1,
+      "enter": "grow"
+    },
+    "c2": {
+      "at": [
+        -9.5,
+        10.4,
+        -2
+      ],
+      "dark": 0,
+      "enter": "grow"
+    },
+    "rain": {
+      "opacity": 0.7
+    },
+    "flow": {},
+    "up": {
+      "enter": "grow"
+    },
+    "over": {
+      "enter": "grow",
+      "delay": 0.8
+    },
+    "down": {
+      "enter": "grow",
+      "delay": 1.6
+    },
+    "back": {
+      "enter": "grow",
+      "delay": 2.4
+    }
+  },
+  "labels": {
+    "up": {
+      "he": "אידוי",
+      "it": "Evaporazione",
+      "en": "Evaporation"
+    },
+    "over": {
+      "he": "רוח",
+      "it": "Vento",
+      "en": "Wind"
+    },
+    "down": {
+      "he": "משקעים",
+      "it": "Precipitazioni",
+      "en": "Precipitation"
+    },
+    "back": {
+      "he": "זרימה",
+      "it": "Scorrimento",
+      "en": "Runoff"
+    }
+  },
+  "morph": 2.8,
+  "camera": {
+    "on": [
+      [
+        0,
+        3.9,
+        0
+      ]
+    ],
+    "radius": 15.6,
+    "pitch": 19,
+    "yaw": 0,
+    "sway": 5
+  }
+}

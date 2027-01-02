@@ -2,6 +2,7 @@ FILM FORMAT. A film is one JSON object. A player draws it live in the browser.
 
 {
  "title": TEXT, "subtitle": TEXT, "theme": "night|blood|ocean|forest|space|lab|sunset|sky", "music": "calm|bright|wonder|tense|none",
+ "sky": "day|morning|storm|sunset|night" (optional, for landscapes; a scene may change it),  "poster": number of the scene for the cover picture, from 0 (optional)
  "transition": default transition (optional),
  "resources": { "tree": {"svg":"<svg viewBox=...>...</svg>"} },      optional; defined once, used many times with {"use":"tree"}
  "actors": { "id": ACTOR, ... },                                        every thing that can appear
@@ -15,6 +16,11 @@ ACTOR, one of:
  {"dna":1,"pairs":36}     state: open 0..1 (unzips), copy 0..1 (builds new strands), twist 0..1
  {"cells":1}              red blood cells flowing
  {"planet":"earth","size":2,"tilt":23.5,"axis":true}   also sun moon mercury venus mars jupiter saturn uranus neptune rock. "sun" lights the scene.
+ {"terrain":"coast|island|plain","size":[34,20],"hills":[[x,z,height,radius],...],"river":[[x,z],...],"trees":190,"snow":5,"groundwater":true}   a lit 3D landscape cut from the ground: for anything outdoors. Sea level is y 0. On "coast" the sea is at x below -3 and land at x above 0. The front cut face is at z 10. Keep the same one in all scenes and move the camera.
+ {"cloud":1,"size":2.5,"seed":1}   state: dark 0..1.   {"rain":1,"area":[11,9,8]} or {"rain":"snow"}
+ {"stream":[[x,y,z],...],"kind":"drop|vapour","count":40,"spread":0.3,"speed":0.1,"color":"#39b0ff"}   drops or mist moving along a curve
+ {"arrow":[[x,y,z],...],"color":"#ffd34d","width":0.24}   a bold curved arrow, state: grow 0..1
+ {"planet":"sun","light":false,"size":1.5}   a sun in the sky of a landscape
  {"shape":"sphere|box|ring|cylinder|cone|plate","color":"#ff8844","size":2}
  {"icon":"🚀","size":4}      any emoji, as a picture
  {"svg":"<svg viewBox=...>","size":4}   simple flat drawing that you write yourself
@@ -31,7 +37,7 @@ SCENE:
 { "say": TEXT     one short sentence, shown as a caption and read aloud. Sets the length of the scene.
   "head": TEXT    optional short heading.   "big": TEXT  optional large words in the middle, for an opening or ending.
   "show": { "id": STATE, ... }   exactly the actors on stage. One that is left out disappears. {} keeps its state from the scene before.
-  "camera": {"on":"id" or "id.part" or ["a","b"], "zoom":1, "yaw":0, "pitch":12, "orbit":3}   optional. Without "on" it frames everything shown.
+  "camera": {"on":"id" or "id.part" or ["a","b"], "zoom":1, "yaw":0, "pitch":12, "orbit":3}   optional. "on" may also be [[x,y,z]], with "radius" for how much to show. Without "on" it frames everything shown.
   "labels": { "id": TEXT, "id.O1": TEXT }   short words tied to a thing
   "links": [ ["a","b","arrow|line|covalent|coordinate|hydrogen|ionic","#color"] ]
   "glow": ["id"],  "transition": "morph|fade|wipe|slide|iris|zoom|flash|spin|dissolve",  "sec": seconds (optional) }
@@ -39,4 +45,5 @@ SCENE:
 STATE: at [x,y,z], rot [x,y,z] degrees, scale, spin (degrees per second), opacity, orbit {"around":"sun","r":12,"speed":25}, enter "pop|fade|grow|drop|rise|spin" or [x,y,z] to fly in from there, delay seconds, plus the actor's own state.
 Between scenes every change of state is animated: give new "at" or "scale" values and the thing moves there. "morph" keeps that motion and is the default; use another transition when the subject changes.
 
+Prefer lit 3D actors to icons and flat drawings.
 GOOD FILMS: 5 to 9 scenes. One idea per scene, in one sentence of up to 15 words. Show what the sentence says. Let the same actors move and change instead of replacing them. Keep actors from overlapping: space them by their size. At most 4 labels in a scene. State only true facts.

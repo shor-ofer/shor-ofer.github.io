@@ -1,0 +1,32 @@
+{
+  "head": {
+    "he": "זרימה",
+    "it": "Scorrimento",
+    "en": "Runoff"
+  },
+  "sky": "morning",
+  "say": {
+    "he": "המים זורמים מההרים בנחל, ומגיעים אל הים",
+    "it": "L'acqua scende dai monti in un ruscello e arriva al mare",
+    "en": "Water runs down from the mountains in a stream and reaches the sea"
+  },
+  "show": {
+    "land": {},
+    "sun": {},
+    "flow": {}
+  },
+  "morph": 2.6,
+  "camera": {
+    "on": [
+      [
+        2.6,
+        1,
+        1.8
+      ]
+    ],
+    "radius": 8.6,
+    "pitch": 36,
+    "yaw": -10,
+    "sway": 4
+  }
+}

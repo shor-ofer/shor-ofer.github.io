@@ -1,6 +1,7 @@
 // Everything a film can put on stage. An actor has: root (a Group), R (its radius), update(state, clock), anchor(name parts).
 import * as T from './vendor/three.js';
 import {clamp,mix,ease,rng,formula} from './util.js';
+import * as N from './nature.js';
 import {COL,RAD,guessBonds,ligandBonds,centred,loadMolecule,loadPDB} from './molecules.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),UP=V(0,1,0),M=new T.Matrix4(),Q=new T.Quaternion(),C=new T.Color();
 const std=(o={})=>new T.MeshStandardMaterial({roughness:.38,metalness:.04,...o});
@@ -98,11 +99,11 @@ function skin(look,col){const c=document.createElement('canvas');c.width=1024;c.
   else{g.fillStyle=col||'#7aa7ff';g.fillRect(0,0,1024,512)}
   const t=new T.CanvasTexture(c);t.colorSpace='srgb';return t}
 let glowT;export function glowTex(){if(!glowT){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),q=g.createRadialGradient(64,64,0,64,64,64);q.addColorStop(0,'rgba(255,255,255,1)');q.addColorStop(.25,'rgba(255,255,255,.45)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(0,0,128,128);glowT=new T.CanvasTexture(c)}return glowT}
-function planet(s){const look=String(s.planet).toLowerCase(),r=s.size||3,sun=look=='sun',map=skin(look,s.color),mat=sun?std({map,emissive:'#ffffff',emissiveMap:map,emissiveIntensity:.95,roughness:1}):std({map,roughness:.85}),root=new T.Group(),tilt=new T.Group(),b=new T.Mesh(new T.SphereGeometry(r,56,36),mat),mats=[mat];tilt.add(b);root.add(tilt);tilt.rotation.z=-(s.tilt||0)*Math.PI/180;
+function planet(s){const look=String(s.planet).toLowerCase(),r=s.size||3,sun=look=='sun',map=skin(look,s.color),mat=sun?(s.light===false?std({color:'#ffcf4d',emissive:'#ffc23a',emissiveIntensity:1,roughness:1}):std({map,emissive:'#ffffff',emissiveMap:map,emissiveIntensity:.95,roughness:1})):std({map,roughness:.85}),root=new T.Group(),tilt=new T.Group(),b=new T.Mesh(new T.SphereGeometry(r,56,36),mat),mats=[mat];tilt.add(b);root.add(tilt);tilt.rotation.z=-(s.tilt||0)*Math.PI/180;
   if(s.axis){const m=std({color:'#ffffff',emissive:'#ffffff',emissiveIntensity:.5}),a=new T.Mesh(CYL,m);a.scale.set(r*.025,r*2.9,r*.025);tilt.add(a);mats.push(m)}
   if(look=='saturn'||s.ring){const m=std({color:'#e3cfa2',side:T.DoubleSide,roughness:.9}),a=new T.Mesh(new T.TorusGeometry(r*1.75,r*.38,2,90),m);a.rotation.x=Math.PI/2;a.scale.z=.02;tilt.add(a);mats.push(m)}
   let halo;if(sun){halo=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:'#ffab3d',blending:T.AdditiveBlending,depthWrite:false}));halo.scale.setScalar(r*6);root.add(halo)}
-  return{root,R:r*(look=='saturn'?2.2:sun?1.5:1.1),sun,update(st,ck){mats.forEach(m=>fade(m,st.opacity));b.rotation.y=ck*(st.turn??s.turn??.35);if(halo)halo.material.opacity=.8*st.opacity;if(st.tilt!==undefined)tilt.rotation.z=-st.tilt*Math.PI/180},anchor:p=>p[0]=='north'?V(0,r*1.45,0).applyAxisAngle(V(0,0,1),tilt.rotation.z):p[0]=='south'?V(0,-r*1.45,0).applyAxisAngle(V(0,0,1),tilt.rotation.z):V()}}
+  return{root,R:r*(look=='saturn'?2.2:sun?1.5:1.1),sun:sun&&s.light!==false,update(st,ck){mats.forEach(m=>fade(m,st.opacity));b.rotation.y=ck*(st.turn??s.turn??.35);if(halo)halo.material.opacity=.8*st.opacity;if(st.tilt!==undefined)tilt.rotation.z=-st.tilt*Math.PI/180},anchor:p=>p[0]=='north'?V(0,r*1.45,0).applyAxisAngle(V(0,0,1),tilt.rotation.z):p[0]=='south'?V(0,-r*1.45,0).applyAxisAngle(V(0,0,1),tilt.rotation.z):V()}}
 
 // ---------- plain shapes, pictures, words
 function shape(s){const z=s.size||2,k=String(s.shape).toLowerCase(),G={sphere:()=>new T.SphereGeometry(z,44,28),ball:()=>new T.SphereGeometry(z,44,28),box:()=>new T.BoxGeometry(...(Array.isArray(s.size)?s.size:[z*1.6,z*1.6,z*1.6])),cube:()=>new T.BoxGeometry(z*1.6,z*1.6,z*1.6),ring:()=>new T.TorusGeometry(z,z*.16,20,80),cylinder:()=>new T.CylinderGeometry(z*.7,z*.7,z*2,40),cone:()=>new T.ConeGeometry(z,z*2,44),plate:()=>new T.CylinderGeometry(z,z,z*.12,60)}[k]||(()=>new T.SphereGeometry(z,40,26)),mat=std({color:s.color||'#5aa8ff'}),me=new T.Mesh(G(),mat),root=new T.Group().add(me);
@@ -137,7 +138,7 @@ async function svg(s,use,tr,env){const src=String(s.svg).trim();if(!texts.has(sr
 async function group(s,use,tr,env){const root=new T.Group(),kids=[];let R=1;for(const p of s.group){const a=await build(p,use,tr,env),h=new T.Group();h.add(a.root);h.position.set(...(p.at||[0,0,0]));if(p.rot)h.rotation.set(...p.rot.map(v=>v*Math.PI/180));h.scale.setScalar(p.scale||1);root.add(h);kids.push({a,h,p});R=Math.max(R,h.position.length()+a.R*(p.scale||1))}
   return{root,R,update(st,ck){for(const k of kids)k.a.update({...k.p,...st,tilt:k.p.tilt,color:k.p.color,opacity:st.opacity*(k.p.opacity??1)},ck)},anchor(p){const k=kids.find(k=>k.p.id==p[0]);if(!k)return V();const v=k.a.anchor(p.slice(1));return v&&v.multiplyScalar(k.p.scale||1).applyQuaternion(k.h.quaternion).add(k.h.position)}}}
 
-const KIND={molecule,protein,dna,cells,planet,shape,icon,text,flow,surface,particles,svg,group};
+const KIND={molecule,protein,dna,cells,planet,terrain:N.terrain,cloud:N.cloud,rain:N.rain,stream:N.stream,arrow:N.arrow,shape,icon,text,flow,surface,particles,svg,group};
 export const kinds=Object.keys(KIND);
 export async function build(spec,use,tr,env){let n=0;while(spec.use){const r=env.resources?.[spec.use];if(!r)throw Error('unknown resource: '+spec.use);if(++n>8)throw Error('resources refer to each other');const{use:_,...o}=spec;spec={...r,...o}}
   const k=kinds.find(k=>k in spec);if(!k)throw Error('unknown actor: '+JSON.stringify(spec).slice(0,80));const a={kind:k,spec,...await KIND[k](spec,use,tr,env)};
