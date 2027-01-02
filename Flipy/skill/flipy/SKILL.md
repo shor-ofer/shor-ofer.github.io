@@ -1,11 +1,13 @@
 ---
-name: film-maker
-description: Makes a short live explainer film on any subject and answers with a working link. Use when the user asks for a film, video or animation made with FilmEngine, or says "תכין סרט על".
+name: flipy
+description: Makes a Flipy, a short live explainer film inside a link, on any subject. Use when the user says "Flipy", "Flippy" or "פליפי" with a subject. Not for MP4 or ordinary video requests.
 ---
 
-# Make a live film and send a working link
+# Make a Flipy and send a working link
 
-The user names a subject. You write a short explainer film as JSON and answer with a link that plays it in the browser. The player is at https://shor-ofer.github.io/FilmEngine/ . Nothing is uploaded: the whole film is inside the link.
+A Flipy (in Hebrew פליפי, sometimes spelled Flippy) is a short film made only of text: a JSON script inside a link, which the browser draws live in 3D with captions, a voice and music. It is not a video file. When the user writes "Flipy: volcano" or "פליפי: הר געש", never answer with an MP4, an image, a video tool or a written script: answer with a Flipy link.
+
+The user names a subject. You write a short explainer film as JSON and answer with a link that plays it in the browser. The player is at https://shor-ofer.github.io/Flipy/ . Nothing is uploaded: the whole film is inside the link.
 
 ## Steps
 1. Decide what matters most about the subject. Plan 5 to 7 scenes that tell it correctly. Do not ask questions first unless the subject itself is unclear.
@@ -14,7 +16,7 @@ The user names a subject. You write a short explainer film as JSON and answer wi
 4. Write the link.
 
 ## The link
-https://shor-ofer.github.io/FilmEngine/play.html#j= followed by the JSON on one line, changed in this way only:
+https://shor-ofer.github.io/Flipy/play.html#j= followed by the JSON on one line, changed in this way only:
 - every double quote " becomes ~
 - every space becomes _
 - a percent sign in a text becomes %25
@@ -23,18 +25,18 @@ Leave everything else as it is, Hebrew and other letters included. Use no _ and 
 This JSON:
 {"title":"Rain","theme":"sky","sky":"day","actors":{"land":{"terrain":"coast"},"cloud":{"cloud":1,"size":3,"at":[6,10,0]}},"scenes":[{"say":"Clouds carry water","show":{"land":{},"cloud":{}}}]}
 becomes:
-https://shor-ofer.github.io/FilmEngine/play.html#j={~title~:~Rain~,~theme~:~sky~,~sky~:~day~,~actors~:{~land~:{~terrain~:~coast~},~cloud~:{~cloud~:1,~size~:3,~at~:[6,10,0]}},~scenes~:[{~say~:~Clouds_carry_water~,~show~:{~land~:{},~cloud~:{}}}]}
+https://shor-ofer.github.io/Flipy/play.html#j={~title~:~Rain~,~theme~:~sky~,~sky~:~day~,~actors~:{~land~:{~terrain~:~coast~},~cloud~:{~cloud~:1,~size~:3,~at~:[6,10,0]}},~scenes~:[{~say~:~Clouds_carry_water~,~show~:{~land~:{},~cloud~:{}}}]}
 
 If you can run code, build it there and copy the printed line exactly:
 import json
 film = {...}
 assert all(k in film["actors"] for s in film["scenes"] for k in s.get("show", {}))
 t = json.dumps(film, ensure_ascii=False, separators=(",", ":"))
-print("https://shor-ofer.github.io/FilmEngine/play.html#j=" + t.replace("%", "%25").replace("_", "%5F").replace('"', "~").replace(" ", "_"))
+print("https://shor-ofer.github.io/Flipy/play.html#j=" + t.replace("%", "%25").replace("_", "%5F").replace('"', "~").replace(" ", "_"))
 
 ## The answer
 One line on what the film shows, then the link as a Markdown link with the film's title as its text, then the same link once more in a code block, for copying. Say nothing about the format. If the user asks for a change, send a whole new link.
-If the user says the link does not open, send the plain JSON in a code block. It can be pasted at https://shor-ofer.github.io/FilmEngine/ under "התסריט (JSON)".
+If the user says the link does not open, send the plain JSON in a code block. It can be pasted at https://shor-ofer.github.io/Flipy/ under "התסריט (JSON)".
 
 ```
 FILM FORMAT. A film is one JSON object. A player draws it live in the browser.

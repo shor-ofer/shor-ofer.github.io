@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="he"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Flipy</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700;800&display=swap"><link rel="stylesheet" href="film.css">
+<style>html,body{margin:0;height:100%;background:#0b0d24;color:#fff}#f{height:100vh;height:100dvh}pre{white-space:pre-wrap;padding:24px;font:16px/1.5 Rubik,Arial,sans-serif}</style></head><body><div id="f"></div>
+<script type="module">
+import {play,loadFilm} from './engine.js';import {fromLink,pack} from './share.js';
+const q=new URLSearchParams(location.search),f=document.getElementById('f'),o={lang:q.get('lang')||undefined};
+try{let src=q.get('film')||'hemoglobin',base;const linked=await fromLink(location.hash);if(linked){src=linked;/* keep a short link in the address bar, for sharing */history.replaceState(null,'',location.pathname+'#s='+await pack(linked))}else{if(/^[\w-]+$/.test(src))src='films/'+src+'/film.json';if(new URL(src,location.href).origin!==location.origin)throw Error('film must be on this site')}
+  window.player=await play(f,src,o);document.title=(t=>t?t+' | Flipy':'Flipy')(player.tr(player.film.title))}catch(e){console.error(e);const p=document.createElement('pre');p.dir='auto';p.textContent='הסרט לא נפתח.\n'+e.message;f.replaceChildren(p)}
+</script></body></html>
