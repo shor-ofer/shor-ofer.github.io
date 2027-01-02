@@ -1,0 +1,45 @@
+{
+  "head": {
+    "he": "קשר 5",
+    "it": "Legame 5"
+  },
+  "say": {
+    "he": "הקשר החמישי מחבר את הברזל לחלבון עצמו, דרך היסטידין",
+    "it": "Il quinto legame unisce il ferro alla proteina, tramite un'istidina"
+  },
+  "show": {
+    "hb": {
+      "sticks": [
+        "A87"
+      ],
+      "ribbon": 0.04
+    }
+  },
+  "links": [
+    [
+      "hb.A87.NE2",
+      "hb.A.HEM.FE",
+      "coordinate"
+    ]
+  ],
+  "labels": {
+    "hb.A87.CE1": {
+      "he": "היסטידין",
+      "it": "Istidina"
+    },
+    "hb.A.HEM.FE": {
+      "he": "ברזל",
+      "it": "Ferro"
+    }
+  },
+  "camera": {
+    "on": [
+      "hb.A87.NE2",
+      "hb.A.HEM.FE"
+    ],
+    "frame": "hb.A.HEM",
+    "pitch": 10,
+    "yaw": -60,
+    "zoom": 0.38
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "head": {
+    "he": "העתקה",
+    "it": "Copia"
+  },
+  "say": {
+    "he": "מול כל גדיל ישן נבנה גדיל חדש, בסיס אחרי בסיס",
+    "it": "Su ogni filamento vecchio se ne costruisce uno nuovo, base dopo base"
+  },
+  "show": {
+    "dna": {
+      "copy": 0.75
+    }
+  },
+  "morph": 5.5,
+  "camera": {
+    "zoom": 1.3
+  }
+}

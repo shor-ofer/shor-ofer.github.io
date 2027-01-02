@@ -1,0 +1,20 @@
+{
+  "head": {
+    "he": "התוצאה",
+    "it": "Il risultato"
+  },
+  "say": {
+    "he": "בכל מולקולה חדשה יש גדיל ישן וגדיל חדש",
+    "it": "Ogni nuova molecola ha un filamento vecchio e uno nuovo"
+  },
+  "show": {
+    "dna": {
+      "open": 1,
+      "copy": 1.1
+    }
+  },
+  "morph": 4,
+  "camera": {
+    "zoom": 1.2
+  }
+}

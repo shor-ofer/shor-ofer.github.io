@@ -1,0 +1,13 @@
+{
+  "say": {
+    "he": "גל הוא הפרעה שמתקדמת ונושאת אנרגיה",
+    "it": "Un'onda è una perturbazione che avanza e trasporta energia"
+  },
+  "show": {
+    "low": {}
+  },
+  "camera": {
+    "pitch": 24,
+    "yaw": 25
+  }
+}

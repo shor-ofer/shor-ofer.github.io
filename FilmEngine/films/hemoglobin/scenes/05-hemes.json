@@ -1,0 +1,28 @@
+{
+  "head": {
+    "he": "קבוצת ה-heme",
+    "it": "Il gruppo eme"
+  },
+  "say": {
+    "he": "בכל שרשרת יושבת טבעת שטוחה שנקראת heme",
+    "it": "In ogni catena si trova un anello piatto chiamato eme"
+  },
+  "speak": {
+    "he": "בכל שרשרת יושבת טבעת שטוחה שנקראת הֶם",
+    "it": "In ogni catena si trova un anello piatto chiamato eme"
+  },
+  "show": {
+    "hb": {
+      "ribbon": 0.16
+    }
+  },
+  "glow": [
+    "hb.A.HEM",
+    "hb.B.HEM",
+    "hb.C.HEM",
+    "hb.D.HEM"
+  ],
+  "camera": {
+    "orbit": 3
+  }
+}

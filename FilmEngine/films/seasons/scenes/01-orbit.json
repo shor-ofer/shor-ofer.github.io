@@ -1,0 +1,45 @@
+{
+  "say": {
+    "he": "כדור הארץ מקיף את השמש פעם בשנה",
+    "it": "La Terra gira intorno al Sole una volta all'anno"
+  },
+  "show": {
+    "stars": {},
+    "sun": {},
+    "earth": {
+      "orbit": {
+        "around": "sun",
+        "r": 14,
+        "speed": 26,
+        "phase": 200
+      }
+    }
+  },
+  "labels": {
+    "sun": {
+      "he": "השמש",
+      "it": "Il Sole"
+    },
+    "earth": {
+      "he": "כדור הארץ",
+      "it": "La Terra"
+    }
+  },
+  "camera": {
+    "on": [
+      "sun",
+      [
+        15,
+        0,
+        0
+      ],
+      [
+        -15,
+        0,
+        0
+      ]
+    ],
+    "pitch": 26,
+    "zoom": 1.15
+  }
+}

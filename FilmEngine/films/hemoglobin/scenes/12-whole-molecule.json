@@ -1,0 +1,135 @@
+{
+  "head": {
+    "he": "שיתוף פעולה",
+    "it": "Cooperazione"
+  },
+  "say": {
+    "he": "המשיכה משנה את צורת המולקולה כולה, ולשאר השרשראות קל יותר לקלוט חמצן",
+    "it": "Questa trazione cambia la forma di tutta la molecola, e le altre catene legano l'ossigeno più facilmente"
+  },
+  "show": {
+    "hb": {
+      "ribbon": 0.5,
+      "focus": [],
+      "sticks": [],
+      "twist": {
+        "deg": 15,
+        "chains": [
+          "C",
+          "D"
+        ]
+      },
+      "move": {
+        "A.HEM.FE": [
+          0,
+          0.49,
+          0
+        ],
+        "B.HEM.FE": [
+          0,
+          0.36,
+          0
+        ],
+        "C.HEM.FE": [
+          0,
+          0.32,
+          0
+        ],
+        "D.HEM.FE": [
+          0,
+          0.36,
+          0
+        ],
+        "A87": [
+          0,
+          0.49,
+          0
+        ],
+        "B92": [
+          0,
+          0.36,
+          0
+        ],
+        "C87": [
+          0,
+          0.32,
+          0
+        ],
+        "D92": [
+          0,
+          0.36,
+          0
+        ]
+      }
+    },
+    "o2A": {},
+    "o2B": {
+      "dock": "hb.B.HEM",
+      "at": [
+        0,
+        1.8,
+        0
+      ],
+      "rot": [
+        0,
+        -1,
+        0
+      ],
+      "enter": [
+        0,
+        26,
+        0
+      ],
+      "delay": 1.2
+    },
+    "o2C": {
+      "dock": "hb.C.HEM",
+      "at": [
+        0,
+        1.8,
+        0
+      ],
+      "rot": [
+        0,
+        57,
+        0
+      ],
+      "enter": [
+        0,
+        26,
+        0
+      ],
+      "delay": 2.2
+    },
+    "o2D": {
+      "dock": "hb.D.HEM",
+      "at": [
+        0,
+        1.8,
+        0
+      ],
+      "rot": [
+        0,
+        -12,
+        0
+      ],
+      "enter": [
+        0,
+        26,
+        0
+      ],
+      "delay": 3.2
+    }
+  },
+  "morph": 3.2,
+  "glow": [
+    "o2A",
+    "o2B",
+    "o2C",
+    "o2D"
+  ],
+  "camera": {
+    "on": "hb",
+    "orbit": 2
+  }
+}

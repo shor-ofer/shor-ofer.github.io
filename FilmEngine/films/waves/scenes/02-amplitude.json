@@ -1,0 +1,20 @@
+{
+  "head": {
+    "he": "משרעת",
+    "it": "Ampiezza"
+  },
+  "say": {
+    "he": "המשרעת היא הגובה של הגל: גל גבוה נושא יותר אנרגיה",
+    "it": "L'ampiezza è l'altezza dell'onda: un'onda alta porta più energia"
+  },
+  "show": {
+    "low": {
+      "height": 2.4
+    }
+  },
+  "morph": 3,
+  "camera": {
+    "pitch": 18,
+    "yaw": 25
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "head": {
+    "he": "טיפה במים",
+    "it": "Una goccia nell'acqua"
+  },
+  "say": {
+    "he": "טיפה שנופלת למים יוצרת גלים לכל הכיוונים",
+    "it": "Una goccia che cade nell'acqua crea onde in tutte le direzioni"
+  },
+  "show": {
+    "drop": {}
+  },
+  "transition": "iris",
+  "camera": {
+    "pitch": 34,
+    "yaw": 25
+  }
+}

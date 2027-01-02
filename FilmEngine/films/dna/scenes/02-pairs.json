@@ -1,0 +1,20 @@
+{
+  "head": {
+    "he": "זוגות הבסיסים",
+    "it": "Le coppie di basi"
+  },
+  "say": {
+    "he": "בין הגדילים, A נקשר ל-T ו-G נקשר ל-C",
+    "it": "Tra i filamenti, A si lega a T e G si lega a C"
+  },
+  "show": {
+    "dna": {
+      "twist": 0.0
+    }
+  },
+  "morph": 2.6,
+  "camera": {
+    "zoom": 2.7,
+    "pitch": 2
+  }
+}

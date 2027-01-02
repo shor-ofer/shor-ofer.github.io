@@ -1,0 +1,19 @@
+{
+  "head": {
+    "he": "בתוך השרשרת",
+    "it": "Dentro la catena"
+  },
+  "say": {
+    "he": "בתוך כל שרשרת, קשרים קוולנטיים חזקים מחברים אטום לאטום",
+    "it": "Dentro ogni catena, forti legami covalenti uniscono un atomo all'altro"
+  },
+  "show": {
+    "hb": {
+      "explode": 0.6
+    }
+  },
+  "camera": {
+    "orbit": 3,
+    "zoom": 0.72
+  }
+}

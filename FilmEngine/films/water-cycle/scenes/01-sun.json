@@ -1,0 +1,33 @@
+{
+  "head": {
+    "he": "אידוי",
+    "it": "Evaporazione"
+  },
+  "say": {
+    "he": "השמש מחממת את הים, והמים הופכים לאדים",
+    "it": "Il Sole scalda il mare e l'acqua diventa vapore"
+  },
+  "show": {
+    "sea": {},
+    "hill": {},
+    "woods": {},
+    "sun": {
+      "enter": "rise"
+    },
+    "vapour": {}
+  },
+  "camera": {
+    "on": [
+      "sea",
+      "hill",
+      [
+        0,
+        6,
+        0
+      ]
+    ],
+    "pitch": 5,
+    "zoom": 1.02,
+    "sway": 4
+  }
+}

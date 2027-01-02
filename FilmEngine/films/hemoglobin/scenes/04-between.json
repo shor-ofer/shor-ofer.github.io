@@ -1,0 +1,18 @@
+{
+  "head": {
+    "he": "בין השרשראות",
+    "it": "Tra le catene"
+  },
+  "say": {
+    "he": "בין השרשראות הקשרים חלשים יותר: קשרי מימן, קשרים יוניים ומגע הידרופובי",
+    "it": "Tra le catene i legami sono più deboli: legami a idrogeno, legami ionici e contatti idrofobici"
+  },
+  "show": {
+    "hb": {
+      "explode": 0
+    }
+  },
+  "camera": {
+    "orbit": 3
+  }
+}

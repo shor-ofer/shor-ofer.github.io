@@ -1,0 +1,232 @@
+{
+  "title": {
+    "he": "מחזור המים",
+    "it": "Il ciclo dell'acqua"
+  },
+  "subtitle": {
+    "he": "מהים לענן ובחזרה",
+    "it": "Dal mare alla nuvola e ritorno"
+  },
+  "theme": "sky",
+  "music": "bright",
+  "resources": {
+    "cloud": {
+      "svg": "art/cloud.svg",
+      "size": 3.4
+    },
+    "tree": {
+      "svg": "art/tree.svg",
+      "size": 2.4
+    },
+    "mountain": {
+      "svg": "art/mountain.svg",
+      "size": 8.5
+    },
+    "drop": {
+      "svg": "art/drop.svg",
+      "size": 1.2
+    }
+  },
+  "actors": {
+    "sea": {
+      "surface": "0.16*sin(2x+1.6t)+0.1*cos(3y+t)",
+      "palette": [
+        "#0d4f92",
+        "#1f86cc",
+        "#7fd4f5"
+      ],
+      "range": 5,
+      "at": [
+        -7,
+        -4,
+        0
+      ]
+    },
+    "hill": {
+      "use": "mountain",
+      "at": [
+        8,
+        -0.2,
+        -3
+      ]
+    },
+    "woods": {
+      "use": "tree",
+      "copies": [
+        [
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          1.5,
+          -0.3,
+          0.5,
+          1.15
+        ],
+        [
+          3,
+          0,
+          0,
+          0.9
+        ],
+        [
+          4.6,
+          -0.4,
+          0.6,
+          1.2
+        ],
+        [
+          6.2,
+          0,
+          0.2,
+          1
+        ],
+        [
+          7.7,
+          -0.3,
+          0.5,
+          1.1
+        ],
+        [
+          9.2,
+          0,
+          0,
+          0.85
+        ]
+      ],
+      "at": [
+        2.6,
+        -3.3,
+        1
+      ]
+    },
+    "sun": {
+      "icon": "☀️",
+      "size": 4,
+      "at": [
+        -11,
+        8,
+        -3
+      ]
+    },
+    "vapour": {
+      "particles": "steam",
+      "area": [
+        10,
+        8,
+        5
+      ],
+      "at": [
+        -7,
+        0.5,
+        0
+      ]
+    },
+    "clouds": {
+      "use": "cloud",
+      "copies": [
+        [
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          3.4,
+          0.9,
+          -1,
+          1.25
+        ],
+        [
+          6.6,
+          -0.1,
+          0.3,
+          0.95
+        ]
+      ],
+      "at": [
+        -9,
+        6,
+        0
+      ]
+    },
+    "rain": {
+      "particles": "rain",
+      "area": [
+        9,
+        7,
+        3
+      ],
+      "at": [
+        8,
+        2.3,
+        0.5
+      ]
+    },
+    "drops": {
+      "use": "drop",
+      "copies": [
+        [
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          2.3,
+          -0.9,
+          0,
+          0.8
+        ],
+        [
+          4.4,
+          -1.5,
+          0,
+          0.9
+        ],
+        [
+          6.6,
+          -2.1,
+          0,
+          0.7
+        ]
+      ],
+      "at": [
+        -3,
+        -2.2,
+        2.5
+      ]
+    },
+    "cycle": {
+      "flow": [
+        {
+          "he": "אידוי",
+          "it": "Evaporazione"
+        },
+        {
+          "he": "התעבות",
+          "it": "Condensazione"
+        },
+        {
+          "he": "משקעים",
+          "it": "Precipitazioni"
+        },
+        {
+          "he": "זרימה",
+          "it": "Scorrimento"
+        }
+      ],
+      "layout": "circle"
+    }
+  },
+  "scenes": [
+    "scenes/01-sun.json",
+    "scenes/02-cloud.json",
+    "scenes/03-wind.json",
+    "scenes/04-rain.json",
+    "scenes/05-flow.json",
+    "scenes/06-cycle.json"
+  ]
+}

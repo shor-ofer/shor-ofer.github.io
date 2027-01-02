@@ -1,0 +1,60 @@
+{
+  "head": {
+    "he": "קשר 6",
+    "it": "Legame 6"
+  },
+  "say": {
+    "he": "המקום השישי פנוי, ושם נקשר החמצן",
+    "it": "Il sesto posto è libero: lì si lega l'ossigeno"
+  },
+  "show": {
+    "hb": {},
+    "o2A": {
+      "dock": "hb.A.HEM",
+      "at": [
+        0,
+        1.8,
+        0
+      ],
+      "rot": [
+        0,
+        67,
+        0
+      ],
+      "enter": [
+        2,
+        9,
+        0
+      ],
+      "delay": 0.4
+    }
+  },
+  "links": [
+    [
+      "o2A.O1",
+      "hb.A.HEM.FE",
+      "coordinate"
+    ],
+    [
+      "hb.A87.NE2",
+      "hb.A.HEM.FE",
+      "coordinate"
+    ]
+  ],
+  "labels": {
+    "o2A.O2": {
+      "he": "חמצן",
+      "it": "Ossigeno"
+    }
+  },
+  "camera": {
+    "on": [
+      "hb.A87.NE2",
+      "hb.A.HEM.FE"
+    ],
+    "frame": "hb.A.HEM",
+    "pitch": 8,
+    "yaw": -60,
+    "zoom": 0.36
+  }
+}

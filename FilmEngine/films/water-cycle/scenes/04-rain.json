@@ -1,0 +1,31 @@
+{
+  "head": {
+    "he": "משקעים",
+    "it": "Precipitazioni"
+  },
+  "say": {
+    "he": "כשהטיפות כבדות מספיק, הן יורדות כגשם",
+    "it": "Quando le gocce sono abbastanza pesanti, cadono come pioggia"
+  },
+  "show": {
+    "sea": {},
+    "hill": {},
+    "woods": {},
+    "clouds": {},
+    "rain": {}
+  },
+  "camera": {
+    "on": [
+      "sea",
+      "hill",
+      [
+        0,
+        6,
+        0
+      ]
+    ],
+    "pitch": 5,
+    "zoom": 1.02,
+    "sway": 4
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "head": {
+    "he": "הציר נטוי",
+    "it": "L'asse è inclinato"
+  },
+  "say": {
+    "he": "ציר הסיבוב שלו נטוי בכ-23.5 מעלות, תמיד לאותו כיוון",
+    "it": "Il suo asse è inclinato di circa 23,5 gradi, sempre nella stessa direzione"
+  },
+  "show": {
+    "stars": {},
+    "earth": {
+      "orbit": null,
+      "at": [
+        -14,
+        0,
+        0
+      ]
+    }
+  },
+  "labels": {
+    "earth.north": {
+      "he": "הקוטב הצפוני",
+      "it": "Polo Nord"
+    }
+  },
+  "camera": {
+    "on": "earth",
+    "zoom": 0.62,
+    "pitch": 4
+  }
+}

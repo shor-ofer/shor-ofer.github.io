@@ -1,0 +1,55 @@
+{
+  "head": {
+    "he": "קשר מימן",
+    "it": "Legame a idrogeno"
+  },
+  "say": {
+    "he": "היסטידין נוסף מייצב את החמצן בקשר מימן",
+    "it": "Una seconda istidina stabilizza l'ossigeno con un legame a idrogeno"
+  },
+  "show": {
+    "hb": {
+      "sticks": [
+        "A87",
+        "A58"
+      ]
+    },
+    "o2A": {}
+  },
+  "links": [
+    [
+      "hb.A58.NE2",
+      "o2A.O2",
+      "hydrogen"
+    ],
+    [
+      "o2A.O1",
+      "hb.A.HEM.FE",
+      "coordinate"
+    ],
+    [
+      "hb.A87.NE2",
+      "hb.A.HEM.FE",
+      "coordinate"
+    ]
+  ],
+  "labels": {
+    "hb.A58.CE1": {
+      "he": "היסטידין שני",
+      "it": "Seconda istidina"
+    }
+  },
+  "glow": [
+    "o2A.O2"
+  ],
+  "camera": {
+    "on": [
+      "hb.A58.NE2",
+      "hb.A.HEM.FE"
+    ],
+    "frame": "hb.A.HEM",
+    "pitch": 6,
+    "yaw": -60,
+    "zoom": 0.38
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "head": {
+    "he": "אורך גל",
+    "it": "Lunghezza d'onda"
+  },
+  "say": {
+    "he": "אורך הגל הוא המרחק בין פסגה לפסגה. כאן הוא קצר",
+    "it": "La lunghezza d'onda è la distanza tra due creste. Qui è corta"
+  },
+  "show": {
+    "short": {}
+  },
+  "transition": "wipe",
+  "camera": {
+    "pitch": 24,
+    "yaw": 25
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "head": {
+    "he": "דצמבר",
+    "it": "Dicembre"
+  },
+  "say": {
+    "he": "בדצמבר הוא נוטה הרחק מהשמש, ואצלנו חורף",
+    "it": "A dicembre è inclinato dalla parte opposta: da noi è inverno"
+  },
+  "show": {
+    "stars": {},
+    "sun": {},
+    "earth": {
+      "at": [
+        14,
+        0,
+        0
+      ]
+    }
+  },
+  "links": [
+    [
+      "sun",
+      "earth",
+      "arrow",
+      "#ffd34d"
+    ]
+  ],
+  "labels": {
+    "earth.north": {
+      "he": "חורף בצפון",
+      "it": "Inverno a nord"
+    }
+  },
+  "transition": "slide",
+  "camera": {
+    "on": [
+      "sun",
+      "earth"
+    ],
+    "pitch": 6,
+    "zoom": 0.95
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "head": {
+    "he": "יוני",
+    "it": "Giugno"
+  },
+  "say": {
+    "he": "ביוני חצי הכדור הצפוני נוטה אל השמש, ואצלנו קיץ",
+    "it": "A giugno l'emisfero nord è inclinato verso il Sole: da noi è estate"
+  },
+  "show": {
+    "stars": {},
+    "sun": {},
+    "earth": {}
+  },
+  "links": [
+    [
+      "sun",
+      "earth",
+      "arrow",
+      "#ffd34d"
+    ]
+  ],
+  "labels": {
+    "earth.north": {
+      "he": "קיץ בצפון",
+      "it": "Estate a nord"
+    }
+  },
+  "camera": {
+    "on": [
+      "sun",
+      "earth"
+    ],
+    "pitch": 6,
+    "zoom": 0.95
+  }
+}

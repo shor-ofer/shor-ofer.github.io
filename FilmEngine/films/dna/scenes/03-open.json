@@ -1,0 +1,20 @@
+{
+  "head": {
+    "he": "פתיחה",
+    "it": "Apertura"
+  },
+  "say": {
+    "he": "לפני ההעתקה, הסליל נפתח ושני הגדילים נפרדים",
+    "it": "Prima della copia, l'elica si apre e i due filamenti si separano"
+  },
+  "show": {
+    "dna": {
+      "twist": 1,
+      "open": 0.7
+    }
+  },
+  "morph": 5,
+  "camera": {
+    "zoom": 1.3
+  }
+}

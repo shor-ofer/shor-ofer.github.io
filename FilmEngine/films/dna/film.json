@@ -1,0 +1,42 @@
+{
+  "title": {
+    "he": "שכפול ה-DNA",
+    "it": "La replicazione del DNA"
+  },
+  "subtitle": {
+    "he": "מולקולה אחת הופכת לשתיים",
+    "it": "Una molecola diventa due"
+  },
+  "theme": "lab",
+  "music": "calm",
+  "actors": {
+    "dna": {
+      "dna": 1,
+      "pairs": 36
+    },
+    "end": {
+      "flow": [
+        {
+          "he": "פתיחה",
+          "it": "Apertura"
+        },
+        {
+          "he": "העתקה",
+          "it": "Copia"
+        },
+        {
+          "he": "שתי מולקולות",
+          "it": "Due molecole"
+        }
+      ]
+    }
+  },
+  "scenes": [
+    "scenes/01-helix.json",
+    "scenes/02-pairs.json",
+    "scenes/03-open.json",
+    "scenes/04-copy.json",
+    "scenes/05-two.json",
+    "scenes/06-end.json"
+  ]
+}

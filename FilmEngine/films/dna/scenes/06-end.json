@@ -1,0 +1,12 @@
+{
+  "show": {
+    "end": {
+      "step": 3
+    }
+  },
+  "transition": "zoom",
+  "say": {
+    "he": "כך המידע עובר מתא לתא",
+    "it": "Così l'informazione passa da una cellula all'altra"
+  }
+}

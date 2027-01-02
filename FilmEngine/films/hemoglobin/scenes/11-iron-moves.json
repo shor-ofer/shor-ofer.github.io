@@ -1,0 +1,53 @@
+{
+  "head": {
+    "he": "הברזל זז",
+    "it": "Il ferro si sposta"
+  },
+  "say": {
+    "he": "כשהחמצן נקשר, הברזל נכנס אל מישור הטבעת ומושך איתו את החלבון",
+    "it": "Quando l'ossigeno si lega, il ferro entra nel piano dell'anello e trascina con sé la proteina"
+  },
+  "show": {
+    "hb": {
+      "move": {
+        "A.HEM.FE": [
+          0,
+          0.49,
+          0
+        ],
+        "A87": [
+          0,
+          0.49,
+          0
+        ]
+      }
+    },
+    "o2A": {}
+  },
+  "morph": 4.2,
+  "links": [
+    [
+      "o2A.O1",
+      "hb.A.HEM.FE",
+      "coordinate"
+    ],
+    [
+      "hb.A87.NE2",
+      "hb.A.HEM.FE",
+      "coordinate"
+    ]
+  ],
+  "glow": [
+    "hb.A.HEM.FE"
+  ],
+  "camera": {
+    "on": [
+      "hb.A87.NE2",
+      "hb.A.HEM.FE"
+    ],
+    "frame": "hb.A.HEM",
+    "pitch": 4,
+    "yaw": -60,
+    "zoom": 0.37
+  }
+}

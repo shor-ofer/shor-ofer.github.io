@@ -1,0 +1,14 @@
+{
+  "big": {
+    "he": "קשר חזק מספיק כדי לשאת\nוחלש מספיק כדי לשחרר",
+    "it": "Abbastanza forte per trasportare\nabbastanza debole per rilasciare"
+  },
+  "show": {
+    "cells": {}
+  },
+  "transition": "dissolve",
+  "sec": 6,
+  "camera": {
+    "zoom": 1.5
+  }
+}

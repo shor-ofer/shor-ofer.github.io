@@ -1,0 +1,244 @@
+{
+  "title": {
+    "he": "איך המוגלובין מחזיק חמצן?",
+    "it": "Come fa l'emoglobina a legare l'ossigeno?"
+  },
+  "subtitle": {
+    "he": "הקשרים בין האטומים",
+    "it": "I legami tra gli atomi"
+  },
+  "theme": "blood",
+  "music": "wonder",
+  "about": "Real atomic structure: PDB 4HHB, human deoxyhaemoglobin. The position of the bound oxygen and the 15 degree turn are drawn by the engine.",
+  "actors": {
+    "cells": {
+      "cells": 1
+    },
+    "hb": {
+      "protein": "4HHB",
+      "colors": {
+        "A": "#ff6a5a",
+        "B": "#5aa8ff",
+        "C": "#ffa08f",
+        "D": "#8fc6ff"
+      }
+    },
+    "o2A": {
+      "molecule": [
+        [
+          "O",
+          0,
+          0,
+          0
+        ],
+        [
+          "O",
+          1.05,
+          0.62,
+          0
+        ]
+      ]
+    },
+    "o2B": {
+      "molecule": [
+        [
+          "O",
+          0,
+          0,
+          0
+        ],
+        [
+          "O",
+          1.05,
+          0.62,
+          0
+        ]
+      ]
+    },
+    "o2C": {
+      "molecule": [
+        [
+          "O",
+          0,
+          0,
+          0
+        ],
+        [
+          "O",
+          1.05,
+          0.62,
+          0
+        ]
+      ]
+    },
+    "o2D": {
+      "molecule": [
+        [
+          "O",
+          0,
+          0,
+          0
+        ],
+        [
+          "O",
+          1.05,
+          0.62,
+          0
+        ]
+      ]
+    },
+    "curve": {
+      "chart": "line",
+      "x": {
+        "he": "כמות החמצן בסביבה (mmHg)",
+        "it": "Ossigeno nell'ambiente (mmHg)"
+      },
+      "y": "%",
+      "max": 105,
+      "points": [
+        [
+          0,
+          0.0
+        ],
+        [
+          4,
+          0.6
+        ],
+        [
+          8,
+          3.7
+        ],
+        [
+          12,
+          10.3
+        ],
+        [
+          16,
+          19.9
+        ],
+        [
+          20,
+          31.2
+        ],
+        [
+          24,
+          42.6
+        ],
+        [
+          28,
+          53.0
+        ],
+        [
+          32,
+          61.7
+        ],
+        [
+          36,
+          68.9
+        ],
+        [
+          40,
+          74.7
+        ],
+        [
+          44,
+          79.2
+        ],
+        [
+          48,
+          82.8
+        ],
+        [
+          52,
+          85.7
+        ],
+        [
+          56,
+          88.0
+        ],
+        [
+          60,
+          89.8
+        ],
+        [
+          64,
+          91.3
+        ],
+        [
+          68,
+          92.5
+        ],
+        [
+          72,
+          93.5
+        ],
+        [
+          76,
+          94.3
+        ],
+        [
+          80,
+          95.0
+        ],
+        [
+          84,
+          95.6
+        ],
+        [
+          88,
+          96.1
+        ],
+        [
+          92,
+          96.5
+        ],
+        [
+          96,
+          96.9
+        ],
+        [
+          100,
+          97.2
+        ],
+        [
+          104,
+          97.5
+        ]
+      ],
+      "marks": [
+        [
+          40,
+          74.6,
+          {
+            "he": "רקמות",
+            "it": "Tessuti"
+          }
+        ],
+        [
+          100,
+          97.2,
+          {
+            "he": "ריאות",
+            "it": "Polmoni"
+          }
+        ]
+      ]
+    }
+  },
+  "scenes": [
+    "scenes/01-blood.json",
+    "scenes/02-four-chains.json",
+    "scenes/03-covalent.json",
+    "scenes/04-between.json",
+    "scenes/05-hemes.json",
+    "scenes/06-iron.json",
+    "scenes/07-four-nitrogens.json",
+    "scenes/08-histidine.json",
+    "scenes/09-oxygen.json",
+    "scenes/10-hydrogen-bond.json",
+    "scenes/11-iron-moves.json",
+    "scenes/12-whole-molecule.json",
+    "scenes/13-curve.json",
+    "scenes/14-end.json"
+  ]
+}

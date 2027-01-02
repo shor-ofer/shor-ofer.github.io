@@ -1,0 +1,33 @@
+{
+  "head": {
+    "he": "קבוצת ה-heme",
+    "it": "Il gruppo eme"
+  },
+  "say": {
+    "he": "במרכז הטבעת יושב אטום ברזל אחד",
+    "it": "Al centro dell'anello c'è un solo atomo di ferro"
+  },
+  "show": {
+    "hb": {
+      "ribbon": 0.05,
+      "focus": [
+        "A"
+      ]
+    }
+  },
+  "labels": {
+    "hb.A.HEM.FE": {
+      "he": "ברזל",
+      "it": "Ferro"
+    }
+  },
+  "glow": [
+    "hb.A.HEM.FE"
+  ],
+  "camera": {
+    "on": "hb.A.HEM",
+    "frame": "hb.A.HEM",
+    "pitch": 62,
+    "zoom": 0.34
+  }
+}

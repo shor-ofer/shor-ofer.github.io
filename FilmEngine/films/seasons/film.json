@@ -1,0 +1,86 @@
+{
+  "title": {
+    "he": "למה יש עונות בשנה?",
+    "it": "Perché ci sono le stagioni?"
+  },
+  "subtitle": {
+    "he": "הנטייה של כדור הארץ",
+    "it": "L'inclinazione della Terra"
+  },
+  "theme": "space",
+  "music": "wonder",
+  "about": "Sizes and distances are not to scale.",
+  "actors": {
+    "stars": {
+      "particles": "stars",
+      "area": [
+        150,
+        100,
+        110
+      ],
+      "size": 0.9
+    },
+    "sun": {
+      "planet": "sun",
+      "size": 4,
+      "turn": 0.1
+    },
+    "earth": {
+      "planet": "earth",
+      "size": 1.9,
+      "tilt": 23.5,
+      "axis": true,
+      "turn": 1.1
+    },
+    "hours": {
+      "chart": "bar",
+      "unit": "",
+      "y": {
+        "he": "שעות אור ביום, באזור ישראל",
+        "it": "Ore di luce al giorno, alla latitudine di Israele"
+      },
+      "points": [
+        [
+          {
+            "he": "דצמבר",
+            "it": "Dicembre"
+          },
+          10,
+          "#7fb4ff"
+        ],
+        [
+          {
+            "he": "מרץ",
+            "it": "Marzo"
+          },
+          12,
+          "#8fe07a"
+        ],
+        [
+          {
+            "he": "יוני",
+            "it": "Giugno"
+          },
+          14,
+          "#ffd34d"
+        ],
+        [
+          {
+            "he": "ספטמבר",
+            "it": "Settembre"
+          },
+          12,
+          "#ff9d5c"
+        ]
+      ]
+    }
+  },
+  "scenes": [
+    "scenes/01-orbit.json",
+    "scenes/02-tilt.json",
+    "scenes/03-summer.json",
+    "scenes/04-winter.json",
+    "scenes/05-hours.json",
+    "scenes/06-end.json"
+  ]
+}

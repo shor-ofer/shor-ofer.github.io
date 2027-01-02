@@ -1,0 +1,18 @@
+{
+  "head": {
+    "he": "התאבכות",
+    "it": "Interferenza"
+  },
+  "say": {
+    "he": "כששני גלים נפגשים הם מתחברים: במקומות מסוימים הם מתחזקים, ובאחרים מתבטלים",
+    "it": "Quando due onde si incontrano si sommano: in alcuni punti si rinforzano, in altri si annullano"
+  },
+  "show": {
+    "two": {}
+  },
+  "transition": "dissolve",
+  "camera": {
+    "pitch": 46,
+    "yaw": 20
+  }
+}

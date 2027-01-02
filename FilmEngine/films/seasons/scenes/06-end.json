@@ -1,0 +1,42 @@
+{
+  "big": {
+    "he": "לא המרחק מהשמש\nאלא הנטייה",
+    "it": "Non la distanza dal Sole\nma l'inclinazione"
+  },
+  "show": {
+    "stars": {},
+    "sun": {
+      "at": [
+        0,
+        0,
+        0
+      ]
+    },
+    "earth": {
+      "orbit": {
+        "around": "sun",
+        "r": 14,
+        "speed": 26
+      }
+    }
+  },
+  "transition": "flash",
+  "sec": 6,
+  "camera": {
+    "on": [
+      "sun",
+      [
+        15,
+        0,
+        0
+      ],
+      [
+        -15,
+        0,
+        0
+      ]
+    ],
+    "pitch": 40,
+    "zoom": 0.9
+  }
+}

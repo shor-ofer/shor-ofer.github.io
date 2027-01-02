@@ -1,0 +1,17 @@
+{
+  "head": {
+    "he": "המחזור",
+    "it": "Il ciclo"
+  },
+  "say": {
+    "he": "ואז הכול מתחיל מחדש",
+    "it": "E poi tutto ricomincia"
+  },
+  "show": {
+    "cycle": {
+      "step": 4
+    }
+  },
+  "transition": "iris",
+  "sec": 7
+}

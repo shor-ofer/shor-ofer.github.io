@@ -1,0 +1,32 @@
+{
+  "head": {
+    "he": "התעבות",
+    "it": "Condensazione"
+  },
+  "say": {
+    "he": "למעלה קר יותר, והאדים הופכים לטיפות קטנות: ענן",
+    "it": "In alto fa più freddo e il vapore diventa goccioline: una nuvola"
+  },
+  "show": {
+    "sea": {},
+    "hill": {},
+    "woods": {},
+    "sun": {},
+    "vapour": {},
+    "clouds": {}
+  },
+  "camera": {
+    "on": [
+      "sea",
+      "hill",
+      [
+        0,
+        6,
+        0
+      ]
+    ],
+    "pitch": 5,
+    "zoom": 1.02,
+    "sway": 4
+  }
+}

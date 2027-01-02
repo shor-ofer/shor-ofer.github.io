@@ -1,0 +1,37 @@
+{
+  "title": {
+    "he": "מהו גל?",
+    "it": "Che cos'è un'onda?"
+  },
+  "subtitle": {
+    "he": "גובה, אורך והתאבכות",
+    "it": "Ampiezza, lunghezza e interferenza"
+  },
+  "theme": "ocean",
+  "music": "calm",
+  "actors": {
+    "low": {
+      "surface": "sin(1.2x-2t)"
+    },
+    "tall": {
+      "surface": "sin(1.2x-2t)"
+    },
+    "short": {
+      "surface": "0.8*sin(3.4x-2t)"
+    },
+    "drop": {
+      "surface": "2.2*sin(3*sqrt(x^2+y^2)-4t)/(1+sqrt(x^2+y^2))"
+    },
+    "two": {
+      "surface": "0.55*sin(4*sqrt((x-2)^2+y^2)-4t)+0.55*sin(4*sqrt((x+2)^2+y^2)-4t)",
+      "detail": 96
+    }
+  },
+  "scenes": [
+    "scenes/01-wave.json",
+    "scenes/02-amplitude.json",
+    "scenes/03-length.json",
+    "scenes/04-ripple.json",
+    "scenes/05-interference.json"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "say": {
+    "he": "ה-DNA בנוי משני גדילים שכרוכים זה סביב זה",
+    "it": "Il DNA è formato da due filamenti avvolti l'uno sull'altro"
+  },
+  "show": {
+    "dna": {}
+  },
+  "camera": {
+    "zoom": 1.5
+  }
+}

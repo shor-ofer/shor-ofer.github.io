@@ -1,0 +1,38 @@
+{
+  "head": {
+    "he": "רוח",
+    "it": "Vento"
+  },
+  "say": {
+    "he": "הרוח נושאת את העננים אל היבשה",
+    "it": "Il vento porta le nuvole verso la terra"
+  },
+  "show": {
+    "sea": {},
+    "hill": {},
+    "woods": {},
+    "sun": {},
+    "clouds": {
+      "at": [
+        5,
+        6.4,
+        0
+      ]
+    }
+  },
+  "morph": 4,
+  "camera": {
+    "on": [
+      "sea",
+      "hill",
+      [
+        0,
+        6,
+        0
+      ]
+    ],
+    "pitch": 5,
+    "zoom": 1.02,
+    "sway": 4
+  }
+}
