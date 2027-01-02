@@ -1,11 +1,13 @@
 {
   "title": {
     "he": "למה יש עונות בשנה?",
-    "it": "Perché ci sono le stagioni?"
+    "it": "Perché ci sono le stagioni?",
+    "en": "Why are there seasons?"
   },
   "subtitle": {
     "he": "הנטייה של כדור הארץ",
-    "it": "L'inclinazione della Terra"
+    "it": "L'inclinazione della Terra",
+    "en": "The tilt of the Earth"
   },
   "theme": "space",
   "music": "wonder",
@@ -37,13 +39,15 @@
       "unit": "",
       "y": {
         "he": "שעות אור ביום, באזור ישראל",
-        "it": "Ore di luce al giorno, alla latitudine di Israele"
+        "it": "Ore di luce al giorno, alla latitudine di Israele",
+        "en": "Hours of daylight per day, at the latitude of Israel"
       },
       "points": [
         [
           {
             "he": "דצמבר",
-            "it": "Dicembre"
+            "it": "Dicembre",
+            "en": "December"
           },
           10,
           "#7fb4ff"
@@ -51,7 +55,8 @@
         [
           {
             "he": "מרץ",
-            "it": "Marzo"
+            "it": "Marzo",
+            "en": "March"
           },
           12,
           "#8fe07a"
@@ -59,7 +64,8 @@
         [
           {
             "he": "יוני",
-            "it": "Giugno"
+            "it": "Giugno",
+            "en": "June"
           },
           14,
           "#ffd34d"
@@ -67,7 +73,8 @@
         [
           {
             "he": "ספטמבר",
-            "it": "Settembre"
+            "it": "Settembre",
+            "en": "September"
           },
           12,
           "#ff9d5c"

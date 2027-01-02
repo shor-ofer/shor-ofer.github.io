@@ -1,11 +1,13 @@
 {
   "head": {
     "he": "משרעת",
-    "it": "Ampiezza"
+    "it": "Ampiezza",
+    "en": "Amplitude"
   },
   "say": {
     "he": "המשרעת היא הגובה של הגל: גל גבוה נושא יותר אנרגיה",
-    "it": "L'ampiezza è l'altezza dell'onda: un'onda alta porta più energia"
+    "it": "L'ampiezza è l'altezza dell'onda: un'onda alta porta più energia",
+    "en": "Amplitude is the height of the wave: a tall wave carries more energy"
   },
   "show": {
     "low": {

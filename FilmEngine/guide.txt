@@ -1,0 +1,42 @@
+FILM FORMAT. A film is one JSON object. A player draws it live in the browser.
+
+{
+ "title": TEXT, "subtitle": TEXT, "theme": "night|blood|ocean|forest|space|lab|sunset|sky", "music": "calm|bright|wonder|tense|none",
+ "transition": default transition (optional),
+ "resources": { "tree": {"svg":"<svg viewBox=...>...</svg>"} },      optional; defined once, used many times with {"use":"tree"}
+ "actors": { "id": ACTOR, ... },                                        every thing that can appear
+ "scenes": [ SCENE, ... ]
+}
+TEXT is a string, or one string per language: {"he":"...","en":"..."}. If the title has languages, every text needs the same ones.
+
+ACTOR, one of:
+ {"molecule":"water"}     known offline: water o2 h2 n2 co co2 ch4 nh3 salt. Any other English name (caffeine, glucose, aspirin) is fetched from PubChem. Or atoms: [["O",0,0,0],["H",0.96,0,0]]. "crowd":30 gives many copies. Atom names are O1, H1, H2...
+ {"protein":"4HHB"}       any Protein Data Bank id. State: explode 0..1, ribbon 0..1, focus ["A"]. Anchors "id.A" (a chain), "id.A.HEM.FE".
+ {"dna":1,"pairs":36}     state: open 0..1 (unzips), copy 0..1 (builds new strands), twist 0..1
+ {"cells":1}              red blood cells flowing
+ {"planet":"earth","size":2,"tilt":23.5,"axis":true}   also sun moon mercury venus mars jupiter saturn uranus neptune rock. "sun" lights the scene.
+ {"shape":"sphere|box|ring|cylinder|cone|plate","color":"#ff8844","size":2}
+ {"icon":"🚀","size":4}      any emoji, as a picture
+ {"svg":"<svg viewBox=...>","size":4}   simple flat drawing that you write yourself
+ {"group":[{"shape":"box","size":1,"color":"#a52","at":[0,1,0]}, ...]}    a model built from parts; a part may have "id", "rot", "scale"
+ {"text":TEXT,"size":2,"color":"#fff"}  words standing in the scene
+ {"flow":[TEXT,TEXT,...],"layout":"row|column|circle"}   boxes joined by arrows. State: step = how many are revealed
+ {"chart":"bar","points":[["A",10],["B",25]],"unit":"%","x":TEXT,"y":TEXT}   or "line" with [x,y] numbers and "marks":[[x,y,TEXT]]. A chart fills the screen: show it alone.
+ {"surface":"sin(x)*cos(y+t)","range":6}   z from x, y and time t. Functions: sin cos tan exp sqrt abs log min max
+ {"particles":"rain|snow|steam|bubbles|stars|dust|sparks|photons","area":[20,14,10]}
+ {"use":"tree","copies":[[x,y,z,scale],...]}  or "copies":{"count":40,"area":[30,0,12]}. copies works for shape, icon, svg, group, text, planet.
+Any actor may have "at":[x,y,z] as its starting place. x is right, y is up, z is toward the viewer. Typical sizes are 2 to 10 units.
+
+SCENE:
+{ "say": TEXT     one short sentence, shown as a caption and read aloud. Sets the length of the scene.
+  "head": TEXT    optional short heading.   "big": TEXT  optional large words in the middle, for an opening or ending.
+  "show": { "id": STATE, ... }   exactly the actors on stage. One that is left out disappears. {} keeps its state from the scene before.
+  "camera": {"on":"id" or "id.part" or ["a","b"], "zoom":1, "yaw":0, "pitch":12, "orbit":3}   optional. Without "on" it frames everything shown.
+  "labels": { "id": TEXT, "id.O1": TEXT }   short words tied to a thing
+  "links": [ ["a","b","arrow|line|covalent|coordinate|hydrogen|ionic","#color"] ]
+  "glow": ["id"],  "transition": "morph|fade|wipe|slide|iris|zoom|flash|spin|dissolve",  "sec": seconds (optional) }
+
+STATE: at [x,y,z], rot [x,y,z] degrees, scale, spin (degrees per second), opacity, orbit {"around":"sun","r":12,"speed":25}, enter "pop|fade|grow|drop|rise|spin" or [x,y,z] to fly in from there, delay seconds, plus the actor's own state.
+Between scenes every change of state is animated: give new "at" or "scale" values and the thing moves there. "morph" keeps that motion and is the default; use another transition when the subject changes.
+
+GOOD FILMS: 5 to 9 scenes. One idea per scene, in one sentence of up to 15 words. Show what the sentence says. Let the same actors move and change instead of replacing them. Keep actors from overlapping: space them by their size. At most 4 labels in a scene. State only true facts.

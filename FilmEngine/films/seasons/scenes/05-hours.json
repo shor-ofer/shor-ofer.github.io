@@ -1,11 +1,13 @@
 {
   "head": {
     "he": "אורך היום",
-    "it": "La durata del giorno"
+    "it": "La durata del giorno",
+    "en": "Length of the day"
   },
   "say": {
     "he": "בקיץ הימים ארוכים והשמש גבוהה, ולכן חם יותר",
-    "it": "In estate le giornate sono lunghe e il Sole è alto, quindi fa più caldo"
+    "it": "In estate le giornate sono lunghe e il Sole è alto, quindi fa più caldo",
+    "en": "In summer the days are long and the Sun is high, so it is warmer"
   },
   "show": {
     "stars": {},

@@ -1,11 +1,13 @@
 {
   "title": {
     "he": "מחזור המים",
-    "it": "Il ciclo dell'acqua"
+    "it": "Il ciclo dell'acqua",
+    "en": "The water cycle"
   },
   "subtitle": {
     "he": "מהים לענן ובחזרה",
-    "it": "Dal mare alla nuvola e ritorno"
+    "it": "Dal mare alla nuvola e ritorno",
+    "en": "From the sea to the cloud and back"
   },
   "theme": "sky",
   "music": "bright",
@@ -203,19 +205,23 @@
       "flow": [
         {
           "he": "אידוי",
-          "it": "Evaporazione"
+          "it": "Evaporazione",
+          "en": "Evaporation"
         },
         {
           "he": "התעבות",
-          "it": "Condensazione"
+          "it": "Condensazione",
+          "en": "Condensation"
         },
         {
           "he": "משקעים",
-          "it": "Precipitazioni"
+          "it": "Precipitazioni",
+          "en": "Precipitation"
         },
         {
           "he": "זרימה",
-          "it": "Scorrimento"
+          "it": "Scorrimento",
+          "en": "Runoff"
         }
       ],
       "layout": "circle"

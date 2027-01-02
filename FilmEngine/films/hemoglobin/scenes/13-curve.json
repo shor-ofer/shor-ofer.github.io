@@ -1,11 +1,13 @@
 {
   "head": {
     "he": "מתי הוא נקשר, ומתי הוא משחרר?",
-    "it": "Quando lega e quando rilascia?"
+    "it": "Quando lega e quando rilascia?",
+    "en": "When does it bind, and when does it let go?"
   },
   "say": {
     "he": "בריאות ההמוגלובין מתמלא בחמצן, וברקמות הוא משחרר חלק ממנו",
-    "it": "Nei polmoni l'emoglobina si riempie di ossigeno, nei tessuti ne rilascia una parte"
+    "it": "Nei polmoni l'emoglobina si riempie di ossigeno, nei tessuti ne rilascia una parte",
+    "en": "In the lungs hemoglobin fills with oxygen, and in the tissues it releases part of it"
   },
   "show": {
     "curve": {}

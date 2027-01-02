@@ -1,7 +1,8 @@
 {
   "say": {
     "he": "ה-DNA בנוי משני גדילים שכרוכים זה סביב זה",
-    "it": "Il DNA è formato da due filamenti avvolti l'uno sull'altro"
+    "it": "Il DNA è formato da due filamenti avvolti l'uno sull'altro",
+    "en": "DNA is made of two strands wound around each other"
   },
   "show": {
     "dna": {}

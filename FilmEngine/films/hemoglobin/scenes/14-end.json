@@ -1,7 +1,8 @@
 {
   "big": {
     "he": "קשר חזק מספיק כדי לשאת\nוחלש מספיק כדי לשחרר",
-    "it": "Abbastanza forte per trasportare\nabbastanza debole per rilasciare"
+    "it": "Abbastanza forte per trasportare\nabbastanza debole per rilasciare",
+    "en": "Strong enough to carry\nand weak enough to let go"
   },
   "show": {
     "cells": {}

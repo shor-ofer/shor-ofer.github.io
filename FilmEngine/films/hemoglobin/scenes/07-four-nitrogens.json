@@ -1,11 +1,13 @@
 {
   "head": {
     "he": "קשרים 1 עד 4",
-    "it": "Legami da 1 a 4"
+    "it": "Legami da 1 a 4",
+    "en": "Bonds 1 to 4"
   },
   "say": {
     "he": "ארבעה אטומי חנקן של הטבעת מחזיקים את הברזל בקשרים קואורדינטיביים",
-    "it": "Quattro atomi di azoto dell'anello tengono il ferro con legami di coordinazione"
+    "it": "Quattro atomi di azoto dell'anello tengono il ferro con legami di coordinazione",
+    "en": "Four nitrogen atoms of the ring hold the iron with coordination bonds"
   },
   "show": {
     "hb": {}
@@ -35,19 +37,23 @@
   "labels": {
     "hb.A.HEM.NA": {
       "he": "חנקן",
-      "it": "Azoto"
+      "it": "Azoto",
+      "en": "Nitrogen"
     },
     "hb.A.HEM.NB": {
       "he": "חנקן",
-      "it": "Azoto"
+      "it": "Azoto",
+      "en": "Nitrogen"
     },
     "hb.A.HEM.NC": {
       "he": "חנקן",
-      "it": "Azoto"
+      "it": "Azoto",
+      "en": "Nitrogen"
     },
     "hb.A.HEM.ND": {
       "he": "חנקן",
-      "it": "Azoto"
+      "it": "Azoto",
+      "en": "Nitrogen"
     }
   },
   "camera": {

@@ -1,11 +1,13 @@
 {
   "head": {
     "he": "רוח",
-    "it": "Vento"
+    "it": "Vento",
+    "en": "Wind"
   },
   "say": {
     "he": "הרוח נושאת את העננים אל היבשה",
-    "it": "Il vento porta le nuvole verso la terra"
+    "it": "Il vento porta le nuvole verso la terra",
+    "en": "The wind carries the clouds toward the land"
   },
   "show": {
     "sea": {},

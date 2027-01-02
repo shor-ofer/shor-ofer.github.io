@@ -1,11 +1,13 @@
 {
   "head": {
     "he": "זרימה",
-    "it": "Scorrimento"
+    "it": "Scorrimento",
+    "en": "Runoff"
   },
   "say": {
     "he": "המים זורמים בנחלים ובאדמה, וחוזרים אל הים",
-    "it": "L'acqua scorre nei fiumi e nel terreno e torna al mare"
+    "it": "L'acqua scorre nei fiumi e nel terreno e torna al mare",
+    "en": "The water runs through streams and soil, back to the sea"
   },
   "show": {
     "sea": {},

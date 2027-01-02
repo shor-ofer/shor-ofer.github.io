@@ -1,11 +1,13 @@
 {
   "head": {
     "he": "בין השרשראות",
-    "it": "Tra le catene"
+    "it": "Tra le catene",
+    "en": "Between the chains"
   },
   "say": {
     "he": "בין השרשראות הקשרים חלשים יותר: קשרי מימן, קשרים יוניים ומגע הידרופובי",
-    "it": "Tra le catene i legami sono più deboli: legami a idrogeno, legami ionici e contatti idrofobici"
+    "it": "Tra le catene i legami sono più deboli: legami a idrogeno, legami ionici e contatti idrofobici",
+    "en": "Between the chains the bonds are weaker: hydrogen bonds, ionic bonds and hydrophobic contact"
   },
   "show": {
     "hb": {

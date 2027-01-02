@@ -1,11 +1,13 @@
 {
   "head": {
     "he": "קשר 6",
-    "it": "Legame 6"
+    "it": "Legame 6",
+    "en": "Bond 6"
   },
   "say": {
     "he": "המקום השישי פנוי, ושם נקשר החמצן",
-    "it": "Il sesto posto è libero: lì si lega l'ossigeno"
+    "it": "Il sesto posto è libero: lì si lega l'ossigeno",
+    "en": "The sixth place is free, and that is where oxygen binds"
   },
   "show": {
     "hb": {},
@@ -44,7 +46,8 @@
   "labels": {
     "o2A.O2": {
       "he": "חמצן",
-      "it": "Ossigeno"
+      "it": "Ossigeno",
+      "en": "Oxygen"
     }
   },
   "camera": {

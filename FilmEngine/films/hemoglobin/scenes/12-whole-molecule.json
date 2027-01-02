@@ -1,11 +1,13 @@
 {
   "head": {
     "he": "שיתוף פעולה",
-    "it": "Cooperazione"
+    "it": "Cooperazione",
+    "en": "Cooperation"
   },
   "say": {
     "he": "המשיכה משנה את צורת המולקולה כולה, ולשאר השרשראות קל יותר לקלוט חמצן",
-    "it": "Questa trazione cambia la forma di tutta la molecola, e le altre catene legano l'ossigeno più facilmente"
+    "it": "Questa trazione cambia la forma di tutta la molecola, e le altre catene legano l'ossigeno più facilmente",
+    "en": "The pull changes the shape of the whole molecule, and the other chains take up oxygen more easily"
   },
   "show": {
     "hb": {

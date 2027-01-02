@@ -1,11 +1,13 @@
 {
   "head": {
     "he": "הברזל זז",
-    "it": "Il ferro si sposta"
+    "it": "Il ferro si sposta",
+    "en": "The iron moves"
   },
   "say": {
     "he": "כשהחמצן נקשר, הברזל נכנס אל מישור הטבעת ומושך איתו את החלבון",
-    "it": "Quando l'ossigeno si lega, il ferro entra nel piano dell'anello e trascina con sé la proteina"
+    "it": "Quando l'ossigeno si lega, il ferro entra nel piano dell'anello e trascina con sé la proteina",
+    "en": "When oxygen binds, the iron moves into the plane of the ring and pulls the protein with it"
   },
   "show": {
     "hb": {

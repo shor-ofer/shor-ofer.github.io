@@ -1,11 +1,13 @@
 {
   "head": {
     "he": "זוגות הבסיסים",
-    "it": "Le coppie di basi"
+    "it": "Le coppie di basi",
+    "en": "Base pairs"
   },
   "say": {
     "he": "בין הגדילים, A נקשר ל-T ו-G נקשר ל-C",
-    "it": "Tra i filamenti, A si lega a T e G si lega a C"
+    "it": "Tra i filamenti, A si lega a T e G si lega a C",
+    "en": "Between the strands, A pairs with T and G pairs with C"
   },
   "show": {
     "dna": {

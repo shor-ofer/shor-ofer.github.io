@@ -1,11 +1,13 @@
 {
   "head": {
     "he": "קשר 5",
-    "it": "Legame 5"
+    "it": "Legame 5",
+    "en": "Bond 5"
   },
   "say": {
     "he": "הקשר החמישי מחבר את הברזל לחלבון עצמו, דרך היסטידין",
-    "it": "Il quinto legame unisce il ferro alla proteina, tramite un'istidina"
+    "it": "Il quinto legame unisce il ferro alla proteina, tramite un'istidina",
+    "en": "The fifth bond ties the iron to the protein itself, through a histidine"
   },
   "show": {
     "hb": {
@@ -25,11 +27,13 @@
   "labels": {
     "hb.A87.CE1": {
       "he": "היסטידין",
-      "it": "Istidina"
+      "it": "Istidina",
+      "en": "Histidine"
     },
     "hb.A.HEM.FE": {
       "he": "ברזל",
-      "it": "Ferro"
+      "it": "Ferro",
+      "en": "Iron"
     }
   },
   "camera": {

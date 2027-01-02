@@ -3,11 +3,13 @@
   "id": "hemoglobin",
   "title": {
    "he": "איך המוגלובין מחזיק חמצן?",
-   "it": "Come fa l'emoglobina a legare l'ossigeno?"
+   "it": "Come fa l'emoglobina a legare l'ossigeno?",
+   "en": "How does hemoglobin hold oxygen?"
   },
   "subtitle": {
    "he": "הקשרים בין האטומים",
-   "it": "I legami tra gli atomi"
+   "it": "I legami tra gli atomi",
+   "en": "The bonds between the atoms"
   },
   "theme": "blood"
  },
@@ -15,11 +17,13 @@
   "id": "seasons",
   "title": {
    "he": "למה יש עונות בשנה?",
-   "it": "Perché ci sono le stagioni?"
+   "it": "Perché ci sono le stagioni?",
+   "en": "Why are there seasons?"
   },
   "subtitle": {
    "he": "הנטייה של כדור הארץ",
-   "it": "L'inclinazione della Terra"
+   "it": "L'inclinazione della Terra",
+   "en": "The tilt of the Earth"
   },
   "theme": "space"
  },
@@ -27,11 +31,13 @@
   "id": "water-cycle",
   "title": {
    "he": "מחזור המים",
-   "it": "Il ciclo dell'acqua"
+   "it": "Il ciclo dell'acqua",
+   "en": "The water cycle"
   },
   "subtitle": {
    "he": "מהים לענן ובחזרה",
-   "it": "Dal mare alla nuvola e ritorno"
+   "it": "Dal mare alla nuvola e ritorno",
+   "en": "From the sea to the cloud and back"
   },
   "theme": "sky"
  },
@@ -39,11 +45,13 @@
   "id": "dna",
   "title": {
    "he": "שכפול ה-DNA",
-   "it": "La replicazione del DNA"
+   "it": "La replicazione del DNA",
+   "en": "DNA replication"
   },
   "subtitle": {
    "he": "מולקולה אחת הופכת לשתיים",
-   "it": "Una molecola diventa due"
+   "it": "Una molecola diventa due",
+   "en": "One molecule becomes two"
   },
   "theme": "lab"
  },
@@ -51,11 +59,13 @@
   "id": "waves",
   "title": {
    "he": "מהו גל?",
-   "it": "Che cos'è un'onda?"
+   "it": "Che cos'è un'onda?",
+   "en": "What is a wave?"
   },
   "subtitle": {
    "he": "גובה, אורך והתאבכות",
-   "it": "Ampiezza, lunghezza e interferenza"
+   "it": "Ampiezza, lunghezza e interferenza",
+   "en": "Height, length and interference"
   },
   "theme": "ocean"
  }

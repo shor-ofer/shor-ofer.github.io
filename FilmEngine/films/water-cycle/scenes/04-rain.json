@@ -1,11 +1,13 @@
 {
   "head": {
     "he": "משקעים",
-    "it": "Precipitazioni"
+    "it": "Precipitazioni",
+    "en": "Precipitation"
   },
   "say": {
     "he": "כשהטיפות כבדות מספיק, הן יורדות כגשם",
-    "it": "Quando le gocce sono abbastanza pesanti, cadono come pioggia"
+    "it": "Quando le gocce sono abbastanza pesanti, cadono come pioggia",
+    "en": "When the drops are heavy enough, they fall as rain"
   },
   "show": {
     "sea": {},

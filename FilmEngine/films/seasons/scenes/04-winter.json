@@ -1,11 +1,13 @@
 {
   "head": {
     "he": "דצמבר",
-    "it": "Dicembre"
+    "it": "Dicembre",
+    "en": "December"
   },
   "say": {
     "he": "בדצמבר הוא נוטה הרחק מהשמש, ואצלנו חורף",
-    "it": "A dicembre è inclinato dalla parte opposta: da noi è inverno"
+    "it": "A dicembre è inclinato dalla parte opposta: da noi è inverno",
+    "en": "In December it leans away from the Sun, and it is winter there"
   },
   "show": {
     "stars": {},
@@ -29,7 +31,8 @@
   "labels": {
     "earth.north": {
       "he": "חורף בצפון",
-      "it": "Inverno a nord"
+      "it": "Inverno a nord",
+      "en": "Winter in the north"
     }
   },
   "transition": "slide",

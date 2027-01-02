@@ -1,11 +1,13 @@
 {
   "head": {
     "he": "קבוצת ה-heme",
-    "it": "Il gruppo eme"
+    "it": "Il gruppo eme",
+    "en": "The heme group"
   },
   "say": {
     "he": "במרכז הטבעת יושב אטום ברזל אחד",
-    "it": "Al centro dell'anello c'è un solo atomo di ferro"
+    "it": "Al centro dell'anello c'è un solo atomo di ferro",
+    "en": "A single iron atom sits at the centre of the ring"
   },
   "show": {
     "hb": {
@@ -18,7 +20,8 @@
   "labels": {
     "hb.A.HEM.FE": {
       "he": "ברזל",
-      "it": "Ferro"
+      "it": "Ferro",
+      "en": "Iron"
     }
   },
   "glow": [

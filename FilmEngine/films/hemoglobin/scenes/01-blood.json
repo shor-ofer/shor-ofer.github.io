@@ -1,7 +1,8 @@
 {
   "say": {
     "he": "בכל תא דם אדום יש כ-270 מיליון מולקולות המוגלובין",
-    "it": "In ogni globulo rosso ci sono circa 270 milioni di molecole di emoglobina"
+    "it": "In ogni globulo rosso ci sono circa 270 milioni di molecole di emoglobina",
+    "en": "Every red blood cell holds about 270 million hemoglobin molecules"
   },
   "show": {
     "cells": {}

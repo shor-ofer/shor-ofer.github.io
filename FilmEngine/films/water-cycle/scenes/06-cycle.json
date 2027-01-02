@@ -1,11 +1,13 @@
 {
   "head": {
     "he": "המחזור",
-    "it": "Il ciclo"
+    "it": "Il ciclo",
+    "en": "The cycle"
   },
   "say": {
     "he": "ואז הכול מתחיל מחדש",
-    "it": "E poi tutto ricomincia"
+    "it": "E poi tutto ricomincia",
+    "en": "And then it all begins again"
   },
   "show": {
     "cycle": {

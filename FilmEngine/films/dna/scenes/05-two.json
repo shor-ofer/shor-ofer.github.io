@@ -1,11 +1,13 @@
 {
   "head": {
     "he": "התוצאה",
-    "it": "Il risultato"
+    "it": "Il risultato",
+    "en": "The result"
   },
   "say": {
     "he": "בכל מולקולה חדשה יש גדיל ישן וגדיל חדש",
-    "it": "Ogni nuova molecola ha un filamento vecchio e uno nuovo"
+    "it": "Ogni nuova molecola ha un filamento vecchio e uno nuovo",
+    "en": "Every new molecule has one old strand and one new strand"
   },
   "show": {
     "dna": {

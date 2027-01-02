@@ -1,11 +1,13 @@
 {
   "head": {
     "he": "פתיחה",
-    "it": "Apertura"
+    "it": "Apertura",
+    "en": "Opening"
   },
   "say": {
     "he": "לפני ההעתקה, הסליל נפתח ושני הגדילים נפרדים",
-    "it": "Prima della copia, l'elica si apre e i due filamenti si separano"
+    "it": "Prima della copia, l'elica si apre e i due filamenti si separano",
+    "en": "Before copying, the helix opens and the two strands separate"
   },
   "show": {
     "dna": {

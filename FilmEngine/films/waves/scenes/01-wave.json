@@ -1,7 +1,8 @@
 {
   "say": {
     "he": "גל הוא הפרעה שמתקדמת ונושאת אנרגיה",
-    "it": "Un'onda è una perturbazione che avanza e trasporta energia"
+    "it": "Un'onda è una perturbazione che avanza e trasporta energia",
+    "en": "A wave is a disturbance that travels and carries energy"
   },
   "show": {
     "low": {}

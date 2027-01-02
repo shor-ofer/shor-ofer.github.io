@@ -1,11 +1,13 @@
 {
   "title": {
     "he": "איך המוגלובין מחזיק חמצן?",
-    "it": "Come fa l'emoglobina a legare l'ossigeno?"
+    "it": "Come fa l'emoglobina a legare l'ossigeno?",
+    "en": "How does hemoglobin hold oxygen?"
   },
   "subtitle": {
     "he": "הקשרים בין האטומים",
-    "it": "I legami tra gli atomi"
+    "it": "I legami tra gli atomi",
+    "en": "The bonds between the atoms"
   },
   "theme": "blood",
   "music": "wonder",
@@ -91,7 +93,8 @@
       "chart": "line",
       "x": {
         "he": "כמות החמצן בסביבה (mmHg)",
-        "it": "Ossigeno nell'ambiente (mmHg)"
+        "it": "Ossigeno nell'ambiente (mmHg)",
+        "en": "Oxygen in the surroundings (mmHg)"
       },
       "y": "%",
       "max": 105,
@@ -211,7 +214,8 @@
           74.6,
           {
             "he": "רקמות",
-            "it": "Tessuti"
+            "it": "Tessuti",
+            "en": "Tissues"
           }
         ],
         [
@@ -219,7 +223,8 @@
           97.2,
           {
             "he": "ריאות",
-            "it": "Polmoni"
+            "it": "Polmoni",
+            "en": "Lungs"
           }
         ]
       ]

@@ -7,6 +7,7 @@
   "transition": "zoom",
   "say": {
     "he": "כך המידע עובר מתא לתא",
-    "it": "Così l'informazione passa da una cellula all'altra"
+    "it": "Così l'informazione passa da una cellula all'altra",
+    "en": "This is how information passes from cell to cell"
   }
 }

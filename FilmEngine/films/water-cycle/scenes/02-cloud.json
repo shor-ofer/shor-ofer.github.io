@@ -1,11 +1,13 @@
 {
   "head": {
     "he": "התעבות",
-    "it": "Condensazione"
+    "it": "Condensazione",
+    "en": "Condensation"
   },
   "say": {
     "he": "למעלה קר יותר, והאדים הופכים לטיפות קטנות: ענן",
-    "it": "In alto fa più freddo e il vapore diventa goccioline: una nuvola"
+    "it": "In alto fa più freddo e il vapore diventa goccioline: una nuvola",
+    "en": "Higher up it is colder, and the vapour turns into tiny drops: a cloud"
   },
   "show": {
     "sea": {},

@@ -1,11 +1,13 @@
 {
   "head": {
     "he": "העתקה",
-    "it": "Copia"
+    "it": "Copia",
+    "en": "Copying"
   },
   "say": {
     "he": "מול כל גדיל ישן נבנה גדיל חדש, בסיס אחרי בסיס",
-    "it": "Su ogni filamento vecchio se ne costruisce uno nuovo, base dopo base"
+    "it": "Su ogni filamento vecchio se ne costruisce uno nuovo, base dopo base",
+    "en": "A new strand is built along each old one, base by base"
   },
   "show": {
     "dna": {

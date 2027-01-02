@@ -1,11 +1,13 @@
 {
   "head": {
     "he": "טיפה במים",
-    "it": "Una goccia nell'acqua"
+    "it": "Una goccia nell'acqua",
+    "en": "A drop in water"
   },
   "say": {
     "he": "טיפה שנופלת למים יוצרת גלים לכל הכיוונים",
-    "it": "Una goccia che cade nell'acqua crea onde in tutte le direzioni"
+    "it": "Una goccia che cade nell'acqua crea onde in tutte le direzioni",
+    "en": "A drop falling into water makes waves in every direction"
   },
   "show": {
     "drop": {}

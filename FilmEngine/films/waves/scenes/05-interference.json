@@ -1,11 +1,13 @@
 {
   "head": {
     "he": "התאבכות",
-    "it": "Interferenza"
+    "it": "Interferenza",
+    "en": "Interference"
   },
   "say": {
     "he": "כששני גלים נפגשים הם מתחברים: במקומות מסוימים הם מתחזקים, ובאחרים מתבטלים",
-    "it": "Quando due onde si incontrano si sommano: in alcuni punti si rinforzano, in altri si annullano"
+    "it": "Quando due onde si incontrano si sommano: in alcuni punti si rinforzano, in altri si annullano",
+    "en": "When two waves meet they add up: in some places they grow stronger, in others they cancel out"
   },
   "show": {
     "two": {}

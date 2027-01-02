@@ -1,7 +1,8 @@
 {
   "say": {
     "he": "ההמוגלובין בנוי מארבע שרשראות חלבון: שתי אלפא ושתי בטא",
-    "it": "L'emoglobina è fatta di quattro catene proteiche: due alfa e due beta"
+    "it": "L'emoglobina è fatta di quattro catene proteiche: due alfa e due beta",
+    "en": "Hemoglobin is built from four protein chains: two alpha and two beta"
   },
   "show": {
     "hb": {}
@@ -10,19 +11,23 @@
   "labels": {
     "hb.A": {
       "he": "אלפא 1",
-      "it": "Alfa 1"
+      "it": "Alfa 1",
+      "en": "Alpha 1"
     },
     "hb.B": {
       "he": "בטא 1",
-      "it": "Beta 1"
+      "it": "Beta 1",
+      "en": "Beta 1"
     },
     "hb.C": {
       "he": "אלפא 2",
-      "it": "Alfa 2"
+      "it": "Alfa 2",
+      "en": "Alpha 2"
     },
     "hb.D": {
       "he": "בטא 2",
-      "it": "Beta 2"
+      "it": "Beta 2",
+      "en": "Beta 2"
     }
   },
   "camera": {

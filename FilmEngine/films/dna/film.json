@@ -1,11 +1,13 @@
 {
   "title": {
     "he": "שכפול ה-DNA",
-    "it": "La replicazione del DNA"
+    "it": "La replicazione del DNA",
+    "en": "DNA replication"
   },
   "subtitle": {
     "he": "מולקולה אחת הופכת לשתיים",
-    "it": "Una molecola diventa due"
+    "it": "Una molecola diventa due",
+    "en": "One molecule becomes two"
   },
   "theme": "lab",
   "music": "calm",
@@ -18,15 +20,18 @@
       "flow": [
         {
           "he": "פתיחה",
-          "it": "Apertura"
+          "it": "Apertura",
+          "en": "Opening"
         },
         {
           "he": "העתקה",
-          "it": "Copia"
+          "it": "Copia",
+          "en": "Copying"
         },
         {
           "he": "שתי מולקולות",
-          "it": "Due molecole"
+          "it": "Due molecole",
+          "en": "Two molecules"
         }
       ]
     }

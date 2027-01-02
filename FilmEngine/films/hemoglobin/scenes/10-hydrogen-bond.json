@@ -1,11 +1,13 @@
 {
   "head": {
     "he": "קשר מימן",
-    "it": "Legame a idrogeno"
+    "it": "Legame a idrogeno",
+    "en": "Hydrogen bond"
   },
   "say": {
     "he": "היסטידין נוסף מייצב את החמצן בקשר מימן",
-    "it": "Una seconda istidina stabilizza l'ossigeno con un legame a idrogeno"
+    "it": "Una seconda istidina stabilizza l'ossigeno con un legame a idrogeno",
+    "en": "A second histidine steadies the oxygen with a hydrogen bond"
   },
   "show": {
     "hb": {
@@ -36,7 +38,8 @@
   "labels": {
     "hb.A58.CE1": {
       "he": "היסטידין שני",
-      "it": "Seconda istidina"
+      "it": "Seconda istidina",
+      "en": "Second histidine"
     }
   },
   "glow": [

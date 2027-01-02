@@ -1,11 +1,13 @@
 {
   "head": {
     "he": "אידוי",
-    "it": "Evaporazione"
+    "it": "Evaporazione",
+    "en": "Evaporation"
   },
   "say": {
     "he": "השמש מחממת את הים, והמים הופכים לאדים",
-    "it": "Il Sole scalda il mare e l'acqua diventa vapore"
+    "it": "Il Sole scalda il mare e l'acqua diventa vapore",
+    "en": "The Sun warms the sea, and the water turns into vapour"
   },
   "show": {
     "sea": {},

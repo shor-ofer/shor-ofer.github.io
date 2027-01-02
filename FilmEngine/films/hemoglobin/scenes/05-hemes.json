@@ -1,15 +1,18 @@
 {
   "head": {
     "he": "קבוצת ה-heme",
-    "it": "Il gruppo eme"
+    "it": "Il gruppo eme",
+    "en": "The heme group"
   },
   "say": {
     "he": "בכל שרשרת יושבת טבעת שטוחה שנקראת heme",
-    "it": "In ogni catena si trova un anello piatto chiamato eme"
+    "it": "In ogni catena si trova un anello piatto chiamato eme",
+    "en": "Each chain holds a flat ring called heme"
   },
   "speak": {
     "he": "בכל שרשרת יושבת טבעת שטוחה שנקראת הֶם",
-    "it": "In ogni catena si trova un anello piatto chiamato eme"
+    "it": "In ogni catena si trova un anello piatto chiamato eme",
+    "en": "Each chain holds a flat ring called heme"
   },
   "show": {
     "hb": {

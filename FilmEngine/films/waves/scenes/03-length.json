@@ -1,11 +1,13 @@
 {
   "head": {
     "he": "אורך גל",
-    "it": "Lunghezza d'onda"
+    "it": "Lunghezza d'onda",
+    "en": "Wavelength"
   },
   "say": {
     "he": "אורך הגל הוא המרחק בין פסגה לפסגה. כאן הוא קצר",
-    "it": "La lunghezza d'onda è la distanza tra due creste. Qui è corta"
+    "it": "La lunghezza d'onda è la distanza tra due creste. Qui è corta",
+    "en": "Wavelength is the distance from crest to crest. Here it is short"
   },
   "show": {
     "short": {}

@@ -1,7 +1,8 @@
 {
   "say": {
     "he": "כדור הארץ מקיף את השמש פעם בשנה",
-    "it": "La Terra gira intorno al Sole una volta all'anno"
+    "it": "La Terra gira intorno al Sole una volta all'anno",
+    "en": "The Earth goes around the Sun once a year"
   },
   "show": {
     "stars": {},
@@ -18,11 +19,13 @@
   "labels": {
     "sun": {
       "he": "השמש",
-      "it": "Il Sole"
+      "it": "Il Sole",
+      "en": "The Sun"
     },
     "earth": {
       "he": "כדור הארץ",
-      "it": "La Terra"
+      "it": "La Terra",
+      "en": "The Earth"
     }
   },
   "camera": {

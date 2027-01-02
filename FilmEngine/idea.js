@@ -1,0 +1,27 @@
+// From free text to a film. draft() needs no AI: a sentence becomes a scene, and words it knows become pictures.
+// prompt() is the full request for an AI, which makes a much better film.
+const W=[['molecule water',/מולקול\S* (ה)?מים|h2o|molecol\S* d'acqua|water molecule/i],['molecule o2',/חמצן|oxygen|ossigeno/i],['molecule co2',/פחמן דו|carbon dioxide|anidride carbonica|co2/i],['molecule caffeine',/קפאין|caffein/i],['molecule glucose',/גלוקוז|glucos|סוכר|sugar|zucchero/i],['protein 4HHB',/המוגלובין|h[ae]moglobin|emoglobina/i],['dna 1',/\bdna\b|דנ"א|גנים|genes?\b/i],['cells 1',/כדורי(ות)? דם|תאי דם|blood cell|globuli|(^|\s)ה?דם(\s|$)|\bblood\b|sangue/i],
+['planet sun',/שמש|\bsun\b|\bsole\b/i],['planet earth',/כדור הארץ|\bearth\b|la terra/i],['planet moon',/ירח|\bmoon\b|\bluna\b/i],['planet mars',/מאדים|\bmars\b|\bmarte\b/i],['planet jupiter',/צדק כוכב|jupiter|giove/i],['planet saturn',/שבתאי|saturn/i],['particles stars',/כוכבים|\bstars\b|stelle/i],['particles rain',/גשם|\brain\b|pioggia/i],['particles snow',/שלג|\bsnow\b|neve\b/i],['surface 0.5*sin(x-2t)+0.3*cos(y+t)',/גלים|(^|\s)ה?ים(\s|$|,)|\bsea\b|\bwaves?\b|\bmare\b|onde\b/i],
+...Object.entries({'🌳':'עץ|עצים|יער|trees?|forest|alber\\S*|bosco','🌱':'צמח|צמחים|שתיל|זרע|plants?|seeds?|piant\\S*','🐝':'דבור\\S*|bees?|ap[ei]','🍯':'דבש|honey|miele','🌸':'פרח\\S*|flowers?|fior\\S*','🐕':'כלב\\S*|dogs?|can[ei]','🐈':'חתול\\S*|cats?|gatt\\S*','🐟':'דג|דגים|fish|pesc\\S*','🐦':'ציפור\\S*|birds?|uccell\\S*','❤️':'לב|hearts?|cuore','🧠':'מוח|brains?|cervello','🫁':'ריאות|lungs?|polmon\\S*','👁️':'עין|עיניים|eyes?|occhi\\S*','🦠':'וירוס\\S*|חיידק\\S*|virus\\S*|bacteria|batter\\S*','💊':'תרופ\\S*|medicines?|farmac\\S*','🚗':'מכונית\\S*|רכב|cars?|auto','✈️':'מטוס\\S*|planes?|aere\\S*','🚀':'חללית|טיל|rockets?|razz\\S*','🏠':'בית|בתים|houses?|homes?|cas[ae]','🏙️':'עיר|cit(y|ies)|città','⚡':'חשמל|ברק|electric\\S*|lightning|elettric\\S*','💡':'רעיון|נורה|אור|ideas?|light|luce','🔥':'אש|חום|fire|heat|fuoco|calore','☁️':'ענן|עננים|clouds?|nuvol\\S*','⛰️':'הר|הרים|mountains?|montagn\\S*','💻':'מחשב\\S*|computers?|software','📱':'טלפון\\S*|phones?|telefon\\S*','🤖':'רובוט\\S*|בינה|robots?|ai','💰':'כסף|money|soldi|denaro','📈':'עלייה|צמיחה|growth|crescita','👩‍🏫':'מורה\\S*|teachers?|insegnant\\S*','🎓':'לימוד\\S*|תלמיד\\S*|students?|school|scuola','👨‍👩‍👧':'משפחה|family|famiglia','🧑‍🤝‍🧑':'אנשים|people|persone','🍞':'לחם|bread|pane','☕':'קפה|coffee|caffè','🎵':'מוזיקה|music|musica','⚽':'כדורגל|football|soccer|calcio','⏰':'שעון|זמן|clocks?|time|tempo','📚':'ספר|ספרים|books?|libr\\S*','🏛️':'היסטוריה|רומא|יוון|history|rome|storia|roma'}).map(([e,w])=>['icon '+e,RegExp('(^|[\\s,.:;"(])[ובהלמכש]{0,2}('+w+')(?=$|[\\s,.:;!?")])','i')])];
+const lang=t=>/[\u0590-\u05ff]/.test(t)?'he':/[\u0600-\u06ff]/.test(t)?'ar':/\b(il|la|gli|che|è|sono|di|un|una)\b/i.test(t)?'it':'en';
+const NUM={molecule:{},protein:{},planet:{size:3},icon:{size:5},particles:{}};
+const actor=d=>{const m=d.match(/^(\w+)\s*:?\s*(.*)$/s),k=m[1].toLowerCase(),v=m[2].trim();return{[k]:k=='dna'||k=='cells'?1:v,...NUM[k]}};
+export function draft(text){const lines=text.split(/\n+/).map(s=>s.trim()).filter(Boolean);let title=null;if(lines[0]?.startsWith('#'))title=lines.shift().replace(/^#+\s*/,'');
+  const parts=lines.flatMap(l=>l.match(/\[[^\]]*\]|[^.!?\[]+(?:\.\d[^.!?\[]*)*[.!?]*/g)||[]),sc=[];for(const p of parts.map(s=>s.trim()).filter(Boolean)){const d=p.match(/^\[(.*)\]$/s);if(d){if(sc.length)(sc.at(-1).d??=[]).push(d[1].trim().replace(/^(\w+)\s*:\s*/,'$1 '))}else sc.push({say:p.replace(/\.$/,'')})}
+  if(!sc.length)return null;if(!title){const w=sc[0].say.split(/\s+/);title=w.length<=6?sc[0].say:w.slice(0,5).join(' ')+'…'}
+  const actors={},id=d=>{for(const k in actors)if(actors[k].$==d)return k;const k='a'+(Object.keys(actors).length+1);actors[k]={...actor(d),$:d};return k},tr=['morph','fade','iris','wipe','zoom','slide','dissolve'];let last='',n=0;
+  const scenes=sc.map((s,i)=>{let ds=s.d||W.filter(([,r])=>r.test(s.say)).map(([d])=>d).slice(0,3);const q={say:s.say};if(!ds.length){if(last){q.show=Object.fromEntries(last.split('|').map(k=>[k,{}]));q.camera={yaw:25*((i%3)-1),zoom:1+.15*(i%2)}}else q.big=s.say;if(q.big)delete q.say;return q}
+    const big=ds.filter(d=>!/^particles/.test(d)),ks=ds.map(id);let x=0;q.show={};ks.forEach((k,j)=>{const a=actors[k],amb=/^particles/.test(a.$);q.show[k]=amb?{}:{at:[big.length>1?(x++-(big.length-1)/2)*(/protein|dna|cells|surface/.test(big.join())?0:8):0,0,0]};if(!amb&&/molecule|protein/.test(a.$))q.show[k].spin=14});const key=ks.join('|');if(i&&key!=last)q.transition=ks.some(k=>last.split('|').includes(k))?'morph':tr[1+n++%6];last=key;return q});
+  for(const k in actors)delete actors[k].$;const all=Object.values(actors),th=all.some(a=>a.planet)?'space':all.some(a=>a.cells||a.protein)?'blood':all.some(a=>a.surface)?'ocean':all.some(a=>a.molecule||a.dna)?'lab':'night';
+  return{title,lang:lang(text),theme:th,music:'calm',actors,scenes}}
+export const prompt=(idea,guide)=>`Write a short explainer film as JSON, in the format below.
+
+THE IDEA:
+"""
+${idea}
+"""
+
+Write every text in the language of the idea, unless it asks for others. If the idea is only a topic, decide what matters most and explain it correctly. Answer with the JSON object only, without comments.
+
+${guide}`;
+export function readJSON(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw Error('no JSON in the text');return JSON.parse(t.slice(a,b+1))}

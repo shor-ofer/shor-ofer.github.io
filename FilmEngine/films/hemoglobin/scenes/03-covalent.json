@@ -1,11 +1,13 @@
 {
   "head": {
     "he": "בתוך השרשרת",
-    "it": "Dentro la catena"
+    "it": "Dentro la catena",
+    "en": "Inside a chain"
   },
   "say": {
     "he": "בתוך כל שרשרת, קשרים קוולנטיים חזקים מחברים אטום לאטום",
-    "it": "Dentro ogni catena, forti legami covalenti uniscono un atomo all'altro"
+    "it": "Dentro ogni catena, forti legami covalenti uniscono un atomo all'altro",
+    "en": "Inside each chain, strong covalent bonds join atom to atom"
   },
   "show": {
     "hb": {

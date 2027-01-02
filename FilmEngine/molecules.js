@@ -35,7 +35,7 @@ export async function loadMolecule(spec){
   const u='https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/'+encodeURIComponent(key)+'/SDF',w='PubChem does not have "'+spec+'"';
   return parseSDF(await get(u+'?record_type=3d',w).catch(()=>get(u,w)));
 }
-export const BUNDLED={'4hhb':new URL('./data/4hhb.pdb',import.meta.url).href};
+export const BUNDLED={'4hhb':new URL('./data/4hhb.txt',import.meta.url).href};
 export async function loadPDB(id){id=String(id).trim().toLowerCase();if(!/^[a-z0-9]{4,8}$/.test(id))throw Error('"'+id+'" is not a PDB id');
   return parsePDB(await get(BUNDLED[id]||'https://files.rcsb.org/download/'+id.toUpperCase()+'.pdb','The Protein Data Bank does not have "'+id+'"'))}
 export function parsePDB(t){const chains=new Map(),ss=[],ch=c=>{if(!chains.has(c))chains.set(c,{res:new Map(),ligs:[]});return chains.get(c)};

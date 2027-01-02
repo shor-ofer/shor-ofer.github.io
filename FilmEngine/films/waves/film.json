@@ -1,11 +1,13 @@
 {
   "title": {
     "he": "מהו גל?",
-    "it": "Che cos'è un'onda?"
+    "it": "Che cos'è un'onda?",
+    "en": "What is a wave?"
   },
   "subtitle": {
     "he": "גובה, אורך והתאבכות",
-    "it": "Ampiezza, lunghezza e interferenza"
+    "it": "Ampiezza, lunghezza e interferenza",
+    "en": "Height, length and interference"
   },
   "theme": "ocean",
   "music": "calm",
