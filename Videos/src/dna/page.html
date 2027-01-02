@@ -1,0 +1,143 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:R;font-weight:500;src:url(node_modules/@fontsource/rubik/files/rubik-hebrew-500-normal.woff2);unicode-range:U+0590-05FF}
+@font-face{font-family:R;font-weight:500;src:url(node_modules/@fontsource/rubik/files/rubik-latin-500-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:R;font-weight:800;src:url(node_modules/@fontsource/rubik/files/rubik-hebrew-800-normal.woff2);unicode-range:U+0590-05FF}
+@font-face{font-family:R;font-weight:800;src:url(node_modules/@fontsource/rubik/files/rubik-latin-800-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F}
+body{margin:0;background:#000}</style><canvas id=c width=1920 height=1080></canvas><script>
+const c=document.getElementById('c'),x=c.getContext('2d'),W=1920,H=1080,PI=Math.PI,LG=location.hash=='#it'?1:0;
+const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lp=(a,b,k)=>a+(b-a)*k,P=(t,a,b)=>cl((t-a)/(b-a)),S=(t,a,b)=>{let k=P(t,a,b);return k*k*k*(k*(k*6-15)+10)};
+const win=(t,a,b,f=.5)=>Math.min(S(t,a,a+f),1-S(t,b-f,b)),rnd=i=>{let s=Math.sin(i*127.1+3.3)*43758.5453;return s-Math.floor(s)};
+const OLD='#ffb765',NEW='#4ff0b4',PR='#ff7fc4',TX='#fff8f0',SOFT='#c9b8ff',BC={A:'#ff6464',T:'#45b8ff',G:'#ffd23f',C:'#b07cff'},CO={A:'T',T:'A',G:'C',C:'G'};
+const SEQ='TACGGATCTGACGTCATTGCAGCTAACGTGCATCGGATACCTGA',sq=i=>SEQ[((i%SEQ.length)+SEQ.length)%SEQ.length];
+const fm='\u20665\'\u2069',th='\u20663\'\u2069';
+const D={
+t0:['שכפול ה-DNA','La replicazione del DNA'],t0b:['מבוא לביולוגיה מולקולרית','Introduzione alla biologia molecolare'],
+ch:[[6.3,20.8,'ביולוגיה מולקולרית','Biologia molecolare'],[21.2,36.8,'מבנה ה-DNA','La struttura del DNA'],[37.2,50.8,'הכפלת ה-DNA','La duplicazione del DNA'],[51.2,74.8,'DNA פולימראז','La DNA polimerasi'],[75.2,103.6,'שכפול ה-DNA','La replicazione del DNA']],
+cap:[[6.8,10.7,'ביולוגיה מולקולרית חוקרת את החיים ברמת המולקולות','La biologia molecolare studia la vita a livello delle molecole'],
+[10.9,14.9,'כמעט בכל תא בגוף יש גרעין','Quasi ogni cellula del corpo ha un nucleo'],
+[15.1,20.5,'בגרעין נמצא ה-DNA, ובו ההוראות לבניית הגוף','Nel nucleo c\'è il DNA, con le istruzioni per costruire il corpo'],
+[21.6,25.5,'ה-DNA בנוי משני גדילים שכרוכים זה סביב זה','Il DNA è formato da due filamenti avvolti l\'uno sull\'altro'],
+[25.7,30,'בין הגדילים יש ארבעה סוגי בסיסים: A, T, G, C','Tra i filamenti ci sono quattro tipi di basi: A, T, G, C'],
+[30.2,36.6,'בסיס A נקשר ל-T, ובסיס G נקשר ל-C','La base A si lega a T, e la base G si lega a C'],
+[37.6,41.7,'לפני שתא מתחלק, הוא מכפיל את כל ה-DNA שלו','Prima di dividersi, la cellula duplica tutto il suo DNA'],
+[41.9,46,'מכל מולקולת DNA נוצרות שתיים זהות','Da ogni molecola di DNA se ne formano due identiche'],
+[46.2,50.6,'כך כל תא חדש מקבל עותק מלא','Così ogni nuova cellula riceve una copia completa'],
+[51.6,55.5,'האנזים DNA פולימראז בונה את הגדיל החדש','L\'enzima DNA polimerasi costruisce il nuovo filamento'],
+[55.7,60.1,'הוא קורא את הגדיל הישן ומוסיף מולו בסיס מתאים','Legge il filamento vecchio e aggiunge la base corrispondente'],
+[60.3,64.7,`הוא ממשיך פריימר קצר, ומתקדם רק מ-${fm} ל-${th}`,'Allunga un breve primer e avanza solo da 5\' a 3\''],
+[64.9,69.1,'נכנס בסיס שגוי? הוא חוזר אחורה ומסיר אותו','Una base sbagliata? Torna indietro e la rimuove'],
+[69.3,74.5,'ואז הוא ממשיך עם הבסיס הנכון','Poi prosegue con la base giusta'],
+[75.6,79.5,'הליקאז פותח את הסליל ומפריד בין הגדילים','L\'elicasi apre la doppia elica e separa i filamenti'],
+[79.7,84.1,'כל גדיל ישן הוא תבנית לגדיל חדש','Ogni filamento vecchio fa da stampo per uno nuovo'],
+[84.3,88.7,'גדיל אחד נבנה ברצף, בעקבות ההליקאז','Un filamento cresce in modo continuo, seguendo l\'elicasi'],
+[88.9,93.5,'השני נבנה במקטעים קצרים, בכיוון ההפוך','L\'altro cresce a brevi frammenti, in direzione opposta'],
+[93.7,97.6,'האנזים ליגאז מחבר את המקטעים','L\'enzima ligasi unisce i frammenti'],
+[98.2,103.5,'בכל מולקולה חדשה יש גדיל ישן וגדיל חדש','Ogni nuova molecola ha un filamento vecchio e uno nuovo']],
+cell:['תא','Cellula'],nuc:['גרעין','Nucleo'],pol:['DNA פולימראז','DNA polimerasi'],hel:['הליקאז','Elicasi'],lig:['ליגאז','Ligasi'],old:['גדיל ישן','Filamento vecchio'],nw:['גדיל חדש','Filamento nuovo'],pr:['פריימר','Primer'],
+e1:['ממולקולה אחת נוצרות שתיים','Da una molecola, due'],e2:['כך המידע עובר מתא לתא','Così l\'informazione passa da cellula a cellula']};
+const L=k=>D[k][LG];
+function T(s,X,Y,z,col=TX,w=800,al='center',mx=1780){x.font=`${w} ${z}px R`;x.direction=/[א-ת]/.test(s)?'rtl':'ltr';let m=x.measureText(s).width;if(m>mx){z*=mx/m;x.font=`${w} ${z}px R`}x.fillStyle=col;x.textAlign=al;x.textBaseline='middle';x.fillText(s,X,Y)}
+function A(a,f){if(a<=.002)return;x.save();x.globalAlpha*=a;f();x.restore()}
+function glow(X,Y,r,col,a=1){if(a<=0)return;x.save();x.globalAlpha*=a;x.globalCompositeOperation='lighter';const q=x.createRadialGradient(X,Y,0,X,Y,r);q.addColorStop(0,col);q.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=q;x.fillRect(X-r,Y-r,2*r,2*r);x.restore()}
+const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mx=(a,b,k)=>{const p=hx(a),q=hx(b);return`rgb(${p.map((v,i)=>Math.round(lp(v,q[i],k)))})`};
+const BGD='#2a1746';
+function bg(t){let q=x.createRadialGradient(960,430,80,960,520,1250);q.addColorStop(0,'#4a2763');q.addColorStop(.5,'#2b1747');q.addColorStop(1,'#140a28');x.fillStyle=q;x.fillRect(0,0,W,H);
+ for(let i=0;i<34;i++){const z=.3+.7*rnd(i+50),X=(rnd(i)*2100+t*9*z)%2100-90,Y=rnd(i+9)*H+Math.sin(t*.4*z+i)*26,r=3+rnd(i+20)*9*z;x.beginPath();x.arc(X,Y,r,0,7);x.fillStyle=`rgba(255,${170+i%3*25},${190+i%4*15},${.05+.07*z})`;x.fill()}}
+// backbone tube segment, lit
+function seg(a,b,col,w,z){const k=cl(.5-z*.5)*.62;x.lineCap='round';x.strokeStyle=mx(col,'#1c0f33',k+.28);x.lineWidth=w;x.beginPath();x.moveTo(...a);x.lineTo(...b);x.stroke();x.strokeStyle=mx(col,BGD,k);x.lineWidth=w*.72;x.beginPath();x.moveTo(a[0],a[1]-w*.07);x.lineTo(b[0],b[1]-w*.07);x.stroke();x.strokeStyle=mx(mx2(col),BGD,k);x.lineWidth=w*.2;x.beginPath();x.moveTo(a[0],a[1]-w*.22);x.lineTo(b[0],b[1]-w*.22);x.stroke()}
+const mxc={};function mx2(c1){return mxc[c1]??=(()=>{const p=hx(c1).map(v=>Math.round(lp(v,255,.6)).toString(16).padStart(2,'0'));return'#'+p.join('')})()}
+// generic double strand: th(x) twist, sep(x) half distance, colours
+function helix(o){const{x0,x1,y,R,dx=30,every=1,w=22,c1=OLD,c2=OLD,ang,off=0,seqo=0,lab=0}=o,items=[];let pa,pb,i=Math.ceil((x0-off)/dx);
+ for(;i*dx+off<=x1;i++){const X=i*dx+off,a=ang(X),ya=y-Math.cos(a)*R,za=Math.sin(a),yb=y+Math.cos(a)*R,zb=-za;const A1=[X,ya],B1=[X,yb];
+  if(pa){items.push([(za+pa[2])/2,()=>{},pa,A1,za,c1]);items.push([(zb+pb[2])/2,()=>{},pb,B1,zb,c2])}
+  if(i%(o.step||2)==0){const b=sq(i/(o.step||2)+seqo),mid=y;items.push([za*.5-.01,null,A1,[X,mid],za*.5,BC[b],1]);items.push([zb*.5-.01,null,[X,mid],B1,zb*.5,BC[CO[b]],1]);
+   if(lab>0)items.push([2,()=>A(lab,()=>{T(b,X,lp(mid,ya,.47),50,'#1c0f33');T(CO[b],X,lp(mid,yb,.47),50,'#1c0f33')})])}
+  pa=[X,ya,za];pb=[X,yb,zb]}
+ items.sort((p,q)=>p[0]-q[0]);for(const q of items){if(q[2]){if(q[6]){x.strokeStyle=mx(q[5],BGD,cl(.5-q[4]*.5)*.6*(1-(o.br||0)));x.lineCap='butt';x.lineWidth=o.rw||w*.75;x.beginPath();x.moveTo(q[2][0],q[2][1]);x.lineTo(q[3][0],q[3][1]);x.stroke()}else seg([q[2][0],q[2][1]],q[3],q[5],w,q[4])}else q[1]()}}
+function blob(X,Y,r,t,n=5,am=.03){x.beginPath();for(let i=0;i<=90;i++){const a=i/90*2*PI,R=r*(1+am*Math.sin(a*n+t)+am*.7*Math.sin(a*3-t*.7));x[i?'lineTo':'moveTo'](X+Math.cos(a)*R,Y+Math.sin(a)*R)}x.closePath()}
+function s0(t){A(win(t,-1,6.3,.6),()=>{x.save();x.translate(960,330);x.rotate(-.1);glow(0,0,800,'rgba(255,140,190,.28)');helix({x0:-1120,x1:1120,y:0,R:150,dx:28,w:30,ang:X=>X*.0095+t*.9});x.restore();
+ A(S(t,.9,1.8),()=>T(L('t0'),960,730+(1-S(t,.9,1.9))*40,LG?136:160));A(S(t,1.8,2.6),()=>T(L('t0b'),960,870,64,SOFT,500))})}
+function thread(t,r){x.lineWidth=4.2;x.lineCap=x.lineJoin='round';for(let k=0;k<6;k++){x.strokeStyle=[OLD,'#ff9d7a','#ffd08a','#f7a0c0','#ffc27a','#ffb765'][k];x.beginPath();for(let i=0;i<=420;i++){const u=i/420*2*PI,q=k*2.1+t*.06,R=r*(.5+.2*Math.sin(u*5+q)+.14*Math.sin(u*11+q*2)),an=u*(2+k%3)+q+.5*Math.sin(u*7+k);x[i?'lineTo':'moveTo'](Math.cos(an)*R,Math.sin(an)*R)}x.stroke()}}
+function cellBody(r,t){blob(0,0,r,t*.8);const q=x.createRadialGradient(-r*.3,-r*.35,r*.1,0,0,r*1.05);q.addColorStop(0,'rgba(255,170,200,.42)');q.addColorStop(.8,'rgba(215,90,160,.35)');q.addColorStop(1,'rgba(255,170,215,.65)');x.fillStyle=q;x.fill();x.strokeStyle='#ffb3d9';x.lineWidth=r*.022;x.stroke()}
+function s1(t){A(win(t,6,21.3,.6),()=>{const z=Math.exp(Math.log(9)*S(t,14.4,17.4)),a=1-S(t,15.9,16.9);glow(960,520,760,'rgba(255,110,170,.25)');
+ A(a,()=>{x.save();x.translate(960,510);x.scale(z,z);const k=.7+.3*S(t,6,7.4);x.scale(k,k);cellBody(335,t);
+  for(let i=0;i<7;i++){const an=i*.9+.5+Math.sin(t*.3+i)*.05,R=238+12*Math.sin(i*3);x.save();x.translate(Math.cos(an)*R,Math.sin(an)*R);x.rotate(an*2.3);x.beginPath();x.ellipse(0,0,44,21,0,0,7);x.fillStyle='#f58a5c';x.fill();x.strokeStyle='#ffc9a3';x.lineWidth=3;x.stroke();x.beginPath();for(let j=-32;j<=32;j+=4)x[j==-32?'moveTo':'lineTo'](j,(j/4)%2?9:-9);x.stroke();x.restore()}
+  for(let i=0;i<40;i++){const an=rnd(i)*7,R=175+rnd(i+7)*130;x.beginPath();x.arc(Math.cos(an)*R,Math.sin(an)*R,4,0,7);x.fillStyle='rgba(255,225,240,.55)';x.fill()}
+  blob(0,0,148,t*.6,4,.015);x.fillStyle='#5a2a86';x.fill();x.strokeStyle='#d9b2ff';x.lineWidth=7;x.stroke();thread(t,148);x.restore();A(S(t,14.6,15.4),()=>{for(const[y,d]of[[0,1],[1080,-1]]){const q=x.createLinearGradient(0,y,0,y+d*270);q.addColorStop(0,'rgba(24,11,44,.97)');q.addColorStop(.6,'rgba(24,11,44,.88)');q.addColorStop(1,'rgba(24,11,44,0)');x.fillStyle=q;x.fillRect(0,d>0?0:810,W,270)}})});
+ A(win(t,7.4,14.3,.5),()=>{T(L('cell'),1500,330,80,'#ffb3d9');x.strokeStyle='#ffb3d9';x.lineWidth=4;x.beginPath();x.moveTo(1395,345);x.lineTo(1262,390);x.stroke()});
+ A(win(t,11,14.3,.5),()=>{T(L('nuc'),1500,640,80,'#d9b2ff');x.strokeStyle='#d9b2ff';x.lineWidth=4;x.beginPath();x.moveTo(1370,632);x.lineTo(1108,545);x.stroke()});
+ A(S(t,16.1,17.2),()=>{const s=lp(.35,1,S(t,15.9,18.4));x.save();x.translate(960,510);x.scale(s,s);helix({x0:-1100/s,x1:1100/s,y:0,R:150,dx:28,w:30,ang:X=>X*.0095+t*.7});x.restore()})})}
+function s2(t){A(win(t,20.8,37.1,.5),()=>{const f=S(t,25.6,28),k=.0095*(1-f);glow(960,500,800,'rgba(255,140,190,.25)');
+ const base=t*.7*(1-0),tt=20.8,lock=(x0)=>lp(t*.7,2*PI*3,f);const lb=S(t,27.6,28.4),pairs=S(t,30.2,31);
+ A(1-pairs,()=>{x.save();x.translate(960,500);helix({x0:-1100,x1:1100,y:0,R:lp(150,165,f),dx:lp(28,48,f),w:30,rw:lp(22,62,f),ang:X=>X*k+lock(),lab:lb,br:f});x.restore()});
+ A(pairs,()=>{[['A','T',560,2],['G','C',1360,3]].forEach(([a,b,X,n],j)=>{const h=S(t,30.5+j*.9,31.5+j*.9),g=(1-h)*150;A(h,()=>{const br=Math.sin(t*2.4+j)*3;nuc(a,X,510-215-g-br,1,OLD,1.6);nuc(b,X,510+215+g+br,-1,OLD,1.6);
+   const my=541;A(S(t,31.5+j*.9,32),()=>hb(X,my,n,1.5))})})})})}
+// nucleotide: backbone at (X,Y), base toward dir; purines longer
+const BL={A:138,G:138,T:98,C:98};
+function nuc(b,X,Y,dir,col,s=1,w=104,la=1){x.save();x.translate(X,Y);x.scale(s,s);const h=BL[b];x.fillStyle=mx(BC[b],'#1c0f33',.25);rr(-41,dir>0?6:-h-6,82,h,14);x.fill();x.fillStyle=BC[b];rr(-41,dir>0?6:-h-2,82,h-4-(dir>0?4:0),14);x.fill();A(la,()=>T(b,0,dir*(h/2+14),62,'#1c0f33'));x.restore();if(w)seg([X-w/2*s+8,Y],[X+w/2*s-8,Y],col,30*s,1)}
+function rr(a,b,w,h,r){x.beginPath();x.roundRect(a,b,w,h,r)}
+function hb(X,Y,n,s=1){x.fillStyle='#fff';for(let i=0;i<n;i++)for(const d of[-6,6]){x.beginPath();x.arc(X+(i-(n-1)/2)*24*s,Y+d*s*.8,3.6*s,0,7);x.fill()}}
+function chrom(X,Y,s,dup,ang){x.save();x.translate(X,Y);x.rotate(ang);x.scale(s,s);if(dup>0)A(dup,()=>tid(1,dup,dup));tid(-1,dup,dup);x.restore()}
+function tid(sg,k,nw){const o=sg*17*k,bd=34*k,path=d=>{x.beginPath();x.moveTo(o+sg*bd+d,-105);x.quadraticCurveTo(o-sg*2*k+d,-45,o+d,-8);x.quadraticCurveTo(o-sg*2*k+d,48,o+sg*bd+d,116);x.stroke()};x.lineCap='round';x.strokeStyle='#3a1b4d';x.lineWidth=38;path(0);x.strokeStyle=OLD;x.lineWidth=29;path(0);if(nw>0)A(nw,()=>{x.strokeStyle=NEW;x.lineCap='butt';x.lineWidth=14.5;path(sg*7.3)});
+ x.strokeStyle='rgba(40,15,60,.28)';x.lineWidth=5;for(let y=-90;y<112;y+=22){const u=Math.abs(y+8)/115;x.beginPath();x.moveTo(o+sg*bd*u*u-13,y);x.lineTo(o+sg*bd*u*u+13,y+4);x.stroke()}}
+function chromOne(X,Y,s,sg){x.save();x.translate(X,Y);x.scale(s,s);tid(sg,1,1);x.restore()}
+function s3(t){A(win(t,36.8,51.1,.5),()=>{const d=S(t,46.3,49.3),a=lp(0,345,d),b=lp(300,372,d);glow(960,510,900,'rgba(255,110,170,.25)');x.save();x.translate(960,510);
+ const pa=()=>{x.beginPath();if(a<=b*1.0001){for(let i=0;i<=180;i++){const u=i/180*2*PI,s2=Math.sin(2*u),r=Math.sqrt(Math.max(0,a*a*Math.cos(2*u)+Math.sqrt(Math.max(0,b**4-a**4*s2*s2))));x[i?'lineTo':'moveTo'](Math.cos(u)*r,Math.sin(u)*r*.97)}x.closePath()}};
+ // pinch continues to full separation by drifting two lobes apart
+ const split=S(t,48.9,50);if(split<=0){pa();cy(x,330)}else{for(const s of[-1,1]){x.beginPath();x.ellipse(s*lp(262,330,split),0,lp(262,235,split),lp(190,235,split),0,0,7);cy(x,330)}}
+ const nA=Math.max(1-S(t,45.6,46.4),0);A(nA,()=>{blob(0,0,205,t*.6,4,.012);x.fillStyle='#5a2a86';x.fill();x.strokeStyle='#d9b2ff';x.lineWidth=7;x.stroke()});
+ const nn=S(t,49.4,50.1);if(nn>0)A(nn,()=>{for(const s of[-1,1]){blob(s*lp(262,330,split),0,145,t*.6,4,.012);x.fillStyle='#5a2a86';x.fill();x.strokeStyle='#d9b2ff';x.lineWidth=6;x.stroke()}});
+ const dup=S(t,41.9,43.8),mv=S(t,46.3,48.8),sx=lp(0,290,mv)+40*split;
+ [[-82,-12,1,-.2],[88,20,.75,.25]].forEach(([X,Y,s,g],i)=>{const ax=lp(X,0,S(t,44.8,46.2)),ay=lp(Y,i?92:-92,S(t,44.8,46.2)),gg=lp(g,0,S(t,44.8,46.2)),s2=lp(s,s*.74,S(t,44.8,46.2))*lp(1,.78,S(t,48.6,50)),ayy=ay*lp(1,.68,S(t,48.6,50));
+  if(mv<=0)chrom(ax,ayy,s2,dup,gg);else{chromOne(ax-sx,ayy,s2,-1);chromOne(ax+sx,ayy,s2,1)}});
+ x.restore()})}
+function cy(x,r){const q=x.createRadialGradient(-80,-120,40,0,0,620);q.addColorStop(0,'rgba(255,170,200,.42)');q.addColorStop(1,'rgba(215,90,160,.35)');x.fillStyle=q;x.fill();x.strokeStyle='#ffb3d9';x.lineWidth=8;x.stroke()}
+function pol(X,Y,rx,ry,t,a=1){A(a,()=>{x.save();x.translate(X,Y);x.beginPath();for(let i=0;i<=80;i++){const u=i/80*2*PI,r=1+.055*Math.sin(u*3+t*1.3)+.04*Math.sin(u*5-t);x[i?'lineTo':'moveTo'](Math.cos(u)*rx*r,Math.sin(u)*ry*r)}x.closePath();const q=x.createRadialGradient(-rx*.3,-ry*.4,rx*.1,0,0,Math.max(rx,ry)*1.1);q.addColorStop(0,'rgba(140,180,255,.72)');q.addColorStop(.7,'rgba(80,105,235,.62)');q.addColorStop(1,'rgba(55,60,190,.72)');x.fillStyle=q;x.fill();x.strokeStyle='#a9c4ff';x.lineWidth=5;x.stroke();x.restore()})}
+const ADD=[56.2,57.3,58.4,59.5,60.9,62.4,70,71.1,72.1,73.1]; // i=3..8 then 9(correct)..12
+function s4(t){A(win(t,50.8,75.1,.5),()=>{const sp=122,X=i=>170+i*sp,YT=735,YN=463,tp=SEQ;glow(960,560,850,'rgba(110,120,255,.25)');
+ let head=3;ADD.forEach((q,n)=>head=lp(head,4+n,S(t,q+.15,q+.75)));const err=S(t,65.5,66.1),bk=win(t,67,69.6,.6);head=head+err*.5*(1-S(t,67,67.5))-bk*.35;
+ const pin=S(t,52,53.6),px=lp(2300,X(head)-10,pin);pol(px,598,205,265,t);
+ for(let i=0;i<15;i++)nuc(tp[i],X(i),YT,-1,OLD,1,sp+14);
+ const nb=(b,i,k,col,fx=260,fy=-330,rot=1)=>{if(k<=0)return;const e=1-(1-k)**3;x.save();x.translate(X(i)+fx*(1-e),YN+fy*(1-e));x.rotate((1-e)*rot);x.globalAlpha*=cl(k*4);nuc(b,0,0,1,col,1,sp+14);x.restore()};
+ for(let i=0;i<3;i++)nuc(CO[tp[i]],X(i),YN,1,PR,1,sp+14);
+ ADD.forEach((q,n)=>nb(CO[tp[3+n]],3+n,P(t,q-.55,q+.25),NEW));
+ const hk=(i,q)=>A(S(t,q,q+.3),()=>{const pur='AG'.includes(CO[tp[i]]);hb(X(i),YN+6+(pur?138:98)+14,'GC'.includes(tp[i])?3:2,.9)});for(let i=0;i<3;i++)hk(i,51);ADD.forEach((q,n)=>hk(3+n,q+.3));
+ // mismatch G-T at index 9
+ const wi=P(t,64.9,65.7),wo=S(t,67.5,68.9);if(wi>0&&wo<1){const sh=win(t,65.8,67.6,.2)*Math.sin(t*45)*5;x.save();x.translate(sh-wo*330,-wo*420);x.globalAlpha*=1-P(t,68.3,68.9);nb('T',9,wi,'#ff4b5c');x.restore();A(win(t,65.8,67.8,.25),()=>{x.strokeStyle='#ff4b5c';x.lineWidth=18;x.lineCap='round';const cx=X(9),cy=YN-95;x.beginPath();x.moveTo(cx-34,cy-34);x.lineTo(cx+34,cy+34);x.moveTo(cx+34,cy-34);x.lineTo(cx-34,cy+34);x.stroke()})}
+ A(win(t,70.1,71.6,.25),()=>{x.strokeStyle=NEW;x.lineWidth=18;x.lineCap=x.lineJoin='round';const cx=X(9),cy=YN-90;x.beginPath();x.moveTo(cx-38,cy);x.lineTo(cx-8,cy+30);x.lineTo(cx+42,cy-34);x.stroke()});
+ for(let i=0;i<7;i++){const a=.55*S(t,52.5,54)*(1-S(t,74,75)),u=i*1.7+t*.25;A(a,()=>{x.save();const fx=900+i*150+Math.sin(u)*40;x.globalAlpha*=S(fx,px+190,px+300);x.translate(fx,275+Math.cos(u*1.3)*38+(i%2)*55);x.rotate(Math.sin(u)*.5);x.scale(.5,.5);nuc('ATGC'[i%4],0,0,1,NEW,1,110);x.restore()})}
+ 
+ A(win(t,60.4,64.8,.4),()=>{T("5'",60,YN,64,NEW);T("3'",X(head)-sp/2,YN-64,64,NEW);T(L('pr'),X(1),YN-72,54,PR);x.strokeStyle=NEW;x.lineWidth=9;x.lineCap='round';const p=S(t,60.8,62.2);x.beginPath();x.moveTo(X(3),YN-62);x.lineTo(lp(X(3),X(5),p),YN-62);x.stroke();const hx1=lp(X(3),X(5),p);x.beginPath();x.moveTo(hx1-20,YN-82);x.lineTo(hx1,YN-62);x.lineTo(hx1-20,YN-42);x.stroke()});
+ A(win(t,55.8,60.2,.4),()=>T(L('old'),X(1)+40,YT+64,48,OLD,500,'center'))})}
+function s5(t){A(win(t,74.8,98.2,.5),()=>{const cyy=515,fk=250+75*cl(t-75.5,0,17.5),R=75,dx=25,k=.021;const sep=X=>lp(215,R,S(X,fk-270,fk));glow(960,515,850,'rgba(255,140,190,.2)');
+ helix({x0:fk,x1:2000,y:cyy,R,dx,w:22,rw:13,ang:X=>(X-fk)*k,step:1});
+ const lead=Math.min(fk-250,lp(-60,fk-250,S(t,79.7,83.6)));const LS=300,fr=[-200,100,400,700,1000,1300].map((a,n)=>{const t0=Math.max(81+(n-1)*.35,75.5+(a+260-250)/75);return{a,k:P(t,t0,t0+3.1),t0}});
+ const ligx=lp(-50,1330,P(t,94,97)),lig=S(t,93.6,94.1);const fin=t>94;
+ const rung=(X,y0,y1,b)=>{x.strokeStyle=BC[b];x.lineWidth=13;x.lineCap='butt';x.beginPath();x.moveTo(X,y0);x.lineTo(X,y1);x.stroke()};
+ const i0=-2,i1=Math.ceil(fk/dx);const has=X=>{for(const f of fr)if(X<=f.a&&X>f.a-LS*f.k&&f.k>0)return f;return null};
+ // rungs
+ for(let i=i0;i<i1;i++){const X=i*dx,s=sep(X),b=sq(i+Math.round(0)),y=cyy-s,y2=cyy+s;const nL=X<lead&&t>79.6,nG=has(X);rung(X,y,y+(nL?75:Math.min(62,s)),b);rung(X,y2,y2-(nG?75:Math.min(62,s)),CO[b]);if(nL)rung(X,y+75,y+150,CO[b]);if(nG)rung(X,y2-75,y2-150,b)}
+ const poly=(a,b,f,col)=>{for(let X=a;X<b-.1;X+=dx){const e=Math.min(b,X+dx);seg([X,f(X)],[e,f(e)],col,22,1)}};
+ poly(-50,fk,X=>cyy-sep(X),OLD);poly(-50,fk,X=>cyy+sep(X),OLD);
+ if(t>79.6&&lead>-50)poly(-50,lead,X=>cyy-sep(X)+150,NEW);
+ for(const f of fr){if(f.k<=0)continue;const l=f.a-LS*f.k,done=ligx>f.a-10&&fin,g=done||(fin&&ligx>f.a-10)?0:13;const pl=f.a-50;poly(Math.max(-50,Math.min(l+(ligx>l&&fin?0:13),pl)),f.a-(f.k>=0?g:0),X=>cyy+sep(X)-150,NEW);if(!done)poly(Math.max(-50,Math.max(l,pl)),f.a-13,X=>cyy+sep(X)-150,PR)}
+ // enzymes
+ if(t>79.3)pol(lead,cyy-sep(lead)+75,62,112,t,S(t,79.3,79.9)*(1-S(t,94.5,95.3)));
+ fr.forEach((f,n)=>{const a=win(t,f.t0-.25,f.t0+3.5,.3),X=f.a-LS*f.k;if(f.k<1||a>0)pol(X,cyy+sep(X)-75,62,112,t+n,a)});
+ // helicase
+ A(S(t,75.2,76.2)*(1-S(t,96,97)),()=>{x.save();x.translate(fk+4,cyy);for(let i=0;i<6;i++){const u=i/6*2*PI+t*2.4,d=Math.sin(u);x.beginPath();x.ellipse(d*16,Math.cos(u)*78,36,40,0,0,7);x.fillStyle=mx('#ff5fa2','#5a1a4a',.5-.5*d);x.fill();x.strokeStyle='#ffc0dc';x.lineWidth=3;x.stroke()}x.restore();A(1-S(t,83.6,84.2),()=>T(L('hel'),fk+10,cyy-175,58,'#ff9cc8',800))});
+ A(win(t,84.3,88.8,.4),()=>arrow(Math.max(60,lead-420),lead-95,cyy-215-62,NEW));
+ A(win(t,88.9,93.6,.4),()=>{fr.forEach(f=>{if(f.a>200&&f.k>.02)arrow(f.a-20,f.a-LS+50,cyy+215+52,NEW)});T(LG?'Frammenti di Okazaki':'מקטעי אוקזאקי',700,cyy+215+118,54,NEW)});
+ A(lig*(1-S(t,97,97.6)),()=>{const Y=cyy+sep(ligx)-150;glow(ligx,Y,130,'rgba(255,220,90,.8)');x.beginPath();x.ellipse(ligx,Y,46,40,0,0,7);x.fillStyle='#ffd23f';x.fill();x.strokeStyle='#fff3c4';x.lineWidth=4;x.stroke();T(L('lig'),cl(ligx,150,1750),cyy+5,54,'#ffe27a')});
+ A(win(t,80.2,84.2,.4),()=>{T(L('old'),200,cyy-215-58,48,OLD,500);T(L('old'),200,cyy+215+58,48,OLD,500)})})}
+function arrow(a,b,Y,col){const s=Math.sign(b-a);x.strokeStyle=col;x.lineWidth=9;x.lineCap=x.lineJoin='round';x.beginPath();x.moveTo(a,Y);x.lineTo(b,Y);x.moveTo(b-s*24,Y-22);x.lineTo(b,Y);x.lineTo(b-s*24,Y+22);x.stroke()}
+function s6(t){const a=S(t,97.8,98.5);if(a<=0)return;A(a,()=>{const e=S(t,103.6,105),sp=S(t,98,99.6),g=x=>x*.0115;glow(960,500,900,'rgba(120,255,200,.16)');
+ const y1=500-lp(20,140,sp)-e*125,y2=500+lp(20,140,sp)+e*125;const o={x0:-60,x1:1980,dx:25,w:26,R:96};
+ helix({...o,y:y1,c1:OLD,c2:NEW,ang:X=>g(X)+t*.8});helix({...o,y:y2,c1:NEW,c2:OLD,ang:X=>g(X)+t*.8+1});
+ A(S(t,104.4,105.4),()=>T(L('e1'),960,497,LG?124:112));A(S(t,105.2,106.2),()=>T(L('e2'),960,1000,62,SOFT,500));
+ })}
+window.draw=t=>{x.globalAlpha=1;x.setTransform(1,0,0,1,0,0);bg(t);s0(t);s1(t);s2(t);s3(t);s4(t);s5(t);s6(t);
+ D.ch.forEach(q=>A(win(t,q[0],q[1],.5),()=>T(q[2+LG],960,96,84)));
+ D.cap.forEach(q=>A(win(t,q[0],q[1],.4),()=>T(q[2+LG],960,965+(1-S(t,q[0],q[0]+.5))*22,LG?58:62,TX,500)));
+ const f=Math.max(1-P(t,0,.5),P(t,109.2,110));if(f>0){x.globalAlpha=f;x.fillStyle='#0d0619';x.fillRect(0,0,W,H)}};
+</script>

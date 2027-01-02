@@ -1,0 +1,117 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:R;font-weight:500;src:url(node_modules/@fontsource/rubik/files/rubik-hebrew-500-normal.woff2);unicode-range:U+0590-05FF}
+@font-face{font-family:R;font-weight:500;src:url(node_modules/@fontsource/rubik/files/rubik-latin-500-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:R;font-weight:800;src:url(node_modules/@fontsource/rubik/files/rubik-hebrew-800-normal.woff2);unicode-range:U+0590-05FF}
+@font-face{font-family:R;font-weight:800;src:url(node_modules/@fontsource/rubik/files/rubik-latin-800-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F}
+body{margin:0;background:#000}</style><canvas id=c width=1920 height=1080></canvas><script>
+const c=document.getElementById('c'),x=c.getContext('2d'),W=1920,H=1080,PI=Math.PI;
+const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lp=(a,b,k)=>a+(b-a)*k;
+const P=(t,a,b)=>cl((t-a)/(b-a)),S=(t,a,b)=>{let k=P(t,a,b);return k*k*k*(k*(k*6-15)+10)};
+const back=(t,a,b)=>{let k=P(t,a,b)-1;return k<=-1?0:1+2.2*k*k*k+1.2*k*k};
+const win=(t,a,b,f=.5)=>Math.min(S(t,a,a+f),1-S(t,b-f,b));
+const rnd=i=>{let s=Math.sin(i*127.1+3.3)*43758.5453;return s-Math.floor(s)};
+const OC='#ff6b57',HC='#dff3ff',EC='#ffd34d',TX='#f4fbff',AQ='#58d5e8';
+const TH=[37.75*PI/180,142.25*PI/180];
+const sp={};
+function ball(kind){if(sp[kind])return sp[kind];const s=512,o=document.createElement('canvas');o.width=o.height=s;const g=o.getContext('2d'),r=s/2-2;
+ const pal={O:['#ffc0ac','#fa6450','#b02a34','#5e1029'],H:['#ffffff','#d9eefa','#86b4d2','#36597f'],E:['#fffbe0','#ffd84f','#f0a01f','#a85c0a']}[kind];
+ let q=g.createRadialGradient(s*.36,s*.3,s*.02,s*.46,s*.44,r*1.12);pal.forEach((p,i)=>q.addColorStop([0,.34,.78,1][i],p));
+ g.fillStyle=q;g.beginPath();g.arc(s/2,s/2,r,0,7);g.fill();
+ g.save();g.clip();q=g.createRadialGradient(s*.44,s*.36,r*.95,s*.44,s*.36,r*1.26);q.addColorStop(0,'rgba(120,225,255,0)');q.addColorStop(1,'rgba(120,225,255,.5)');g.fillStyle=q;g.fillRect(0,0,s,s);
+ q=g.createRadialGradient(s*.35,s*.25,0,s*.35,s*.25,s*.15);q.addColorStop(0,'rgba(255,255,255,.9)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(0,0,s,s);g.restore();return sp[kind]=o}
+function glow(X,Y,r,col,a){if(a<=0)return;x.save();x.globalAlpha*=a;x.globalCompositeOperation='lighter';let q=x.createRadialGradient(X,Y,0,X,Y,r);q.addColorStop(0,col);q.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=q;x.fillRect(X-r,Y-r,2*r,2*r);x.restore()}
+function sph(k,X,Y,r,lab){if(r<=0)return;x.drawImage(ball(k),X-r,Y-r,2*r,2*r);if(lab)txt(k,X,Y+r*.04,r*.85,k=='O'?'#fff':'#17395c',800)}
+function txt(s,X,Y,z,col=TX,w=800,al='center',dir='ltr'){x.font=`${w} ${z}px R`;x.fillStyle=col;x.textAlign=al;x.textBaseline='middle';x.direction=dir;x.fillText(s,X,Y)}
+// chemical formula drawn with real subscripts: "_2"
+function form(toks,X,Y,z,al=1){const fs=(s,w)=>{x.font=`800 ${w}px R`;return x.measureText(s).width};x.direction='ltr';let w=0;const L=toks.map(([s,col,a=1])=>{const sub=s[0]=='_';if(sub)s=s.slice(1);const q=sub?z*.58:z,ww=fs(s,q);const o={s,col,a,sub,q,X:w,ww};w+=ww;return o});
+ for(const o of L){if(o.a<=0)continue;x.save();x.globalAlpha*=o.a*al;txt(o.s,X-w/2+o.X,Y+(o.sub?z*.3:0)+(1-o.a)*30,o.q,o.col,800,'left');x.restore()}return w}
+const h2o=(a=1)=>[['H',HC,a],['_2',HC,a],['O',OC,a]];
+function cap(t,a,b,s){const k=win(t,a,b,.4);if(k<=0)return;x.save();x.globalAlpha*=k;txt(s,W/2,955+(1-S(t,a,a+.5))*24,64,TX,500,'center','rtl');x.restore()}
+function bg(t){let q=x.createLinearGradient(0,0,0,H);q.addColorStop(0,'#0c3a55');q.addColorStop(.55,'#08263e');q.addColorStop(1,'#051526');x.fillStyle=q;x.fillRect(0,0,W,H);
+ // light shafts from a water surface above
+ x.save();x.globalCompositeOperation='lighter';for(let i=0;i<6;i++){const X=180+i*330+Math.sin(t*.22+i*2)*70,w=70+50*rnd(i),a=.045+.03*Math.sin(t*.5+i*1.7);q=x.createLinearGradient(0,0,0,850);q.addColorStop(0,`rgba(110,220,240,${a})`);q.addColorStop(1,'rgba(110,220,240,0)');x.fillStyle=q;x.beginPath();x.moveTo(X-w/2,0);x.lineTo(X+w/2,0);x.lineTo(X+w*1.6-180,850);x.lineTo(X-w*1.6-180,850);x.fill()}x.restore();
+ for(let i=0;i<46;i++){const z=.3+rnd(i+50),Y=H+40-((t*18*z+rnd(i+9)*1200)%1200),X=rnd(i)*W+Math.sin(t*.6+i)*14;x.beginPath();x.arc(X,Y,2+z*4,0,7);x.strokeStyle=`rgba(150,225,245,${.1+.12*z})`;x.lineWidth=1.5;x.stroke()}}
+// 3D molecule, space filling
+function mol(X,Y,s,ry,rz,lab){const A=TH.map(a=>{let u=Math.cos(a)*100,v=Math.sin(a)*100,z=-u*Math.sin(ry);u=u*Math.cos(ry);return ['H',u*Math.cos(rz)-v*Math.sin(rz),u*Math.sin(rz)+v*Math.cos(rz),z,66]});A.push(['O',0,0,0,98]);A.sort((a,b)=>a[3]-b[3]);for(const a of A){const p=1+a[3]/900;sph(a[0],X+a[1]*s,Y+a[2]*s,a[4]*s*p);if(lab){const o=a[0]=='H'?1.27:0,z=a[4]*s*(o?.62:.8);txt(a[0],X+a[1]*s*(o||1),Y+a[2]*s*(o||1)+z*.05,z,o?'#17395c':'#fff',800)}}return A}
+function ring(X,Y,r,col,a){if(a<=0)return;x.save();x.globalAlpha*=a;x.strokeStyle=col;x.lineWidth=3;x.beginPath();x.arc(X,Y,r,0,7);x.stroke();x.restore()}
+function el(X,Y,a=1,r=17){if(a<=0)return;x.save();x.globalAlpha*=a;glow(X,Y,r*3,'rgba(255,200,60,.5)',1);sph('E',X,Y,r*(.5+.5*a));x.restore()}
+function slot(X,Y,a,t){if(a<=0)return;x.save();x.globalAlpha*=a*(.7+.3*Math.sin(t*5));x.strokeStyle=EC;x.lineWidth=3.5;x.setLineDash([7,6]);x.beginPath();x.arc(X,Y,17,0,7);x.stroke();x.restore()}
+function s1(t){const a=win(t,-1,5.6,.6);if(a<=0)return;x.save();x.globalAlpha=a;const k=back(t,.2,1.5);glow(W/2,370,520,'rgba(50,150,190,.45)',1);mol(W/2,310+Math.sin(t*1.3)*10,1.75*k,Math.sin(t*.8)*.75,Math.sin(t*.6)*.08);
+ x.globalAlpha=a*S(t,1,1.8);txt('איך נוצרים מים?',W/2,780+(1-S(t,1,1.9))*40,150,TX,800,'center','rtl');x.globalAlpha=a*S(t,1.9,2.7);txt('המפגש בין מימן לחמצן',W/2,920,66,AQ,500,'center','rtl');x.restore()}
+function s24(t){const a=win(t,5.4,34.2,.6);if(a<=0)return;x.save();x.globalAlpha=a;
+ const ox=960,oy=375,join=S(t,24,26.6),pop=P(t,26.5,27.5);
+ const oA=S(t,12.4,13.4),RO=200;
+ // camera: hydrogen close-up first
+ const z=lp(2.1,1.28,S(t,11.8,13.2));x.translate(ox,oy+20);x.scale(z,z);
+ const spin=lp(1,0,S(t,20.5,23.5)),ang=spin*(t*.35);
+ const hs=TH.map((th,i)=>{const far=lp(430,390,S(t,20,22)),d=lp(far,238,join);let X=Math.cos(th)*d,Y=Math.sin(th)*d*lp(.55,1,join),al=1;
+  if(i==0){const m=S(t,11.8,13.2);X=lp(0,X+260,m);Y=lp(5,Y,m);al=1;const m2=S(t,20,21.6);X-=260*m*m2;if(t>13.2)al=1}else{al=S(t,20.4,21.4);X-=(1-al)*200}
+  const hide=i==0?1-win(t,12.2,20.9,.7):1;return{X,Y,al:al*hide,th}});
+ glow(0,0,420,'rgba(60,160,200,.35)',1);
+ // shared glow
+ // oxygen
+ if(oA>0){x.save();x.globalAlpha=a*oA;ring(0,0,92,OC,.35);ring(0,0,RO,OC,.75);if(pop>0&&pop<1)ring(0,0,RO+pop*90,OC,(1-pop)*.8);
+  const k=back(t,12.5,13.5);sph('O',0,0,58*k,1);
+  for(const q of[0,PI])el(92*Math.cos(q+t*.9),92*Math.sin(q+t*.9),.55,11);x.restore()}
+ hs.forEach(h=>{x.save();x.globalAlpha=a*h.al;ring(h.X,h.Y,95,HC,.7);if(pop>0&&pop<1)ring(h.X,h.Y,95+pop*60,HC,(1-pop)*.8);sph('H',h.X,h.Y,36,1);x.restore()});
+ // oxygen electrons
+ if(oA>0){x.save();x.globalAlpha=a*oA;const oe=(th,o,r)=>[Math.cos(th)*r-Math.sin(th)*o,Math.sin(th)*r+Math.cos(th)*o];let n=0;
+  for(const th of[-50*PI/180,-130*PI/180])for(const o of[-24,24]){const p=oe(th+ang,o,RO);el(...p,S(t,13.6+n*.22,14+n*.22));n++}
+  TH.forEach((th,i)=>{const r=lp(RO,172,join);el(...oe(th+ang,-24,r),S(t,13.6+n*.22,14+n*.22));n++;slot(...oe(th+ang,24,r),S(t,16.8,17.4)*(1-S(t,25.6,26.4)),t)});x.restore()}
+ hs.forEach((h,i)=>{x.save();x.globalAlpha=a*h.al;const solo=i==0?1-S(t,20,23):1-S(t,21,23.5);const base=Math.atan2(h.Y,h.X)+PI;let th=lp(h.th+PI,base,1);if(i==0&&t<20.5)th=PI;th+=solo*t*.9;const r=lp(95,238-172,join);
+  const pt=o=>[h.X+Math.cos(th)*r-Math.sin(th)*o,h.Y+Math.sin(th)*r+Math.cos(th)*o];el(...pt(-24),i==0?S(t,6.6,7.2):1);slot(...pt(24),(i==0?S(t,9,9.6):1)*(1-S(t,25.6,26.4)),t);x.restore()});
+ // shared pair highlight
+ const hl=win(t,27.4,33.6,.5);if(hl>0)TH.forEach(th=>{x.save();x.globalAlpha=a*hl*(.75+.25*Math.sin(t*4));x.translate(Math.cos(th)*172,Math.sin(th)*172);x.rotate(th);x.strokeStyle=AQ;x.lineWidth=5;x.beginPath();x.ellipse(0,0,36,58,0,0,7);x.stroke();x.restore()});
+ x.restore();
+ // labels
+ const L=(s,X,Y,z,col,k)=>{if(k<=0)return;x.save();x.globalAlpha=a*k;txt(s,X,Y,z,col,800,'center','rtl');x.restore()};
+ L('מימן',1420,330,110,HC,win(t,6,12,.5));L('חמצן',500,330,110,OC,win(t,13,20.3,.5));
+ const ct=(s,X,Y,col,k)=>{x.save();x.globalAlpha=a*k;txt(s,X,Y,84,col,800);x.restore()};
+ const n=Math.min(6,Math.floor(P(t,13.8,15.1)*6.001));if(t<20.5)ct(n+' / 8',500,450,EC,win(t,13.6,20.3,.4));
+ if(t<12.5)ct('1 / 2',1420,450,EC,win(t,7,12,.4));
+ const d=S(t,27.2,27.8);ct('8 / 8',960,62,EC,d*(1-S(t,33.4,33.9)));ct('2 / 2',1500,640,EC,d*(1-S(t,33.4,33.9)));ct('2 / 2',420,640,EC,d*(1-S(t,33.4,33.9)));}
+function s5(t){const a=win(t,34,47.2,.6);if(a<=0)return;x.save();x.globalAlpha=a;const t0=39.4,f=P(t,t0,t0+.9);
+ const sh=t>t0?Math.exp(-(t-t0)*4)*16:0;x.translate(Math.sin(t*70)*sh,Math.cos(t*83)*sh);
+ const cx=960,cy=510,m=S(t,t0+.25,42.2),sw=Math.sin(m*PI);const jit=S(t,38.4,39.4)*(1-P(t,t0,t0+.3))*5;
+ const wob=Math.sin(t*1.4)*8;
+ const fin=(sx,i)=>{const th=TH[i]+Math.sin(t*1.1+sx)*.06*m;return[sx*330+Math.cos(th)*104,-45+Math.sin(th)*104]};
+ const A=[['O',-64,0,-330,-45,98,-1,-24,0,0,0],['O',64,0,330,-45,98,1,24,0,0,0]];
+ [[-470,-38,-1,1],[-470,38,1,1],[470,-38,1,0],[470,38,-1,0]].forEach(([X,Y,s,i],n)=>{const e=fin(s,i);A.push(['H',X,Y,e[0],e[1],68,n%2?1:-1,0,Math.sign(Y)*20,Math.cos(TH[i])*28,Math.sin(TH[i])*28])});
+ glow(cx,cy,700,'rgba(50,150,190,.35)',1);
+ if(f>0)glow(cx,cy,1000,'rgba(255,170,70,1)',(1-P(t,t0,t0+2.6))**2*.95);
+ if(t>42)for(const s of[-1,1])glow(cx+s*330,cy,330,'rgba(255,150,70,.35)',win(t,41.8,47,.8));
+ A.map(q=>{const[k,x0,y0,x1,y1,r,s]=q;const en=k=='O'?0:(1-S(t,34.2,36))*Math.sign(x0)*500;
+  return[k,cx+lp(x0+en,x1,m)+Math.sin(t*60+y0+x0)*jit,cy+wob*(1-m)*(k=='O'?1:-1)+lp(y0,y1,m)+s*sw*(k=='O'?60:230)+Math.cos(t*67+x0)*jit,r,lp(q[7],q[9],m),lp(q[8],q[10],m)]}).sort((p,q)=>(p[0]=='O')-(q[0]=='O')).forEach(q=>{sph(q[0],q[1],q[2],q[3]);const z=q[0]=='O'?76:44;txt(q[0],q[1]+q[4],q[2]+q[5]+z*.05,z,q[0]=='O'?'#fff':'#17395c',800)});
+ // spark
+ const sk=win(t,38.5,t0+.25,.15);if(sk>0)for(let j=0;j<2;j++){const s=j?1:-1;x.save();x.globalAlpha=a*sk;x.strokeStyle='#fff3c0';x.lineWidth=6;x.shadowColor='#ffb030';x.shadowBlur=30;x.beginPath();const fr=Math.floor(t*15);for(let i=0;i<=7;i++){const X=cx+s*lp(165,400,i/7),Y=cy+(i%7?(rnd(i*7+fr*13+j)-.5)*130:0);i?x.lineTo(X,Y):x.moveTo(X,Y)}x.stroke();x.restore()}
+ if(f>0)for(let i=0;i<70;i++){const q=P(t,t0,t0+1.2+rnd(i)*1.2);if(q>=1)continue;const an=rnd(i+200)*2*PI,d=(1-(1-q)**3)*(300+rnd(i+90)*650);glow(cx+Math.cos(an)*d,cy+Math.sin(an)*d*.7,26,'rgba(255,190,90,1)',1-q)}
+ x.restore();
+ x.save();x.globalAlpha=a;const e1=S(t,35.6,36.3),e2=S(t,36.4,37.1),e3=S(t,42.2,42.8);
+ form([['2',TX,e1],['H',HC,e1],['_2',HC,e1],['  +  ',AQ,e2],['O',OC,e2],['_2',OC,e2],['  →  ',AQ,0],['2',TX,e3],['H',HC,e3],['_2',HC,e3],['O',OC,e3]],960,150,120);
+ // arrow (drawn, font has no glyph)
+ x.globalAlpha=a*e3;x.font='800 120px R';arrowFix();x.restore();
+ if(f>0){x.save();x.globalAlpha=a*(1-P(t,t0,t0+.55));x.fillStyle='#fff6dc';x.fillRect(0,0,W,H);x.restore()}}
+function arrowFix(){const m=(s,z)=>{x.font=`800 ${z}px R`;return x.measureText(s).width},z=120,q=z*.58;const left=m('2',z)+m('H',z)+m('2',q)+m('  +  ',z)+m('O',z)+m('2',q),ar=m('  →  ',z),right=m('2',z)+m('H',z)+m('2',q)+m('O',z);const X=960-(left+ar+right)/2+left+ar/2;x.strokeStyle=AQ;x.lineWidth=13;x.lineCap=x.lineJoin='round';x.beginPath();x.moveTo(X-48,152);x.lineTo(X+48,152);x.moveTo(X+18,122);x.lineTo(X+48,152);x.lineTo(X+18,182);x.stroke()}
+function s6(t){const a=win(t,47,57.2,.6);if(a<=0)return;x.save();x.globalAlpha=a;const X=960,Y=330,s=2.1;const ry=(1-S(t,47.2,49.2))*1.6,pol=S(t,52.2,53.2);
+ glow(X,Y-150,560,'rgba(255,90,80,.55)',pol);glow(X-170,Y+230,430,'rgba(70,150,255,.6)',pol);glow(X+170,Y+230,430,'rgba(70,150,255,.6)',pol);if(pol<1)glow(X,Y+80,650,'rgba(50,150,190,.4)',1-pol);
+ mol(X,Y,s*back(t,47.1,48.3),ry,0,1);
+ const g=S(t,49.3,50.3)*(1-S(t,52,52.5));if(g>0){x.save();x.globalAlpha=a*g;x.strokeStyle=EC;x.lineWidth=7;x.lineCap='round';x.setLineDash([2,15]);TH.forEach(th=>{x.beginPath();x.moveTo(X+Math.cos(th)*70,Y+Math.sin(th)*70);x.lineTo(X+Math.cos(th)*(70+360*g),Y+Math.sin(th)*(70+360*g));x.stroke()});x.setLineDash([]);x.beginPath();x.arc(X,Y,390,PI/2-(PI/2-TH[0])*g,PI/2+(PI/2-TH[0])*g);x.stroke();txt('104.5°',X,Y+465,92,EC);x.restore()}
+ x.globalAlpha=a*pol;txt('−',X+275,Y-120,150,'#ff9c8c');txt('+',X+400,Y+150,150,'#8fc4ff');txt('+',X-400,Y+150,150,'#8fc4ff');x.restore()}
+function dropPath(X,Y,r,k){x.beginPath();const top=Y-r*lp(1,1.95,k);x.moveTo(X,top);x.bezierCurveTo(X+r*lp(.56,.18,k),top+r*.0+r*.62*k,X+r,Y-r*.55,X+r,Y);x.bezierCurveTo(X+r,Y+r*.56,X+r*.56,Y+r,X,Y+r);x.bezierCurveTo(X-r*.56,Y+r,X-r,Y+r*.56,X-r,Y);x.bezierCurveTo(X-r,Y-r*.55,X-r*lp(.56,.18,k),top+r*.62*k,X,top);x.closePath()}
+function s7(t){const a=S(t,56.9,57.5);if(a<=0)return;x.save();x.globalAlpha=a;
+ const zo=S(t,61,64.4),sc=Math.exp(lp(Math.log(.95),Math.log(.1),zo)),fall=P(t,66,66.7),fy=fall*fall*560,R=Math.exp(lp(Math.log(1900),Math.log(185),zo));const X=960,Y=430+fy,hit=t-66.62;
+ if(hit<0){x.save();if(zo>0){dropPath(X,Y,R,S(t,62.5,64.6));let q=x.createLinearGradient(0,Y-R*1.5,0,Y+R);q.addColorStop(0,'#3fc3de');q.addColorStop(1,'#0c5f92');x.fillStyle=q;x.globalAlpha=a*zo;x.fill();x.globalAlpha=a;x.clip()}
+  const D=250,dx=Math.cos(TH[0])*D,dy=Math.sin(TH[0])*D,co=S(t,57,59),sp=lp(1.35,1,co);const nr=zo>0?24:6,nc=zo>0?10:4;const fade=1-S(t,63.8,65);
+  if(fade>0){x.globalAlpha=a*fade;const M=[];for(let j=-nr;j<=nr;j++)for(let i=-nc;i<=nc;i++){const u=(i*2+(j&1))*dx*sp,v=j*dy*sp,X1=X+u*sc,Y1=430+v*sc;if(X1<-200||X1>W+200||Y1<-200||Y1>H+200)continue;const id=i*31+j*7;const w=lp(1,.35,co)*.28;M.push([X1+Math.sin(t*1.3+id)*9*sc,Y1+Math.cos(t*1.1+id)*9*sc,Math.sin(t*.9+id)*w])}
+  const hb=S(t,58.6,59.6)*(1-S(t,61.5,62.8));if(hb>0){x.save();x.globalAlpha*=hb;x.strokeStyle=AQ;x.lineWidth=5;x.lineCap='round';x.setLineDash([1,13]);x.lineDashOffset=-t*20;for(const m of M)for(const th of TH){x.beginPath();x.moveTo(m[0],m[1]);x.lineTo(m[0]+dx*sc*Math.sign(Math.cos(th)),m[1]+dy*sc);x.stroke()}x.restore()}
+  for(const m of M)mol(m[0],m[1],.62*sc,0,m[2])}
+  x.restore();
+  const gl=S(t,63,65);if(gl>0){x.save();x.globalAlpha=a*gl;dropPath(X,Y,R,1);x.clip();let q=x.createRadialGradient(X-R*.3,Y-R*.1,R*.1,X,Y+R*.1,R*1.25);q.addColorStop(0,'rgba(190,245,255,.5)');q.addColorStop(.6,'rgba(60,180,215,.1)');q.addColorStop(1,'rgba(3,50,100,.35)');x.fillStyle=q;x.fillRect(X-R*2,Y-R*2,R*4,R*4);x.fillStyle='rgba(255,255,255,.8)';x.beginPath();x.ellipse(X-R*.48,Y-R*.05,R*.11,R*.3,.35,0,7);x.fill();x.restore()}}
+ else{const Y0=830;for(let i=0;i<4;i++){const q=P(hit,i*.28,i*.28+3.2);if(q<=0||q>=1)continue;x.save();x.globalAlpha=(1-q)**1.3;x.strokeStyle=AQ;x.lineWidth=8*(1-q)+2;x.beginPath();const r=60+(1-(1-q)**2)*480;x.ellipse(960,Y0,r,r*.2,0,0,7);x.stroke();x.restore()}
+  for(let i=0;i<16;i++){const v=rnd(i+3)*2-1,T=hit,Y=Y0-(620+rnd(i)*500)*T+1500*T*T;if(Y>Y0)continue;x.save();x.fillStyle='#9fe9f7';x.beginPath();x.arc(960+v*480*T,Y,6+rnd(i+40)*9,0,7);x.fill();x.restore()}
+  const k=S(t,66.9,67.9);glow(960,400,620,'rgba(60,180,215,.5)',k);form(h2o(1),960,410+(1-k)*120,360,k);x.globalAlpha=S(t,68,68.8);txt('שני מימנים, חמצן אחד, וחיים שלמים',960,690,76,TX,500,'center','rtl')}
+ x.restore();const k=S(t,57,57.6)*(1-S(t,63,64));if(k>0){const q=x.createLinearGradient(0,800,0,930);q.addColorStop(0,'rgba(5,21,38,0)');q.addColorStop(1,'rgba(5,21,38,.93)');x.save();x.globalAlpha=k;x.fillStyle=q;x.fillRect(0,800,W,280);x.restore()}}
+window.draw=t=>{x.globalAlpha=1;x.setTransform(1,0,0,1,0,0);bg(t);s1(t);s24(t);s5(t);s6(t);s7(t);
+ [[6.2,8.9,'לאטום מימן יש אלקטרון אחד'],[9.1,12.1,'כדי להיות יציב, חסר לו עוד אחד'],[13.4,16.6,'לחמצן יש שישה אלקטרונים בקליפה החיצונית'],[16.8,20.2,'יש בה מקום לשמונה, אז חסרים לו שניים'],[20.9,24.2,'שני מימנים הם בדיוק מה שהוא צריך'],[24.5,27.5,'הם מתקרבים, והקליפות נפגשות'],[27.8,30.9,'עכשיו כל זוג אלקטרונים משותף לשניהם'],[31.1,33.9,'לשיתוף הזה קוראים קשר קוולנטי'],[35,38.2,'בטבע האטומים האלה מגיעים בזוגות'],[38.4,41,'ניצוץ מפרק את הזוגות הישנים'],[41.3,43.9,'האטומים מסתדרים מחדש למים'],[44.1,46.9,'והתגובה משחררת הרבה חום'],[48.6,52,'כך נוצרת מולקולה כפופה'],[52.3,56.9,'החמצן מעט שלילי, והמימנים מעט חיוביים'],[57.7,61,'לכן מולקולות מים נמשכות זו לזו'],[61.9,66,'והמון מולקולות כאלה יחד הן טיפה']].forEach(q=>cap(t,...q));
+ const f=Math.max(1-P(t,0,.5),P(t,71.2,72));if(f>0){x.globalAlpha=f;x.fillStyle='#04101d';x.fillRect(0,0,W,H)}};
+</script>
