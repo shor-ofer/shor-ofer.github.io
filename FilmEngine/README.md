@@ -10,6 +10,8 @@ Explainer films drawn live in the browser from a small JSON script. No MP4, no h
 - `films/<name>/<name>.jpg`: the same film inside a picture. The script sits, compressed, in the JPEG's comment fields (`poster.js`). Open it with `play.html?film=films/dna/dna.jpg` or drop it on `index.html`. Apps that recompress pictures remove the film
 - `guide.txt`: the whole script format, also sent to an AI that writes films
 
+- `llm.txt`: instructions for any AI. Say: "Read https://shor-ofer.github.io/FilmEngine/llm.txt and make a film about ..." and it answers with a working link (`play.html#j=...`, readable JSON). `skill/film-maker/SKILL.md` is the same as a Claude skill. Both are built from `guide.txt` with `python3 skill/make.py`
+
 To add a film, copy a folder in `films/`, change it, and add a line to `films/index.json`.
 
 On your own page:
